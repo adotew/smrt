@@ -20,6 +20,13 @@ export interface PaneHandle {
   redo: () => void;
   startEditing: () => void;
   find: () => void;
+  findStep: (step: 1 | -1) => void;
+  highlight: () => void;
+  /** The PDF's current page and page count, or null for other files. */
+  page: () => { current: number; count: number } | null;
+  goToPage: (page: number) => void;
+  addNote: () => void;
+  addImage: () => void;
 }
 
 const FILE_TYPES = ["md", "cards", "quiz", "html"] as const;
@@ -65,6 +72,12 @@ export default function Pane({
     redo: () => (type === "md" ? markdown.current?.redo() : reader.current?.redo()),
     startEditing: () => deck.current?.startEditing(),
     find: () => reader.current?.find(),
+    findStep: (step) => reader.current?.findStep(step),
+    highlight: () => reader.current?.highlight(),
+    page: () => reader.current?.page() ?? null,
+    goToPage: (page) => reader.current?.goToPage(page),
+    addNote: () => pdfPath && setPlacingNote(true),
+    addImage: () => reader.current?.insertImage(),
   }));
 
   return (

@@ -38,6 +38,7 @@ const channels: Record<Exclude<keyof Handlers, "importPDFFile">, true> = {
   savePosition: true,
   editPage: true,
   restoreVersion: true,
+  openSettings: true,
   readTheme: true,
   setTheme: true,
   readInvertPDFs: true,

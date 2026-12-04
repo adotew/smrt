@@ -13,22 +13,12 @@ import {
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { commandList, type Command } from "./commands.ts";
 import { createLibrary, withPageStyle } from "./library.ts";
 import pageStyle from "./page.css";
 import { checkForUpdates, startUpdates } from "./updates.ts";
 
-export type Command =
-  | "undo"
-  | "redo"
-  | "toggleSidebar"
-  | "toggleNotes"
-  | "toggleSplit"
-  | "zoomReset"
-  | "zoomIn"
-  | "zoomOut"
-  | "zoomFit"
-  | "find"
-  | "quickOpen";
+export type { Command } from "./commands.ts";
 export type Theme = "system" | "light" | "dark";
 
 const isMac = process.platform === "darwin";
@@ -125,6 +115,12 @@ function buildMenu(window: BrowserWindow) {
   const send = (command: Command) => () => {
     if (!window.isDestroyed()) window.webContents.send("command", command);
   };
+  const commands: Record<Command, { label: string; accelerator?: string }> = commandList(isMac);
+  const item = (command: Command, options: MenuItemConstructorOptions = {}): MenuItemConstructorOptions => ({
+    ...commands[command],
+    click: send(command),
+    ...options,
+  });
   // Inside an HTML page's frame or another window (such as Settings), undo belongs to that webContents.
   const undoable = (command: "undo" | "redo") => () => {
     const focused = BrowserWindow.getFocusedWindow();
@@ -138,7 +134,7 @@ function buildMenu(window: BrowserWindow) {
     enabled: app.isPackaged,
     click: checkForUpdates,
   };
-  const settingsItem = { label: "Settings…", accelerator: "CmdOrCtrl+,", click: openSettings };
+  const settingsItem = item("settings", { click: openSettings });
   const appMenu: MenuItemConstructorOptions = {
     label: app.name,
     submenu: [
@@ -163,24 +159,45 @@ function buildMenu(window: BrowserWindow) {
       {
         label: "File",
         submenu: [
-          { label: "Go to File…", accelerator: "CmdOrCtrl+P", click: send("quickOpen") },
+          item("newMarkdown"),
+          item("newDeck"),
+          item("newFolder"),
+          item("importPDF"),
           { type: "separator" },
-          isMac ? { role: "close" } : { role: "quit" },
+          item("quickOpen"),
+          item("commandPalette"),
+          item("revealInSidebar"),
+          { type: "separator" },
+          item("rename"),
+          item("trash"),
+          { type: "separator" },
+          // Closes the active tab only, never the main window; with no tabs open it does nothing.
+          item("closeTab", {
+            click: () => {
+              const focused = BrowserWindow.getFocusedWindow();
+              if (focused && focused !== window) focused.close();
+              else send("closeTab")();
+            },
+          }),
+          item("reopenTab"),
+          ...(isMac ? [] : [{ type: "separator" } as const, { role: "quit" } as const]),
         ],
       },
       {
         label: "Edit",
         submenu: [
           // The renderer decides between a text field's own undo and the document's.
-          { label: "Undo", accelerator: "CmdOrCtrl+Z", click: undoable("undo") },
-          { label: "Redo", accelerator: "Shift+CmdOrCtrl+Z", click: undoable("redo") },
+          item("undo", { click: undoable("undo") }),
+          item("redo", { click: undoable("redo") }),
           { type: "separator" },
           { role: "cut" },
           { role: "copy" },
           { role: "paste" },
           { role: "selectAll" },
           { type: "separator" },
-          { label: "Find…", accelerator: "CmdOrCtrl+F", click: send("find") },
+          item("find"),
+          item("findNext"),
+          item("findPrevious"),
           ...(isMac ? [] : [{ type: "separator" } as const, settingsItem]),
         ],
       },
@@ -188,18 +205,35 @@ function buildMenu(window: BrowserWindow) {
         label: "View",
         submenu: [
           // Shown but left to the renderer, so a text editor's own Cmd+B (bold) wins.
-          { label: "Toggle Sidebar", accelerator: "CmdOrCtrl+B", registerAccelerator: false, click: send("toggleSidebar") },
-          { label: "Toggle Notes", accelerator: "CmdOrCtrl+Shift+N", click: send("toggleNotes") },
-          { label: "Toggle Split View", accelerator: "CmdOrCtrl+\\", click: send("toggleSplit") },
+          item("toggleSidebar", { registerAccelerator: false }),
+          item("toggleNotes"),
+          item("toggleSplit"),
           { type: "separator" },
-          { label: "Actual Size", accelerator: "CmdOrCtrl+0", click: send("zoomReset") },
-          { label: "Zoom In", accelerator: "CmdOrCtrl+=", click: send("zoomIn") },
-          { label: "Zoom Out", accelerator: "CmdOrCtrl+-", click: send("zoomOut") },
-          { label: "Zoom to Fit", accelerator: "CmdOrCtrl+9", click: send("zoomFit") },
+          item("zoomReset"),
+          item("zoomIn"),
+          item("zoomOut"),
+          item("zoomFit"),
           { type: "separator" },
           { role: "togglefullscreen" },
           { role: "toggleDevTools" },
         ],
+      },
+      {
+        label: "Go",
+        submenu: [
+          item("nextTab"),
+          item("previousTab"),
+          { type: "separator" },
+          item("previousPage"),
+          item("nextPage"),
+          item("firstPage"),
+          item("lastPage"),
+          item("goToPage"),
+        ],
+      },
+      {
+        label: "Tools",
+        submenu: [item("highlight"), item("addNote"), item("addImage"), { type: "separator" }, item("editCards")],
       },
       { role: "windowMenu" },
       ...(isMac ? [] : [helpMenu]),
@@ -214,6 +248,7 @@ function createHandlers(window: BrowserWindow) {
     ...exposed,
     importPDF: (folder: string) => importPDF(window, folder),
     importPDFFile: (source: string, folder: string) => library.importPDF(source, folder),
+    openSettings: () => void openSettings(),
     readTheme,
     setTheme,
     readInvertPDFs,

@@ -79,9 +79,22 @@ builds the React renderer into `dist/`, and launches Electron.
 
 | Action          | macOS                    | Windows and Linux     |
 | --------------- | ------------------------ | --------------------- |
-| Undo / redo     | Command + Z / Shift + Command + Z | Ctrl + Z / Shift + Ctrl + Z |
+| Command palette | Shift + Command + P      | Ctrl + Shift + P      |
 | Go to file      | Command + P              | Ctrl + P              |
+| New markdown file | Command + N            | Ctrl + N              |
+| New folder      | Option + Command + N     | Ctrl + Alt + N        |
+| Import PDF      | Command + O              | Ctrl + O              |
+| Close tab       | Command + W              | Ctrl + W              |
+| Reopen closed tab | Shift + Command + T    | Ctrl + Shift + T      |
+| Next / previous tab | Shift + Command + ] / [ or Control + Tab / Shift + Control + Tab | Ctrl + Shift + ] / [ or Ctrl + Tab / Ctrl + Shift + Tab |
+| Reveal in sidebar | Shift + Command + E    | Ctrl + Shift + E      |
+| Undo / redo     | Command + Z / Shift + Command + Z | Ctrl + Z / Shift + Ctrl + Z |
 | Find in PDF     | Command + F              | Ctrl + F              |
+| Find next / previous | Command + G / Shift + Command + G | Ctrl + G / Ctrl + Shift + G |
+| Next / previous page | Option + Command + ↓ / ↑ | Ctrl + Alt + ↓ / ↑ |
+| Go to page      | Option + Command + G     | Ctrl + Alt + G        |
+| Highlight selection | Control + Command + H | Ctrl + Alt + H       |
+| Add note to page | Control + Command + T   | Ctrl + Alt + T        |
 | Toggle sidebar  | Command + B              | Ctrl + B              |
 | Toggle notes    | Command + Shift + N      | Ctrl + Shift + N      |
 | Split view      | Command + \              | Ctrl + \              |
@@ -92,6 +105,10 @@ builds the React renderer into `dist/`, and launches Electron.
 
 You can also pinch to zoom on a trackpad. In the find bar, Enter and Shift + Enter step through the
 matches and Escape closes it.
+
+The command palette lists every command that applies to the open file, with its shortcut. Go to File
+switches to it when you type `>`. In the sidebar, the arrow keys move between items, Enter opens a
+file or a folder, F2 renames, and Command + Backspace (Delete elsewhere) moves to the Trash.
 
 Right-click a file and choose **Open in Split View** to show it beside the current one. Drag the
 divider to resize the panes, or all the way to an edge to close one; the sidebar and menu commands

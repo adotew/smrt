@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import {
   dragAndDropFeature,
   expandAllFeature,
@@ -114,7 +114,13 @@ function RenameInput({ item }: { item: ItemInstance<TreeNode> }) {
   );
 }
 
+export interface FileTreeHandle {
+  /** Moves keyboard focus to an item, which must already be visible or about to be. */
+  focusItem: (path: string) => void;
+}
+
 export interface FileTreeProps {
+  ref?: Ref<FileTreeHandle>;
   folders: Folder[];
   expanded: string[];
   onExpandedChange: (expanded: string[]) => void;
@@ -241,6 +247,20 @@ export default function FileTree(props: FileTreeProps) {
       }
     },
     hotkeys: {
+      // Arrows only move focus, so Enter opens a file or opens and closes a folder, as a click does.
+      customOpen: {
+        hotkey: "Enter",
+        preventDefault: true,
+        handler: (_e, instance) => {
+          const item = instance.getFocusedItem();
+          if (item.getId() === ROOT_ID) return;
+          if (item.isFolder()) {
+            if (item.isExpanded()) item.collapse();
+            else item.expand();
+            propsRef.current.onSelectFolder(item.getId());
+          } else propsRef.current.onOpenFile(item.getId());
+        },
+      },
       customDelete: {
         hotkey: api.platform === "darwin" ? "Meta+Backspace" : "Delete",
         preventDefault: true,
@@ -264,6 +284,13 @@ export default function FileTree(props: FileTreeProps) {
       expandAllFeature,
     ],
   });
+
+  useImperativeHandle(props.ref, () => ({
+    focusItem: (path) => {
+      tree.getItemInstance(path).setFocused();
+      tree.updateDomFocus();
+    },
+  }));
 
   useEffect(() => {
     tree.rebuildTree();

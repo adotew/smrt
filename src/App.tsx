@@ -17,12 +17,12 @@ import {
   type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
 } from "dockview-react";
-import type { Command } from "../electron/main.ts";
+import { commandList, formatAccelerator, type Command } from "../electron/commands.ts";
 import type { Folder } from "../electron/library.ts";
 import { Button } from "./components/ui/button.tsx";
 import ContextMenu, { contextMenu } from "./components/ContextMenu.tsx";
 import FileIcon from "./components/FileIcon.tsx";
-import FileTree, { addToFolder, addToFolderItems } from "./components/FileTree.tsx";
+import FileTree, { addToFolder, addToFolderItems, type FileTreeHandle } from "./components/FileTree.tsx";
 import Icon, { IconButton } from "./components/Icon.tsx";
 import { allFiles, store, useLibrary } from "./lib/library.ts";
 import Pane, { fileType, type PaneHandle } from "./components/Pane.tsx";
@@ -44,6 +44,19 @@ const baseName = (name: string) => name.replace(/\.(pdf|md|cards|quiz|html)$/i, 
 const title = (path: string) => baseName(path.split(/[\\/]/).pop()!);
 const inFolder = (file: string, folder: string) => file.startsWith(folder) && /[\\/]/.test(file[folder.length] ?? "");
 const pathOf = (panel: { params?: Record<string, unknown> }) => panel.params?.path as string;
+
+const mac = api.platform === "darwin";
+const commandInfo = commandList(mac);
+
+/** Files whose tabs were closed, most recent last, for Reopen Closed Tab. */
+const closedTabs: string[] = [];
+
+/** Closes a tab by hand, remembering its file; tabs closed because their file went aren't remembered. */
+function closeTab(panel: { close: () => void }, path: string) {
+  closedTabs.push(path);
+  if (closedTabs.length > 20) closedTabs.shift();
+  panel.close();
+}
 
 /** Returns every ancestor folder path of `target` in `folders`, outermost first. */
 function ancestorFolders(folders: Folder[], target: string): string[] {
@@ -119,7 +132,7 @@ function FileTab({ api: panel, params }: IDockviewPanelHeaderProps<{ path: strin
         if (middle.current && event.button === 1) {
           middle.current = false;
           event.preventDefault();
-          panel.close();
+          closeTab(panel, params.path);
         }
       }}
       onPointerLeave={() => {
@@ -135,7 +148,7 @@ function FileTab({ api: panel, params }: IDockviewPanelHeaderProps<{ path: strin
         onPointerDown={(event) => event.preventDefault()}
         onClick={(event) => {
           event.preventDefault();
-          panel.close();
+          closeTab(panel, params.path);
         }}
       >
         <Icon name="close" size={14} />
@@ -158,8 +171,9 @@ export default function App() {
   const [sidebarWidth, setSidebarWidth] = useState(() => readWidth(SIDEBAR));
   const [resizing, setResizing] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
-  const [quickOpening, setQuickOpening] = useState(false);
+  const [quickOpening, setQuickOpening] = useState<"files" | "commands" | null>(null);
   const main = useRef<HTMLElement>(null);
+  const tree = useRef<FileTreeHandle>(null);
 
   const promptDialog = useRef<HTMLDialogElement>(null);
   const promptInput = useRef<HTMLInputElement>(null);
@@ -195,21 +209,145 @@ export default function App() {
       document.execCommand(command);
       return;
     }
-    const commands: Partial<Record<Command, () => void>> = {
+    const pane = view();
+    const page = pane?.page();
+    // New files go in the selected folder, or the first one when none is.
+    const target = folderPath ?? folders[0]?.path;
+    const needFolder = () => showError("Create a folder first.");
+    const commands: Record<Command, () => void> = {
+      newMarkdown: () => (target ? newFile(target, "md") : needFolder()),
+      newDeck: () => (target ? newFile(target, "cards") : needFolder()),
+      // Like the sidebar's New Folder button; the add button makes one inside the selected folder.
+      newFolder: () => newFolder(),
+      importPDF: () => (target ? importInto(target) : needFolder()),
+      quickOpen: () => setQuickOpening("files"),
+      commandPalette: () => setQuickOpening("commands"),
+      rename: () => filePath && renameActive(filePath),
+      revealInSidebar,
+      trash: () => filePath && trashItems([{ path: filePath, kind: "file" }]),
+      closeTab: () => {
+        const panel = dock.current?.activePanel;
+        if (panel) closeTab(panel.api, pathOf(panel));
+      },
+      reopenTab,
+      settings: () => api.openSettings(),
+      undo: () => pane?.undo(),
+      redo: () => pane?.redo(),
+      find: () => pane?.find(),
+      findNext: () => pane?.findStep(1),
+      findPrevious: () => pane?.findStep(-1),
       toggleSidebar,
-      toggleNotes: () => view()?.toggleNotes(),
+      toggleNotes: () => pane?.toggleNotes(),
       toggleSplit,
-      zoomIn: () => view()?.zoomIn(),
-      zoomOut: () => view()?.zoomOut(),
-      zoomReset: () => view()?.zoom(1),
-      zoomFit: () => view()?.zoom(null),
-      find: () => view()?.find(),
-      quickOpen: () => setQuickOpening(true),
-      undo: () => view()?.undo(),
-      redo: () => view()?.redo(),
+      zoomIn: () => pane?.zoomIn(),
+      zoomOut: () => pane?.zoomOut(),
+      zoomReset: () => pane?.zoom(1),
+      zoomFit: () => pane?.zoom(null),
+      nextTab: () => stepTab(1),
+      previousTab: () => stepTab(-1),
+      previousPage: () => page && pane?.goToPage(page.current - 1),
+      nextPage: () => page && pane?.goToPage(page.current + 1),
+      firstPage: () => pane?.goToPage(1),
+      lastPage: () => page && pane?.goToPage(page.count),
+      goToPage: async () => {
+        if (!page) return;
+        const answer = await ask(`Go to Page (1–${page.count})`, "Go", String(page.current));
+        const number = Number(answer);
+        if (answer && Number.isFinite(number)) pane?.goToPage(number);
+      },
+      highlight: () => pane?.highlight(),
+      addNote: () => pane?.addNote(),
+      addImage: () => pane?.addImage(),
+      editCards: () => pane?.startEditing(),
     };
-    commands[command]?.();
+    commands[command]();
   };
+
+  /** Whether each command does anything right now; the palette lists only those that do. */
+  function applies(command: Command) {
+    const type = filePath ? fileType(filePath) : null;
+    const pdf = type === "pdf";
+    const pdfCommands: Command[] = [
+      "find",
+      "findNext",
+      "findPrevious",
+      "toggleNotes",
+      "zoomIn",
+      "zoomOut",
+      "zoomReset",
+      "zoomFit",
+      "previousPage",
+      "nextPage",
+      "firstPage",
+      "lastPage",
+      "goToPage",
+      "highlight",
+      "addNote",
+      "addImage",
+    ];
+    if (pdfCommands.includes(command)) return pdf;
+    switch (command) {
+      // Opening the palette from itself, or undoing in its search field, means nothing.
+      case "commandPalette":
+      case "undo":
+      case "redo":
+        return false;
+      case "rename":
+      case "trash":
+      case "closeTab":
+      case "revealInSidebar":
+        return filePath != null;
+      case "reopenTab":
+        return closedTabs.length > 0;
+      case "nextTab":
+      case "previousTab":
+      case "toggleSplit":
+        return panels().length > 1;
+      case "editCards":
+        return type === "cards";
+      default:
+        return true;
+    }
+  }
+
+  async function renameActive(path: string) {
+    const name = await ask("Rename", "Rename", title(path));
+    if (name != null) await renameItem(path, "file", name);
+  }
+
+  /** Shows the active file in the sidebar and moves the keyboard there, so arrows and Enter browse the library. */
+  function revealInSidebar() {
+    const file = filePath && allFiles(folders).find((f) => f.path === filePath);
+    const target = file ? file.path : (folderPath ?? folders[0]?.path);
+    if (!target) return;
+    flushSync(() => {
+      setShowingSidebar(true);
+      expand(...ancestorFolders(folders, file ? file.folderPath : target).filter((p) => p !== target));
+    });
+    tree.current?.focusItem(target);
+  }
+
+  /** Activates the next or previous tab, across split panes and round the ends. */
+  function stepTab(step: 1 | -1) {
+    const all = dock.current?.groups.flatMap((group) => group.panels) ?? [];
+    const index = all.findIndex((panel) => panel.id === dock.current?.activePanel?.id);
+    if (all.length < 2 || index < 0) return;
+    all[(index + step + all.length) % all.length].api.setActive();
+  }
+
+  /** Reopens the most recently closed tab whose file is still there. */
+  function reopenTab() {
+    const existing = new Set(allFiles(store.get().library).map((file) => file.path));
+    while (closedTabs.length) {
+      const path = closedTabs.pop()!;
+      if (existing.has(path)) return openFile(path);
+    }
+  }
+
+  const paletteCommands = (Object.keys(commandInfo) as Command[]).filter(applies).map((id) => {
+    const { label, accelerator } = commandInfo[id] as { label: string; accelerator?: string };
+    return { id, label, shortcut: accelerator && formatAccelerator(accelerator, mac) };
+  });
 
   useEffect(() => {
     perform(async () => {
@@ -222,10 +360,14 @@ export default function App() {
     api.on("invertPDFs", invertPDFs);
     api.on("command", (command) => onCommand.current?.(command));
     function onkeydown(event: KeyboardEvent) {
-      const mod = api.platform === "darwin" ? event.metaKey : event.ctrlKey;
+      const mod = mac ? event.metaKey : event.ctrlKey;
       if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "b" && !event.defaultPrevented) {
         event.preventDefault();
         toggleSidebar();
+      } else if (event.ctrlKey && !event.metaKey && !event.altKey && event.key === "Tab") {
+        // Control+Tab switches tabs as in browsers, alongside the Go menu's shortcuts.
+        event.preventDefault();
+        onCommand.current?.(event.shiftKey ? "previousTab" : "nextTab");
       }
     }
     window.addEventListener("keydown", onkeydown);
@@ -269,7 +411,8 @@ export default function App() {
     flushSync(() => setPrompt({ title, confirm, value }));
     dialog.returnValue = "";
     dialog.showModal();
-    promptInput.current!.focus();
+    // Selected, so typing replaces a suggested name or page number.
+    promptInput.current!.select();
     return new Promise((resolve) =>
       dialog.addEventListener("close", () => resolve(dialog.returnValue === "ok" ? promptInput.current!.value : null), { once: true }),
     );
@@ -498,6 +641,7 @@ export default function App() {
       >
         <aside id="sidebar" hidden={!showingSidebar}>
           <FileTree
+            ref={tree}
             folders={folders}
             expanded={expanded}
             onExpandedChange={setExpanded}
@@ -556,7 +700,13 @@ export default function App() {
       </main>
 
       <ContextMenu />
-      <QuickOpen open={quickOpening} onClose={() => setQuickOpening(false)} onOpen={openFile} />
+      <QuickOpen
+        open={quickOpening}
+        commands={paletteCommands}
+        onClose={() => setQuickOpening(null)}
+        onOpen={openFile}
+        onRun={(id) => onCommand.current?.(id as Command)}
+      />
 
       <dialog
         ref={promptDialog}

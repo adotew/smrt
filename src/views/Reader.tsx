@@ -50,6 +50,14 @@ export interface ReaderHandle {
   redo: () => void;
   insertImage: () => void;
   find: () => void;
+  /** Steps through the find matches, opening the find bar first if it's closed. */
+  findStep: (step: 1 | -1) => void;
+  /** Highlights the selected text in the first colour. */
+  highlight: () => void;
+  /** The page being read, counted from 1, and how many there are. */
+  page: () => { current: number; count: number };
+  /** Scrolls to a page, counted from 1; out-of-range pages are clamped. */
+  goToPage: (page: number) => void;
 }
 
 const api = window.smrt;
@@ -455,6 +463,11 @@ export default function Reader(props: Props) {
     revealMatch();
   }
 
+  function goToPage(page: number) {
+    const row = s.rows[Math.min(s.pages.length, Math.max(1, Math.round(page))) - 1];
+    if (row) container.current!.scrollTop = row.offsetTop;
+  }
+
   function stepFind(step: 1 | -1) {
     const find = s.find;
     if (!find?.matches.length) return;
@@ -524,8 +537,10 @@ export default function Reader(props: Props) {
       s.picker = null;
       update();
     }
-    const top = container.current!.scrollTop + 1;
-    const index = s.rows.findIndex((row) => row && row.offsetTop + row.offsetHeight > top);
+    const top = scroller.scrollTop + 1;
+    // The last page can't scroll to the top, so reaching the bottom counts as being on it.
+    const atEnd = scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+    const index = atEnd ? s.pages.length - 1 : s.rows.findIndex((row) => row && row.offsetTop + row.offsetHeight > top);
     if (index >= 0 && index !== s.currentPage) {
       s.currentPage = index;
       if (pageCount.current) pageCount.current.textContent = pageCountText();
@@ -939,6 +954,10 @@ export default function Reader(props: Props) {
     redo: () => step(s.redoStack, s.undoStack, "after"),
     insertImage,
     find: openFind,
+    findStep: (step) => (s.find ? stepFind(step) : openFind()),
+    highlight: () => selectedRects().length > 0 && highlight(COLORS[0]),
+    page: () => ({ current: s.currentPage + 1, count: s.pages.length }),
+    goToPage,
   }));
 
   const editedNote = s.annotations?.pageNotes?.find((n) => n.id === s.editingNote);

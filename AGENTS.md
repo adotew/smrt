@@ -38,11 +38,12 @@ Run `npm run check` and `npm test` before you call something done. For UI change
   2. List it in `channels` in `electron/preload.ts`. A missing entry is a type error.
 - Paths from the renderer are untrusted. Resolve them through `library.ts`, which
   keeps them inside the library.
-- To add a menu command:
-  1. Add it to the `Command` union in `electron/main.ts`.
-  2. Give it a menu item that calls `send(...)`.
-  3. Handle it in `onCommand` in `src/App.tsx`. Commands for the open file go through `PaneHandle`
-     in `src/components/Pane.tsx`.
+- To add a command:
+  1. Add its label and shortcut to `commandList` in `electron/commands.ts`. The command palette lists it
+     from there, and a test fails if its shortcut is already taken.
+  2. Put `item("yourCommand")` in a menu in `buildMenu` in `electron/main.ts`.
+  3. Handle it in `onCommand` in `src/App.tsx`, and say when it applies in `applies`. Commands for the
+     open file go through `PaneHandle` in `src/components/Pane.tsx`.
 - Edits are saved as they happen; there is no Save command.
   - Before a file is renamed, moved or trashed, `flushEditors()` lets its pending saves land first.
   - The Reader queues its saves through `enqueue`, so an older save never lands last.

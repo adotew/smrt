@@ -824,7 +824,6 @@ dialog[open] {
 
 dialog::backdrop {
   background: rgb(0 0 0 / 0.45);
-  backdrop-filter: blur(2px);
 }
 
 dialog h2 {
@@ -1414,6 +1413,15 @@ dialog.quick-open {
 
 .quick-open [cmdk-root] {
   background: none;
+}
+
+.quick-open .shortcut {
+  margin-left: auto;
+  padding-left: 12px;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--label);
 }
 
 .quick-open input,
