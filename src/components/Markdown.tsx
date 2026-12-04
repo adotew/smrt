@@ -387,23 +387,26 @@ export default function Markdown({
           bubble,
         )}
 
-      {slash && (
-        <div
-          className="slash-menu"
-          role="listbox"
-          ref={slashMenu}
-          style={{ left: slash.x, top: slash.above ? undefined : slash.y, bottom: slash.above ? slash.y : undefined }}
-        >
-          {slash.items.map((block, i) =>
-            menuItem(
-              block,
-              i === slash.index,
-              () => slash.run(block),
-              () => i !== slash.index && setSlash({ ...slash, index: i }),
-            ),
-          )}
-        </div>
-      )}
+      {/* Portalled out of the editor, since Dockview's panel containment would make its fixed position relative to the panel. */}
+      {slash &&
+        createPortal(
+          <div
+            className="slash-menu"
+            role="listbox"
+            ref={slashMenu}
+            style={{ left: slash.x, top: slash.above ? undefined : slash.y, bottom: slash.above ? slash.y : undefined }}
+          >
+            {slash.items.map((block, i) =>
+              menuItem(
+                block,
+                i === slash.index,
+                () => slash.run(block),
+                () => i !== slash.index && setSlash({ ...slash, index: i }),
+              ),
+            )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
