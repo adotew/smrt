@@ -11,7 +11,8 @@ import {
   type Ref,
 } from "react";
 import { flushSync } from "react-dom";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { ease, grow } from "../lib/transitions.ts";
 import type { PageViewport, PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import type { Annotations, Notes, PageEdit, PageImage, PageNote, Rect, Versions } from "../../electron/library.ts";
 import { contextMenu, type MenuItem } from "../components/ContextMenu.tsx";
@@ -119,6 +120,8 @@ interface Props {
   /** Only the active pane's reader handles Delete/Escape for a selected image. */
   active?: boolean;
   showingNotes: boolean;
+  /** Shown and hidden along with the PDF toolbar. */
+  showingPageCount?: boolean;
   placingNote?: boolean;
   onPlacingNoteChange?: (placing: boolean) => void;
   /** Called with whether a text box is being edited, so its formatting bar replaces the PDF toolbar. */
@@ -127,7 +130,7 @@ interface Props {
 }
 
 export default function Reader(props: Props) {
-  const { ref, path, showingNotes, placingNote = false } = props;
+  const { ref, path, showingNotes, showingPageCount = false, placingNote = false } = props;
   // Listeners and async loads outlive a render, so they read props through this.
   const latest = useRef(props);
   latest.current = props;
@@ -503,6 +506,13 @@ export default function Reader(props: Props) {
     if (box.left < view.left || box.right > view.right) scroller.scrollLeft += box.left - view.left - view.width / 3;
   }
 
+  const pageCount = useRef<HTMLDivElement>(null);
+  const pageCountText = () => `${s.currentPage + 1} of ${s.pages.length}`;
+  // React leaves the text to this and onscroll, so neither overwrites the other's text node.
+  useLayoutEffect(() => {
+    if (pageCount.current) pageCount.current.textContent = pageCountText();
+  });
+
   const scrollTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   function onscroll() {
     // Set on the element directly, as re-rendering on every scroll event would be wasted work.
@@ -518,6 +528,7 @@ export default function Reader(props: Props) {
     const index = s.rows.findIndex((row) => row && row.offsetTop + row.offsetHeight > top);
     if (index >= 0 && index !== s.currentPage) {
       s.currentPage = index;
+      if (pageCount.current) pageCount.current.textContent = pageCountText();
       if (latest.current.path) savePosition(latest.current.path);
     }
   }
@@ -1058,6 +1069,21 @@ export default function Reader(props: Props) {
           </div>
         ))}
       </div>
+
+      {/* Timed like the PDF toolbar in Pane.tsx, so the two appear and fade out together. Its text is set by onscroll
+          directly, so changing page doesn't redraw every page. */}
+      <AnimatePresence initial={false}>
+        {showingPageCount && s.pages.length > 0 && (
+          <motion.div
+            key="page-count"
+            className="page-count floating"
+            ref={pageCount}
+            aria-live="polite"
+            {...grow(0.9)}
+            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.35, ease } }}
+          ></motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence initial={false}>
         {s.find && (

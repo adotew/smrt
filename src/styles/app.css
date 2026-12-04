@@ -159,6 +159,20 @@ main {
   padding: 3px;
 }
 
+/* Clear of the scrollbar on the right, and level with the bottom toolbar. */
+.page-count {
+  position: absolute;
+  right: 20px;
+  bottom: 16px;
+  z-index: 1;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--label);
+  pointer-events: none;
+  user-select: none;
+}
+
 .text-size {
   min-width: 20px;
   text-align: center;

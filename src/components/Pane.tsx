@@ -52,6 +52,8 @@ export default function Pane({
   const type = fileType(path);
   const pdfPath = type === "pdf" ? path : null;
 
+  const showingToolbar = pdfPath != null && !editingText && active && hovering;
+
   const toggleNotes = () => setShowingNotes((showing) => !showing);
   useImperativeHandle(ref, () => ({
     flush: () => Promise.all([reader.current?.flush(), markdown.current?.flush(), deck.current?.flush()]),
@@ -73,6 +75,7 @@ export default function Pane({
           path={pdfPath}
           active={active}
           showingNotes={showingNotes}
+          showingPageCount={showingToolbar}
           placingNote={placingNote}
           onPlacingNoteChange={setPlacingNote}
           onEditingTextChange={setEditingText}
@@ -85,7 +88,7 @@ export default function Pane({
       {type === "html" && <Html key={path} path={path} />}
       {/* Swaps in place with the text formatting bar, which grows in the same way. */}
       <AnimatePresence initial={false}>
-        {pdfPath && !editingText && active && hovering && (
+        {showingToolbar && (
           <motion.div
             key="pdf-toolbar"
             className="bottom-toolbar floating"
