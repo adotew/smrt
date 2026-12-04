@@ -272,6 +272,7 @@ export default function Reader(props: Props) {
     window.addEventListener("beforeunload", onbeforeunload);
     return () => {
       clearTimeout(redrawTimer.current);
+      clearTimeout(scrollTimer.current);
       resize.disconnect();
       observer.disconnect();
       element.removeEventListener("wheel", onwheel);
@@ -502,7 +503,13 @@ export default function Reader(props: Props) {
     if (box.left < view.left || box.right > view.right) scroller.scrollLeft += box.left - view.left - view.width / 3;
   }
 
+  const scrollTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   function onscroll() {
+    // Set on the element directly, as re-rendering on every scroll event would be wasted work.
+    const scroller = container.current!;
+    scroller.classList.add("scrolling");
+    clearTimeout(scrollTimer.current);
+    scrollTimer.current = setTimeout(() => scroller.classList.remove("scrolling"), 1000);
     if (s.picker) {
       s.picker = null;
       update();

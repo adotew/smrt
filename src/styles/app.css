@@ -18,6 +18,7 @@
   --selection: rgb(0 0 0 / 0.1);
   --page-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
   --note: #fbfbfa;
+  --scrollbar: rgb(0 0 0 / 0.15);
   font: 13px system-ui, sans-serif;
 }
 
@@ -34,6 +35,7 @@
     --selection: rgb(240 240 240 / 0.12);
     --page-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
     --note: #1f1f1f;
+    --scrollbar: rgb(255 255 255 / 0.15);
   }
 }
 
@@ -498,6 +500,48 @@ main.resizing iframe {
   flex-direction: column;
   /* Room to scroll the last page clear of the bottom toolbar. */
   padding: 12px 0 64px;
+}
+
+/* Scrollbar parts can't transition, but a registered colour can, and the thumb follows it. */
+@property --scrollbar-thumb {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.pages {
+  transition: --scrollbar-thumb 0.4s;
+}
+
+/* Set by the Reader while scrolling, and removed once scrolling pauses. */
+.pages.scrolling {
+  --scrollbar-thumb: var(--scrollbar);
+  transition-duration: 0.1s;
+}
+
+/* Long documents need to show where you are, unlike the rest of the app. The transparent border insets a thin thumb in a wider track that is easier to grab. */
+.pages::-webkit-scrollbar {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.pages::-webkit-scrollbar-track,
+.pages::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.pages::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: var(--scrollbar-thumb) padding-box;
+}
+
+/* A hidden thumb still shows when the pointer finds it. */
+.pages::-webkit-scrollbar-thumb:hover,
+.pages::-webkit-scrollbar-thumb:active {
+  background-color: var(--tertiary);
 }
 
 .page-row {
