@@ -32,6 +32,8 @@ const api = window.smrt;
 
 const SIDEBAR = { key: "sidebarWidth", fallback: 240, min: 180, max: 480 } as const;
 const MIN_DOCK = 240;
+/** Milliseconds the PDF toolbar stays after the pointer leaves its pane. */
+const HOVER_GRACE = 600;
 
 function readWidth({ key, fallback, min, max }: { key: string; fallback: number; min: number; max: number }) {
   const parsed = Number(localStorage.getItem(key));
@@ -66,9 +68,30 @@ const Panes = createContext<{
 
 function FilePanel({ api: panel, params }: IDockviewPanelProps<{ path: string }>) {
   const { views, active, onerror } = useContext(Panes);
+  const [hovering, setHovering] = useState(false);
+  const leaving = useRef<number>(undefined);
+  useEffect(() => () => clearTimeout(leaving.current), []);
+
+  function onPointerEnter() {
+    clearTimeout(leaving.current);
+    setHovering(true);
+  }
+
+  // Waits a moment before hiding, so brushing past the edge doesn't flicker the PDF toolbar away.
+  function onPointerLeave() {
+    clearTimeout(leaving.current);
+    leaving.current = window.setTimeout(() => setHovering(false), HOVER_GRACE);
+  }
+
   return (
-    <div className="pane">
-      <Pane ref={(handle) => void (views.current[panel.id] = handle)} path={params.path} active={panel.id === active} onerror={onerror} />
+    <div className="pane" onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
+      <Pane
+        ref={(handle) => void (views.current[panel.id] = handle)}
+        path={params.path}
+        active={panel.id === active}
+        hovering={hovering}
+        onerror={onerror}
+      />
     </div>
   );
 }

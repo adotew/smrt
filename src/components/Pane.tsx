@@ -7,7 +7,7 @@ import { WarmTooltipGroup } from "@/components/ui/warm-tooltip";
 import MarkdownEditor, { type MarkdownEditorHandle } from "./MarkdownEditor.tsx";
 import QuizFile from "../views/QuizFile.tsx";
 import Reader, { type ReaderHandle } from "../views/Reader.tsx";
-import { grow } from "../lib/transitions.ts";
+import { ease, grow } from "../lib/transitions.ts";
 
 export interface PaneHandle {
   /** Lets pending markdown and deck saves land before their file moves. */
@@ -31,12 +31,15 @@ export default function Pane({
   ref,
   path,
   active,
+  hovering,
   onerror,
 }: {
   ref?: Ref<PaneHandle>;
   path: string;
   /** The pane the sidebar and menu commands act on. */
   active: boolean;
+  /** Whether the pointer is over the pane; the PDF toolbar shows only then, and only in the active pane. */
+  hovering: boolean;
   onerror: (error: unknown) => void;
 }) {
   const [showingNotes, setShowingNotes] = useState(false);
@@ -82,12 +85,14 @@ export default function Pane({
       {type === "html" && <Html key={path} path={path} />}
       {/* Swaps in place with the text formatting bar, which grows in the same way. */}
       <AnimatePresence initial={false}>
-        {pdfPath && !editingText && (
+        {pdfPath && !editingText && active && hovering && (
           <motion.div
             key="pdf-toolbar"
             className="bottom-toolbar floating"
             style={{ x: "-50%" }}
             {...grow(0.9)}
+            // Fades out more slowly than it appears, so leaving the page feels gentle rather than abrupt.
+            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.35, ease } }}
           >
             <WarmTooltipGroup>
               <IconButton tooltip name="notes" title="Notes" onClick={toggleNotes} pressed={showingNotes} />
