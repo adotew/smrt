@@ -686,11 +686,23 @@ export default function Reader(props: Props) {
       savePosition.cancel();
       writePosition(pdf);
       await saving.current;
-      await change(pdf);
-      if (pdf !== latest.current.path) return;
-      close(pdf);
-      // The reload sets an anchor, which the layout effect scrolls back to.
-      await load(pdf);
+      // An edit made while the file changes would be saved afterwards with the old page numbers, over the moved ones.
+      // Unloaded notes and annotations can be neither edited nor saved, and the reload below brings them back.
+      s.notes = null;
+      s.annotations = null;
+      update();
+      try {
+        await change(pdf);
+      } finally {
+        // Reloads after a failure too, as the notes and annotations were unloaded above.
+        if (pdf === latest.current.path) {
+          // A position saved while waiting would hold the old page number.
+          savePosition.cancel();
+          close(pdf);
+          // The reload sets an anchor, which the layout effect scrolls back to.
+          await load(pdf);
+        }
+      }
     } catch (error) {
       onerror(error);
     } finally {
