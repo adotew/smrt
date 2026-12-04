@@ -12,7 +12,7 @@ import {
 } from "@headless-tree/core";
 import { useTree } from "@headless-tree/react";
 import type { Folder } from "../../electron/library.ts";
-import { filesOf } from "../lib/assistant.ts";
+import { filesOf } from "../lib/library.ts";
 import { contextMenu, type MenuItem } from "./ContextMenu.tsx";
 import EmptyState from "./EmptyState.tsx";
 import FileIcon from "./FileIcon.tsx";

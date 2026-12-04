@@ -13,13 +13,10 @@ export interface MarkdownEditorHandle {
 export default function MarkdownEditor({
   ref,
   path,
-  revision = 0,
   onerror,
 }: {
   ref?: Ref<MarkdownEditorHandle>;
   path: string;
-  /** Bumped when the assistant writes the file, so the editor reloads without flushing stale text over it. */
-  revision?: number;
   onerror: (error: unknown) => void;
 }) {
   /** Null until the file has loaded, so a file that failed to load is never overwritten. */
@@ -30,7 +27,6 @@ export default function MarkdownEditor({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Saves run one after another so an older one never lands last. */
   const saving = useRef<Promise<void>>(Promise.resolve());
-  const mounted = useRef(false);
 
   function save() {
     clearTimeout(timer.current);
@@ -62,14 +58,7 @@ export default function MarkdownEditor({
 
   useEffect(() => {
     let cancelled = false;
-    const reload = mounted.current;
-    mounted.current = true;
-    if (reload) {
-      clearTimeout(timer.current);
-      timer.current = undefined;
-    }
     (async () => {
-      if (reload) await saving.current;
       try {
         const content = await api.readMarkdown(path);
         if (cancelled) return;
@@ -83,7 +72,7 @@ export default function MarkdownEditor({
     return () => {
       cancelled = true;
     };
-  }, [revision]);
+  }, []);
 
   return (
     <div className="markdown">

@@ -1,6 +1,5 @@
 import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { useAssistant } from "../lib/assistant.ts";
 import Deck, { type DeckHandle } from "../views/Deck.tsx";
 import Html from "../views/Html.tsx";
 import { IconButton } from "./Icon.tsx";
@@ -46,13 +45,9 @@ export default function Pane({
   const reader = useRef<ReaderHandle>(null);
   const markdown = useRef<MarkdownEditorHandle>(null);
   const deck = useRef<DeckHandle>(null);
-  const { edits } = useAssistant();
 
   const type = fileType(path);
   const pdfPath = type === "pdf" ? path : null;
-  const revision = edits[path] ?? 0;
-  // Reloads once the assistant writes the file.
-  const key = `${path}#${revision}`;
 
   const toggleNotes = () => setShowingNotes((showing) => !showing);
   useImperativeHandle(ref, () => ({
@@ -81,10 +76,10 @@ export default function Pane({
           onerror={onerror}
         />
       )}
-      {type === "md" && <MarkdownEditor key={path} ref={markdown} path={path} revision={revision} onerror={onerror} />}
-      {type === "cards" && <Deck key={path} ref={deck} path={path} revision={revision} active={active} onerror={onerror} />}
-      {type === "quiz" && <QuizFile key={key} path={path} onerror={onerror} />}
-      {type === "html" && <Html key={key} path={path} />}
+      {type === "md" && <MarkdownEditor key={path} ref={markdown} path={path} onerror={onerror} />}
+      {type === "cards" && <Deck key={path} ref={deck} path={path} active={active} onerror={onerror} />}
+      {type === "quiz" && <QuizFile key={path} path={path} onerror={onerror} />}
+      {type === "html" && <Html key={path} path={path} />}
       {/* Swaps in place with the text formatting bar, which grows in the same way. */}
       <AnimatePresence initial={false}>
         {pdfPath && !editingText && (

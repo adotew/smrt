@@ -1,5 +1,4 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
-import type { UIMessageChunk } from "ai";
 import type { Command, Handlers } from "./main.ts";
 
 /** `window.smrt`: each handler in main.ts, invoked over IPC. */
@@ -11,7 +10,6 @@ export type SmrtApi = {
   importDroppedPDF(file: File, folder: string): Promise<string>;
   on(channel: "fullscreen" | "invertPDFs", listener: (value: boolean) => void): void;
   on(channel: "command", listener: (value: Command) => void): void;
-  on(channel: "assistant", listener: (value: UIMessageChunk) => void): void;
 };
 
 // A record, so leaving out or misspelling a handler is a type error.
@@ -44,12 +42,6 @@ const channels: Record<Exclude<keyof Handlers, "importPDFFile">, true> = {
   setTheme: true,
   readInvertPDFs: true,
   setInvertPDFs: true,
-  askAssistant: true,
-  answerAssistant: true,
-  stopAssistant: true,
-  readAccount: true,
-  signIn: true,
-  enterSignInCode: true,
 };
 
 contextBridge.exposeInMainWorld("smrt", {

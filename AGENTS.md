@@ -1,15 +1,13 @@
 # Smrt
 
 An Electron app for reading PDFs with notes and highlights, writing markdown, studying flashcards
-and quizzes, and opening HTML pages, with a Claude assistant built in. See README.md for what it
-does from the user's side.
+and quizzes, and opening HTML pages. See README.md for what it does from the user's side.
 
 ## Layout
 
 - `electron/` is the main process.
   - `main.ts`: windows, menus and the IPC handlers.
   - `library.ts`: every read and write in the library, including the sidecar files.
-  - `assistant.ts`: the Claude Agent SDK.
   - `preload.ts`: exposes the handlers as `window.smrt`.
 - `src/` is the React renderer.
   - `App.tsx`: the dockview layout, sidebars, dialogs and menu commands.
@@ -17,8 +15,7 @@ does from the user's side.
   - `components/`: shared UI; `components/ui/` holds shadcn components.
   - `lib/`: logic without UI, tested beside it.
   - `styles/`: `app.css` for the app, `tailwind.css` for Tailwind and shadcn.
-- `docs/html-pages.md` is bundled into the assistant's instructions, so changing it changes what the
-  assistant does.
+- `docs/html-pages.md` explains how to write HTML pages that look native in the app.
 - `scripts/` holds the dev, seed, build and DMG scripts. `scripts/fixtures/` holds the sample library.
 
 ## Commands
@@ -39,7 +36,7 @@ Run `npm run check` and `npm test` before you call something done. For UI change
 - The renderer touches files only through `window.smrt`. To add a call:
   1. Add the function to `createHandlers` in `electron/main.ts`.
   2. List it in `channels` in `electron/preload.ts`. A missing entry is a type error.
-- Paths from the renderer or the assistant are untrusted. Resolve them through `library.ts`, which
+- Paths from the renderer are untrusted. Resolve them through `library.ts`, which
   keeps them inside the library.
 - To add a menu command:
   1. Add it to the `Command` union in `electron/main.ts`.

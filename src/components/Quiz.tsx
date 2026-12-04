@@ -110,7 +110,7 @@ export default function Quiz({ quiz, compact = false }: { quiz: QuizData; compac
               </div>
             </>
           ) : (
-            // Only later questions take focus, so a quiz arriving in the chat doesn't steal it.
+            // Only later questions take focus, so opening a quiz doesn't move focus into it.
             <input
               className="rounded-lg border border-border bg-transparent px-3 py-2 text-inherit outline-none focus-visible:border-primary"
               placeholder="Your answer"

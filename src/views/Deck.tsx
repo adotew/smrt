@@ -26,14 +26,11 @@ const ratingStyles = {
 export default function Deck({
   ref,
   path,
-  revision = 0,
   active = true,
   onerror,
 }: {
   ref?: Ref<DeckHandle>;
   path: string;
-  /** Bumped when the assistant writes the deck, so it reloads without flushing stale edits over it. */
-  revision?: number;
   /** Only the active pane's deck answers the keyboard. */
   active?: boolean;
   onerror: (error: unknown) => void;
@@ -63,7 +60,6 @@ export default function Deck({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Saves run one after another so an older one never lands last. */
   const saving = useRef<Promise<void>>(Promise.resolve());
-  const mounted = useRef(false);
 
   const name = path.split(/[\\/]/).pop()?.replace(/\.cards$/i, "");
   const studyableOf = (cards: Card[] | null) => cards?.filter((card) => card.front.trim() || card.back.trim()) ?? [];
@@ -98,14 +94,7 @@ export default function Deck({
 
   useEffect(() => {
     let cancelled = false;
-    const reload = mounted.current;
-    mounted.current = true;
-    if (reload) {
-      clearTimeout(timer.current);
-      timer.current = undefined;
-    }
     (async () => {
-      if (reload) await saving.current;
       try {
         const next = (await api.readDeck(path)).cards;
         if (cancelled) return;
@@ -120,7 +109,7 @@ export default function Deck({
     return () => {
       cancelled = true;
     };
-  }, [revision]);
+  }, []);
 
   function edit(id: string, side: "front" | "back", text: string) {
     setCards(cardsRef.current!.map((card) => (card.id === id ? { ...card, [side]: text } : card)));

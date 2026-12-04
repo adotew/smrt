@@ -12,13 +12,12 @@
     "test": "node --test",
     "check": "tsc -p .",
     "build": "node scripts/electron.ts && vite build",
-    "package": "npm run build && electron-packager . Smrt --out=release --overwrite --icon=assets/Smrt --ignore=\"^/(?!build($|/)|dist($|/)|node_modules($|/)|package\\.json$)|^/node_modules/\\.vite($|/)\" --asar.unpack=\"**/{.**,**}/**/*.node\" --asar.unpackDir=\"node_modules/@anthropic-ai/claude-agent-sdk-*\"",
+    "package": "npm run build && electron-packager . Smrt --out=release --overwrite --icon=assets/Smrt --ignore=\"^/(?!build($|/)|dist($|/)|node_modules($|/)|package\\.json$)|^/node_modules/\\.vite($|/)\" --asar.unpack=\"**/{.**,**}/**/*.node\"",
     "dmg": "npm run package -- --arch=arm64 --osx-sign && node scripts/dmg.ts"
   },
   "license": "ISC",
   "type": "module",
   "devDependencies": {
-    "@ai-sdk/react": "^4.0.180",
     "@electron/packager": "^20.3.0",
     "@headless-tree/core": "^1.8.0",
     "@headless-tree/react": "^1.8.0",
@@ -38,7 +37,6 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "ai": "^7.0.166",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
@@ -57,7 +55,6 @@
     "vite": "^8.3.5"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "^0.3.322",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438"
   }

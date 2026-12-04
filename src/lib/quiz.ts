@@ -1,4 +1,4 @@
-/** A quiz as Smrt shows it; `parseQuiz` builds it from what the assistant writes in a ```quiz block or a .quiz file. */
+/** A quiz as Smrt shows it; `parseQuiz` builds it from a .quiz file. */
 export interface Quiz {
   title?: string;
   questions: Question[];
@@ -32,7 +32,7 @@ function parseQuestion(raw: unknown): Question | null {
   return null;
 }
 
-/** Null unless every question is valid: the text comes from a model or a file, and a half-shown quiz would mislead. */
+/** Null unless every question is valid: the file may be hand-written, and a half-shown quiz would mislead. */
 export function parseQuiz(text: string): Quiz | null {
   let raw: unknown;
   try {
@@ -53,23 +53,4 @@ const normalized = (text: string) => text.trim().toLowerCase().replace(/\s+/g, "
 export function isCorrect(question: Question, answer: Answer) {
   if (question.type === "blank") return typeof answer === "string" && question.accepted.some((a) => normalized(a) === normalized(answer));
   return Array.isArray(answer) && answer.length === question.correct.length && question.correct.every((i) => answer.includes(i));
-}
-
-export type Segment = { type: "text"; text: string } | { type: "quiz"; text: string; /** False while its closing fence is still to come. */ complete: boolean };
-
-/** Splits a reply into its markdown and its ```quiz blocks, in order. */
-export function quizSegments(markdown: string): Segment[] {
-  const segments: Segment[] = [];
-  const text = (from: number, to?: number) => {
-    const part = markdown.slice(from, to);
-    if (part.trim()) segments.push({ type: "text", text: part });
-  };
-  let end = 0;
-  for (const match of markdown.matchAll(/^```quiz[ \t]*(?:\r?\n|(?![^]))([^]*?)(^```[ \t]*\r?$|(?![^]))/gm)) {
-    text(end, match.index);
-    segments.push({ type: "quiz", text: match[1], complete: !!match[2] });
-    end = match.index + match[0].length;
-  }
-  text(end);
-  return segments;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { allFiles, useAssistant } from "../lib/assistant.ts";
+import { allFiles, useLibrary } from "../lib/library.ts";
 import FileIcon from "./FileIcon.tsx";
 import { fileType } from "./Pane.tsx";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -9,7 +9,7 @@ const baseName = (name: string) => name.replace(/\.(pdf|md|cards|quiz|html)$/i, 
 /** ⌘P: jumps to any file in the library by name, with recently opened files first. */
 export default function QuickOpen({ open, onClose, onOpen }: { open: boolean; onClose: () => void; onOpen: (path: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { library, recent } = useAssistant();
+  const { library, recent } = useLibrary();
 
   useEffect(() => {
     const element = dialog.current!;

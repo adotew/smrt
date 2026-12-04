@@ -182,13 +182,12 @@ main {
     0 2px 8px rgb(0 0 0 / 0.15);
 }
 
-/* Tabs, the library buttons and the assistant header share the top row, which drags the window where it's empty. */
+/* Tabs and the library buttons share the top row, which drags the window where it's empty. */
 main {
   position: relative;
 }
 
-#window-controls,
-#assistant-toggle {
+#window-controls {
   position: absolute;
   top: 0;
   z-index: 2;
@@ -213,19 +212,13 @@ main:not(.sidebar-hidden) #window-controls {
   width: var(--sidebar-width, 240px);
 }
 
-#window-controls button,
-#assistant-toggle button {
+#window-controls button {
   -webkit-app-region: no-drag;
 }
 
-#window-controls .icon-button,
-#assistant-toggle .icon-button {
+#window-controls .icon-button {
   width: 28px;
   height: 28px;
-}
-
-#assistant-toggle {
-  right: 8px;
 }
 
 .drag-strip,
@@ -247,11 +240,7 @@ main:not(.sidebar-hidden) #window-controls {
   left: 114px;
 }
 
-.assistant-hidden .drag-strip {
-  right: 36px;
-}
-
-/* Room for the controls over the top-left group's tabs (the one first in every split) and the top-right one's, while their sidebar is hidden. */
+/* Room for the controls over the top-left group's tabs (the one first in every split), while the sidebar is hidden. */
 .sidebar-hidden .dv-groupview:not(.dv-view:not(:first-child) *) > .dv-tabs-and-actions-container {
   padding-left: 44px;
 }
@@ -260,30 +249,15 @@ main:not(.sidebar-hidden) #window-controls {
   padding-left: 122px;
 }
 
-.assistant-hidden
-  .dv-groupview:not(.dv-horizontal > .dv-view-container > .dv-view:not(:last-child) *):not(.dv-vertical > .dv-view-container > .dv-view:not(:first-child) *)
-  > .dv-tabs-and-actions-container {
-  padding-right: 44px;
-}
-
-#sidebar,
-#assistant {
+#sidebar {
   flex: none;
   overflow: auto;
   background: var(--sidebar);
-}
-
-#sidebar {
   width: var(--sidebar-width, 240px);
   padding: 44px 10px 8px;
   border-right: 1px solid var(--separator);
   display: flex;
   flex-direction: column;
-}
-
-#assistant {
-  width: var(--assistant-width, 380px);
-  border-left: 1px solid var(--separator);
 }
 
 .resize-sash {

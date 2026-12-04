@@ -24,15 +24,13 @@ import ContextMenu, { contextMenu } from "./components/ContextMenu.tsx";
 import FileIcon from "./components/FileIcon.tsx";
 import FileTree, { addToFolder, addToFolderItems } from "./components/FileTree.tsx";
 import Icon, { IconButton } from "./components/Icon.tsx";
-import { allFiles, assistant, useAssistant } from "./lib/assistant.ts";
+import { allFiles, store, useLibrary } from "./lib/library.ts";
 import Pane, { fileType, type PaneHandle } from "./components/Pane.tsx";
 import QuickOpen from "./components/QuickOpen.tsx";
-import Assistant from "./views/Assistant.tsx";
 
 const api = window.smrt;
 
 const SIDEBAR = { key: "sidebarWidth", fallback: 240, min: 180, max: 480 } as const;
-const ASSISTANT = { key: "assistantWidth", fallback: 380, min: 280, max: 720 } as const;
 const MIN_DOCK = 240;
 
 function readWidth({ key, fallback, min, max }: { key: string; fallback: number; min: number; max: number }) {
@@ -125,19 +123,17 @@ function FileTab({ api: panel, params }: IDockviewPanelHeaderProps<{ path: strin
 const Watermark = () => <div className="drag-strip"></div>;
 
 export default function App() {
-  const { library: folders, edits } = useAssistant();
+  const { library: folders } = useLibrary();
   const [expanded, setExpanded] = useState<string[]>([]);
   /** Folder used for imports. */
   const [folderPath, setFolderPath] = useState<string | null>(null);
   const dock = useRef<DockviewApi>(null);
-  /** The active panel's id and file, which the sidebar, assistant and menu commands follow. */
+  /** The active panel's id and file, which the sidebar and menu commands follow. */
   const [active, setActive] = useState<{ id: string; path: string } | null>(null);
   const views = useRef<Record<string, PaneHandle | null>>({});
   const [showingSidebar, setShowingSidebar] = useState(true);
-  const [showingAssistant, setShowingAssistant] = useState(true);
   const [sidebarWidth, setSidebarWidth] = useState(() => readWidth(SIDEBAR));
-  const [assistantWidth, setAssistantWidth] = useState(() => readWidth(ASSISTANT));
-  const [resizing, setResizing] = useState<"sidebar" | "assistant" | null>(null);
+  const [resizing, setResizing] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [quickOpening, setQuickOpening] = useState(false);
   const main = useRef<HTMLElement>(null);
@@ -213,11 +209,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", onkeydown);
   }, []);
 
-  // Lists the files the assistant creates.
-  useEffect(() => {
-    if (Object.keys(edits).length) perform(reload);
-  }, [edits]);
-
   function onReady({ api: dockApi }: DockviewReadyEvent) {
     dock.current = dockApi;
     dockApi.onDidActivePanelChange(({ panel }) => setActive(panel ? { id: panel.id, path: pathOf(panel) } : null));
@@ -233,7 +224,7 @@ export default function App() {
     } catch {
       dock.current.clear();
     }
-    const existing = new Set(allFiles(assistant.get().library).map((file) => file.path));
+    const existing = new Set(allFiles(store.get().library).map((file) => file.path));
     for (const panel of panels().filter((p) => !existing.has(pathOf(p)))) panel.api.close();
   }
 
@@ -262,7 +253,7 @@ export default function App() {
   }
 
   async function reload() {
-    assistant.set({ library: await api.listLibrary() });
+    store.set({ library: await api.listLibrary() });
   }
 
   async function newFolder(parent?: string) {
@@ -298,11 +289,11 @@ export default function App() {
 
   /** Opens `path` as a tab in the active group, or in a new group to its right with `beside`; a file already open just gets focus. */
   function openFile(path: string, beside = false) {
-    const library = assistant.get().library;
+    const library = store.get().library;
     const match = allFiles(library).find((p) => p.path === path);
     setFolderPath(match?.folderPath ?? null);
     if (match) expand(...ancestorFolders(library, match.folderPath));
-    remember([path, ...assistant.get().recent.filter((p) => p !== path)]);
+    remember([path, ...store.get().recent.filter((p) => p !== path)]);
     const dockApi = dock.current;
     if (!dockApi) return;
     // Two panels on one file would overwrite each other's saves.
@@ -333,8 +324,8 @@ export default function App() {
   }
 
   function remember(recent: string[]) {
-    assistant.set({ recent: recent.slice(0, 20) });
-    localStorage.setItem("recent", JSON.stringify(assistant.get().recent));
+    store.set({ recent: recent.slice(0, 20) });
+    localStorage.setItem("recent", JSON.stringify(store.get().recent));
   }
 
   /** Closes the panels showing what `matches`, letting pending saves land first so they can't recreate it. */
@@ -356,7 +347,7 @@ export default function App() {
     const current = dock.current?.activePanel;
     if (current) setActive({ id: current.id, path: pathOf(current) });
     saveLayout();
-    remember(assistant.get().recent.map(move));
+    remember(store.get().recent.map(move));
   }
 
   function rewritePath(path: string, from: string, to: string) {
@@ -428,7 +419,7 @@ export default function App() {
       }
       setExpanded((prev) => prev.filter((p) => !matches(p)));
       setFolderPath((prev) => (prev && matches(prev) ? null : prev));
-      remember(assistant.get().recent.filter((p) => !matches(p)));
+      remember(store.get().recent.filter((p) => !matches(p)));
     });
   }
 
@@ -437,27 +428,23 @@ export default function App() {
     addToFolder(choice, target, { onNewFolder: newFolder, onImportPDF: importInto, onNewFile: newFile });
   }
 
-  function startResize(side: "sidebar" | "assistant", event: ReactPointerEvent<HTMLDivElement>) {
+  function startResize(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
     event.preventDefault();
     const handle = event.currentTarget;
     handle.setPointerCapture(event.pointerId);
 
-    const config = side === "sidebar" ? SIDEBAR : ASSISTANT;
     const startX = event.clientX;
-    const startWidth = side === "sidebar" ? sidebarWidth : assistantWidth;
-    const otherWidth = side === "sidebar" ? (showingAssistant ? assistantWidth : 0) : showingSidebar ? sidebarWidth : 0;
+    const startWidth = sidebarWidth;
     const containerWidth = main.current?.clientWidth ?? window.innerWidth;
-    const max = Math.max(config.min, Math.min(config.max, containerWidth - otherWidth - MIN_DOCK));
+    const max = Math.max(SIDEBAR.min, Math.min(SIDEBAR.max, containerWidth - MIN_DOCK));
     let latest = startWidth;
 
-    setResizing(side);
+    setResizing(true);
 
     function onMove(move: PointerEvent) {
-      const delta = side === "sidebar" ? move.clientX - startX : startX - move.clientX;
-      latest = Math.round(Math.min(max, Math.max(config.min, startWidth + delta)));
-      if (side === "sidebar") setSidebarWidth(latest);
-      else setAssistantWidth(latest);
+      latest = Math.round(Math.min(max, Math.max(SIDEBAR.min, startWidth + move.clientX - startX)));
+      setSidebarWidth(latest);
     }
 
     function onEnd() {
@@ -465,8 +452,8 @@ export default function App() {
       handle.removeEventListener("pointerup", onEnd);
       handle.removeEventListener("pointercancel", onEnd);
       if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
-      setResizing(null);
-      localStorage.setItem(config.key, String(latest));
+      setResizing(false);
+      localStorage.setItem(SIDEBAR.key, String(latest));
     }
 
     handle.addEventListener("pointermove", onMove);
@@ -474,19 +461,17 @@ export default function App() {
     handle.addEventListener("pointercancel", onEnd);
   }
 
-  function resetWidth(side: "sidebar" | "assistant") {
-    const config = side === "sidebar" ? SIDEBAR : ASSISTANT;
-    if (side === "sidebar") setSidebarWidth(config.fallback);
-    else setAssistantWidth(config.fallback);
-    localStorage.setItem(config.key, String(config.fallback));
+  function resetWidth() {
+    setSidebarWidth(SIDEBAR.fallback);
+    localStorage.setItem(SIDEBAR.key, String(SIDEBAR.fallback));
   }
 
   return (
     <>
       <main
         ref={main}
-        className={`${windowed ? "windowed" : ""} ${showingSidebar ? "" : "sidebar-hidden"} ${showingAssistant ? "" : "assistant-hidden"} ${resizing ? "resizing" : ""}`}
-        style={{ "--sidebar-width": `${sidebarWidth}px`, "--assistant-width": `${assistantWidth}px` } as CSSProperties}
+        className={`${windowed ? "windowed" : ""} ${showingSidebar ? "" : "sidebar-hidden"} ${resizing ? "resizing" : ""}`}
+        style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
       >
         <aside id="sidebar" hidden={!showingSidebar}>
           <FileTree
@@ -511,15 +496,15 @@ export default function App() {
         </aside>
         {showingSidebar && (
           <div
-            className={`resize-sash ${resizing === "sidebar" ? "active" : ""}`}
+            className={`resize-sash ${resizing ? "active" : ""}`}
             role="separator"
             aria-orientation="vertical"
             aria-label="Resize sidebar"
             aria-valuenow={sidebarWidth}
             aria-valuemin={SIDEBAR.min}
             aria-valuemax={SIDEBAR.max}
-            onPointerDown={(event) => startResize("sidebar", event)}
-            onDoubleClick={() => resetWidth("sidebar")}
+            onPointerDown={startResize}
+            onDoubleClick={resetWidth}
           />
         )}
         <section id="dock">
@@ -535,22 +520,6 @@ export default function App() {
             />
           </Panes.Provider>
         </section>
-        {showingAssistant && (
-          <div
-            className={`resize-sash ${resizing === "assistant" ? "active" : ""}`}
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize assistant"
-            aria-valuenow={assistantWidth}
-            aria-valuemin={ASSISTANT.min}
-            aria-valuemax={ASSISTANT.max}
-            onPointerDown={(event) => startResize("assistant", event)}
-            onDoubleClick={() => resetWidth("assistant")}
-          />
-        )}
-        <aside id="assistant" hidden={!showingAssistant}>
-          <Assistant context={filePath} open={showingAssistant} onOpenChange={setShowingAssistant} onopen={openFile} />
-        </aside>
         {/* Rendered after #dock so Electron's DOM-order app-region hit test keeps these buttons clickable over drag regions. */}
         <div id="window-controls">
           <IconButton name="sidebar" size={16} title={showingSidebar ? "Hide Sidebar" : "Show Sidebar"} onClick={toggleSidebar} />
@@ -561,11 +530,6 @@ export default function App() {
             </>
           )}
         </div>
-        {!showingAssistant && (
-          <div id="assistant-toggle">
-            <IconButton name="sparkles" size={16} title="Assistant (⌘J)" onClick={() => setShowingAssistant(true)} />
-          </div>
-        )}
       </main>
 
       <ContextMenu />
