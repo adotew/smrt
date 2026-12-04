@@ -310,6 +310,13 @@ export function createLibrary(
     for (const sidecar of sidecars(file)) if (fs.existsSync(sidecar)) await trash(sidecar);
   }
 
+  // Sidecar paths swap ".pdf" for another ending, so on any other file they would name the file itself and overwrite or delete it.
+  function pdfFile(file: string) {
+    file = inLibrary(file);
+    if (!/\.pdf$/i.test(file)) throw new Error("That isn't a PDF.");
+    return file;
+  }
+
   function markdownFile(file: string) {
     file = inLibrary(file);
     if (!/\.md$/i.test(file)) throw new Error("That isn't a markdown file.");
@@ -401,24 +408,24 @@ export function createLibrary(
     fs.renameSync(file + ".tmp", file);
   }
 
-  const readNotes = (pdf: string) => readSidecar<Notes>(notesPath(inLibrary(pdf)), "notes") ?? {};
+  const readNotes = (pdf: string) => readSidecar<Notes>(notesPath(pdfFile(pdf)), "notes") ?? {};
 
   function saveNotes(pdf: string, notes: Notes) {
     const kept = Object.fromEntries(Object.entries(notes).filter(([, text]) => text));
-    writeSidecar(notesPath(inLibrary(pdf)), Object.keys(kept).length ? kept : null);
+    writeSidecar(notesPath(pdfFile(pdf)), Object.keys(kept).length ? kept : null);
   }
 
   const readAnnotations = (pdf: string) =>
-    readSidecar<Annotations>(annotationsPath(inLibrary(pdf)), "annotations") ?? { highlights: [], pageNotes: [] };
+    readSidecar<Annotations>(annotationsPath(pdfFile(pdf)), "annotations") ?? { highlights: [], pageNotes: [] };
 
   function saveAnnotations(pdf: string, annotations: Annotations) {
     if (!Array.isArray(annotations?.highlights)) throw new Error("Annotations must hold a list of highlights.");
     const empty = !annotations.highlights.length && !annotations.pageNotes?.length && !annotations.pageImages?.length;
-    writeSidecar(annotationsPath(inLibrary(pdf)), empty ? null : annotations);
+    writeSidecar(annotationsPath(pdfFile(pdf)), empty ? null : annotations);
   }
 
   async function readPosition(pdf: string): Promise<Position | null> {
-    const value = await fs.promises.readFile(positionPath(inLibrary(pdf)), "utf8").catch(() => null);
+    const value = await fs.promises.readFile(positionPath(pdfFile(pdf)), "utf8").catch(() => null);
     try {
       return value && JSON.parse(value);
     } catch {
@@ -428,7 +435,7 @@ export function createLibrary(
 
   // Losing a reading position is harmless, so write failures are ignored.
   async function savePosition(pdf: string, position: Position) {
-    await fs.promises.writeFile(positionPath(inLibrary(pdf)), JSON.stringify(position)).catch(() => {});
+    await fs.promises.writeFile(positionPath(pdfFile(pdf)), JSON.stringify(position)).catch(() => {});
   }
 
   /** Keeps a copy of a PDF's contents under `versionsPath` for undo and returns its id. */
@@ -441,7 +448,7 @@ export function createLibrary(
 
   /** Puts back a version kept by `editPage`. Notes and annotations are the caller's to restore. */
   async function restoreVersion(pdf: string, id: string) {
-    pdf = inLibrary(pdf);
+    pdf = pdfFile(pdf);
     // The id comes from the renderer, so it may only name a file directly inside the versions folder.
     if (!/^[\w-]+\.pdf$/.test(String(id))) throw new Error("That version doesn't exist.");
     const temp = pdf + ".tmp";
@@ -454,7 +461,7 @@ export function createLibrary(
    * The original file goes to the Trash, and notes, annotations and the reading position follow their pages.
    */
   async function editPage(pdf: string, edit: PageEdit): Promise<Versions> {
-    pdf = inLibrary(pdf);
+    pdf = pdfFile(pdf);
     const { action, page } = edit;
     // Unreadable sidecars throw here, before anything changes.
     const notes = readNotes(pdf);
@@ -555,7 +562,7 @@ export function createLibrary(
     saveDeck,
     /** The text as written; the renderer checks it with `parseQuiz`. */
     readQuiz: (file: string) => fs.promises.readFile(quizFile(file), "utf8"),
-    readPDF: (pdf: string) => fs.promises.readFile(inLibrary(pdf)),
+    readPDF: (pdf: string) => fs.promises.readFile(pdfFile(pdf)),
     readNotes,
     saveNotes,
     readAnnotations,

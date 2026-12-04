@@ -100,6 +100,18 @@ test("annotations round-trip, follow renames and vanish when empty", () => {
   assert.equal(fs.existsSync(renamed.replace(/\.pdf$/, ".annotations.json")), false);
 });
 
+test("PDF calls refuse other files instead of overwriting them", async () => {
+  const { library } = setup();
+  const md = library.createMarkdown(library.createFolder("Math"), "Essay");
+  await library.saveMarkdown(md, "# Essay\n");
+  assert.throws(() => library.saveNotes(md, {}), /isn't a PDF/);
+  assert.throws(() => library.saveNotes(md, { 1: "x" }), /isn't a PDF/);
+  assert.throws(() => library.saveAnnotations(md, { highlights: [] }), /isn't a PDF/);
+  await assert.rejects(library.savePosition(md, { page: 0 }), /isn't a PDF/);
+  await assert.rejects(library.editPage(md, { action: "delete", page: 1 }), /isn't a PDF/);
+  assert.equal(fs.readFileSync(md, "utf8"), "# Essay\n");
+});
+
 test("positions use a sidecar that follows the PDF", async () => {
   const { library, source, trashed } = setup();
   const pdf = library.importPDF(source, library.createFolder("Math"));
