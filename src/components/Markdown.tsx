@@ -6,9 +6,9 @@ import BubbleMenu from "@tiptap/extension-bubble-menu";
 import Image from "@tiptap/extension-image";
 import { TableKit } from "@tiptap/extension-table";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
-import { Placeholder } from "@tiptap/extensions";
 import { Markdown as MarkdownExtension } from "@tiptap/markdown";
-import { PluginKey, type EditorState } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import StarterKit from "@tiptap/starter-kit";
 import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/suggestion";
 import BlockHandle from "./BlockHandle.tsx";
@@ -208,14 +208,28 @@ export default function Markdown({
         MarkdownExtension,
         ...(editable
           ? [
-              Placeholder.configure({
-                includeChildren: true,
-                placeholder: ({ node }) =>
-                  node.type.name === "heading" ? `Heading ${node.attrs.level}` : node.type.name === "detailsSummary"
-                      ? node.attrs.level
-                        ? `Toggle Heading ${node.attrs.level}`
-                        : "Toggle"
-                      : placeholder,
+              Extension.create({
+                name: "placeholder",
+                // Tiptap's Placeholder, with includeChildren, updates its placeholders piecemeal and leaves them behind
+                // on blocks the cursor has left. Only the empty block holding the cursor shows one, so this works it
+                // out afresh from the selection instead.
+                addProseMirrorPlugins: () => [
+                  new Plugin({
+                    props: {
+                      decorations: ({ doc, selection: { $anchor } }) => {
+                        const node = $anchor.parent;
+                        if (!node.isTextblock || node.childCount > 0 || $anchor.depth === 0) return null;
+                        const text =
+                          node.type.name === "heading" ? `Heading ${node.attrs.level}`
+                          : node.type.name === "detailsSummary" ? (node.attrs.level ? `Toggle Heading ${node.attrs.level}` : "Toggle")
+                          : placeholder;
+                        return DecorationSet.create(doc, [
+                          Decoration.node($anchor.before(), $anchor.after(), { class: "is-empty", "data-placeholder": text }),
+                        ]);
+                      },
+                    },
+                  }),
+                ],
               }),
               BubbleMenu.configure({
                 element: bubble!,
