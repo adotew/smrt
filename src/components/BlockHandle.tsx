@@ -212,10 +212,14 @@ export default function BlockHandle<T extends BlockType>({
             title="Drag to Move, Click for More"
             aria-label="Block Menu"
             draggable
-            onMouseDown={preventMouseDown}
+            // Without preventMouseDown, unlike the other buttons: cancelling the mousedown would stop the drag from
+            // starting. The editor's focus comes back when the drop or the menu ends.
             onClick={openMenu}
             onDragStart={onDragStart}
-            onDragEnd={endDrag}
+            onDragEnd={() => {
+              endDrag();
+              editor.view.focus();
+            }}
           >
             <Icon name="grip" size={16} />
           </button>
