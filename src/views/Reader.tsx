@@ -17,6 +17,7 @@ import type { PageViewport, PDFDocumentProxy, PDFPageProxy, RenderTask } from "p
 import type { Annotations, Notes, PageEdit, PageImage, PageNote, Rect, Versions } from "../../electron/library.ts";
 import { contextMenu, type MenuItem } from "../components/ContextMenu.tsx";
 import FindBar from "../components/FindBar.tsx";
+import { Scrollbars } from "../components/Scrollbars.tsx";
 import TextFormatBar, { TEXT_COLORS, TEXT_SIZES, TEXT_STYLES } from "../components/TextFormatBar.tsx";
 import { findMatches, matchRange, pageText, type Match, type PageText } from "../lib/find.ts";
 import { pickImage, shrinkImage } from "../lib/image.ts";
@@ -283,7 +284,6 @@ export default function Reader(props: Props) {
     window.addEventListener("beforeunload", onbeforeunload);
     return () => {
       clearTimeout(redrawTimer.current);
-      clearTimeout(scrollTimer.current);
       resize.disconnect();
       observer.disconnect();
       element.removeEventListener("wheel", onwheel);
@@ -526,13 +526,8 @@ export default function Reader(props: Props) {
     if (pageCount.current) pageCount.current.textContent = pageCountText();
   });
 
-  const scrollTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   function onscroll() {
-    // Set on the element directly, as re-rendering on every scroll event would be wasted work.
     const scroller = container.current!;
-    scroller.classList.add("scrolling");
-    clearTimeout(scrollTimer.current);
-    scrollTimer.current = setTimeout(() => scroller.classList.remove("scrolling"), 1000);
     if (s.picker) {
       s.picker = null;
       update();
@@ -1088,6 +1083,7 @@ export default function Reader(props: Props) {
           </div>
         ))}
       </div>
+      <Scrollbars scroller={container} />
 
       {/* Timed like the PDF toolbar in Pane.tsx, so the two appear and fade out together. Its text is set by onscroll
           directly, so changing page doesn't redraw every page. */}

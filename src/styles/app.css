@@ -18,7 +18,10 @@
   --selection: rgb(0 0 0 / 0.1);
   --page-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
   --note: #fbfbfa;
-  --scrollbar: rgb(0 0 0 / 0.15);
+  /* The thumb floats over pages that may be white or inverted, so a ring of the opposite shade keeps it visible on both. */
+  --scrollbar: rgb(0 0 0 / 0.4);
+  --scrollbar-hover: rgb(0 0 0 / 0.55);
+  --scrollbar-ring: rgb(255 255 255 / 0.6);
   /* Callouts, by kind. */
   --callout-note: #0969da;
   --callout-tip: #1a7f37;
@@ -49,7 +52,9 @@
     --selection: rgb(240 240 240 / 0.12);
     --page-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
     --note: #1f1f1f;
-    --scrollbar: rgb(255 255 255 / 0.15);
+    --scrollbar: rgb(150 150 150 / 0.8);
+    --scrollbar-hover: rgb(175 175 175 / 0.95);
+    --scrollbar-ring: rgb(0 0 0 / 0.3);
     --callout-note: #4493f8;
     --callout-tip: #3fb950;
     --callout-important: #ab7df8;
@@ -542,46 +547,52 @@ main.resizing iframe {
   padding: 12px 0 64px;
 }
 
-/* Scrollbar parts can't transition, but a registered colour can, and the thumb follows it. */
-@property --scrollbar-thumb {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: transparent;
+/* Long documents need to show where you are, unlike the rest of the app. These float over the pages (see
+   Scrollbars.tsx), and the padding insets a thin thumb in a wider area that is easier to grab. */
+.scrollbar-thumb {
+  position: absolute;
+  z-index: 1;
+  padding: 3px;
+  opacity: 0;
+  transition: opacity 0.4s;
 }
 
-.pages {
-  transition: --scrollbar-thumb 0.4s;
-}
-
-/* Set by the Reader while scrolling, and removed once scrolling pauses. */
-.pages.scrolling {
-  --scrollbar-thumb: var(--scrollbar);
-  transition-duration: 0.1s;
-}
-
-/* Long documents need to show where you are, unlike the rest of the app. The transparent border insets a thin thumb in a wider track that is easier to grab. */
-.pages::-webkit-scrollbar {
-  display: block;
+.scrollbar-thumb.vertical {
+  right: 0;
   width: 12px;
+}
+
+.scrollbar-thumb.horizontal {
+  bottom: 0;
   height: 12px;
 }
 
-.pages::-webkit-scrollbar-track,
-.pages::-webkit-scrollbar-corner {
-  background: transparent;
+.scrollbar-thumb::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--scrollbar);
+  box-shadow: 0 0 0 1px var(--scrollbar-ring);
 }
 
-.pages::-webkit-scrollbar-thumb {
-  min-height: 32px;
-  border: 3px solid transparent;
-  border-radius: 6px;
-  background: var(--scrollbar-thumb) padding-box;
+/* .scrolling is set on the pages while scrolling, and removed once scrolling pauses. */
+.pages.scrolling ~ .scrollbar-thumb {
+  opacity: 1;
+  transition-duration: 0.1s;
 }
 
 /* A hidden thumb still shows when the pointer finds it. */
-.pages::-webkit-scrollbar-thumb:hover,
-.pages::-webkit-scrollbar-thumb:active {
-  background-color: var(--tertiary);
+.scrollbar-thumb:hover,
+.scrollbar-thumb.dragging {
+  opacity: 1;
+  transition-duration: 0.1s;
+}
+
+.scrollbar-thumb:hover::before,
+.scrollbar-thumb.dragging::before {
+  background: var(--scrollbar-hover);
 }
 
 .page-row {
