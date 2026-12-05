@@ -176,7 +176,7 @@ main {
   max-width: 320px;
 }
 
-.empty button {
+.empty .empty-action {
   margin-top: 10px;
 }
 
