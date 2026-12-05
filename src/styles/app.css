@@ -1152,6 +1152,51 @@ dialog .buttons {
   user-select: text;
 }
 
+.link-card {
+  position: fixed;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  max-width: 360px;
+  padding: 3px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sidebar) 92%, transparent);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    0 0 0 0.5px var(--separator),
+    0 4px 16px rgb(0 0 0 / 0.18);
+}
+
+.link-card .icon-button {
+  width: 28px;
+  height: 26px;
+}
+
+.link-address {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--label);
+  font-size: 12px;
+}
+
+.link-address:hover {
+  background: var(--hover);
+}
+
+.link-address span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .slash-menu {
   position: fixed;
   z-index: 3;
@@ -1196,6 +1241,20 @@ dialog .buttons {
   width: 28px;
   height: 28px;
   color: var(--label);
+}
+
+.slash-menu .menu-heading,
+.slash-menu .menu-empty {
+  padding: 6px 8px 4px;
+  color: var(--label);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.slash-menu .menu-empty {
+  padding-block: 6px;
+  font-size: 13px;
+  font-weight: normal;
 }
 
 .slash-menu .hint {

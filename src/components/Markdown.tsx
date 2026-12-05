@@ -1,6 +1,6 @@
-import { useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { Fragment, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
-import { Editor, Extension, isTextSelection, type ChainedCommands } from "@tiptap/core";
+import { Editor, Extension, isTextSelection, wrappingInputRule, type ChainedCommands } from "@tiptap/core";
 import BubbleMenu from "@tiptap/extension-bubble-menu";
 import Image from "@tiptap/extension-image";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
@@ -11,6 +11,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/suggestion";
 import BlockHandle from "./BlockHandle.tsx";
 import Icon, { type IconName } from "./Icon.tsx";
+import LinkCard from "./LinkCard.tsx";
 import { BlockShortcuts, selectBlock } from "../lib/blocks.ts";
 import { Details, DetailsContent, DetailsSummary } from "../lib/details.ts";
 import { imageFiles, pickImage, shrinkImage } from "../lib/image.ts";
@@ -26,32 +27,67 @@ interface Block {
   is?: [name: string, attributes?: Record<string, unknown>];
   /** Asks for an image to insert once applied. */
   picksImage?: boolean;
+  /** The heading it is listed under in the slash menu. */
+  group: string;
+  /** The markdown shortcut that makes it, shown beside it in the slash menu. */
+  hint?: string;
 }
 
 const blocks: Block[] = [
-  { title: "Text", icon: "text", aliases: "paragraph", apply: (c) => c.setParagraph(), is: ["paragraph"] },
+  { title: "Text", icon: "text", aliases: "paragraph", group: "Basic Blocks", apply: (c) => c.setParagraph(), is: ["paragraph"] },
   ...([1, 2, 3] as const).map((level) => ({
     title: `Heading ${level}`,
     icon: `heading${level}` as const,
     aliases: `h${level} title`,
+    group: "Basic Blocks",
+    hint: "#".repeat(level),
     apply: (c: ChainedCommands) => c.setHeading({ level }),
     is: ["heading", { level }] as Block["is"],
   })),
-  { title: "Bulleted List", icon: "list", aliases: "ul unordered", apply: (c) => c.toggleBulletList(), is: ["bulletList"] },
-  { title: "Numbered List", icon: "numberedList", aliases: "ol ordered", apply: (c) => c.toggleOrderedList(), is: ["orderedList"] },
-  { title: "Checklist", icon: "checklist", aliases: "todo task", apply: (c) => c.toggleTaskList(), is: ["taskList"] },
-  { title: "Toggle", icon: "chevronRight", aliases: "details collapse", apply: (c) => c.setDetails(), is: ["detailsSummary"] },
-  { title: "Quote", icon: "quote", aliases: "blockquote", apply: (c) => c.setBlockquote(), is: ["blockquote"] },
-  { title: "Code Block", icon: "codeBlock", aliases: "pre", apply: (c) => c.setCodeBlock(), is: ["codeBlock"] },
-  { title: "Divider", icon: "divider", aliases: "hr rule line", apply: (c) => c.setHorizontalRule() },
-  { title: "Image", icon: "photo", aliases: "picture photo", apply: (c) => c, picksImage: true },
+  { title: "Bulleted List", icon: "list", aliases: "ul unordered", group: "Basic Blocks", hint: "-", apply: (c) => c.toggleBulletList(), is: ["bulletList"] },
+  {
+    title: "Numbered List",
+    icon: "numberedList",
+    aliases: "ol ordered",
+    group: "Basic Blocks",
+    hint: "1.",
+    apply: (c) => c.toggleOrderedList(),
+    is: ["orderedList"],
+  },
+  { title: "Checklist", icon: "checklist", aliases: "todo task", group: "Basic Blocks", hint: "[]", apply: (c) => c.toggleTaskList(), is: ["taskList"] },
+  { title: "Toggle", icon: "chevronRight", aliases: "details collapse", group: "Basic Blocks", hint: ">", apply: (c) => c.setDetails(), is: ["detailsSummary"] },
+  { title: "Quote", icon: "quote", aliases: "blockquote", group: "Basic Blocks", hint: '"', apply: (c) => c.setBlockquote(), is: ["blockquote"] },
+  { title: "Code Block", icon: "codeBlock", aliases: "pre", group: "Basic Blocks", hint: "```", apply: (c) => c.setCodeBlock(), is: ["codeBlock"] },
+  { title: "Divider", icon: "divider", aliases: "hr rule line", group: "Basic Blocks", hint: "---", apply: (c) => c.setHorizontalRule() },
+  { title: "Image", icon: "photo", aliases: "picture photo", group: "Media", apply: (c) => c, picksImage: true },
 ];
 const turnIntoBlocks = blocks.filter((b) => b.is);
+
+/**
+ * The blocks matching what was typed after "/", best first: titles starting with it, then any word of the title, then
+ * other names for the block.
+ */
+function matchBlocks(query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return blocks;
+  const rank = (block: Block) => {
+    const title = block.title.toLowerCase();
+    if (title.startsWith(q)) return 0;
+    if (title.split(" ").some((word) => word.startsWith(q))) return 1;
+    if (block.aliases.split(" ").some((word) => word.startsWith(q))) return 2;
+    return `${title} ${block.aliases}`.includes(q) ? 3 : -1;
+  };
+  return blocks
+    .map((block) => ({ block, rank: rank(block) }))
+    .filter((match) => match.rank >= 0)
+    .sort((a, b) => a.rank - b.rank)
+    .map((match) => match.block);
+}
 const slashKey = new PluginKey("slash");
 const bubbleKey = new PluginKey("bubbleMenu");
 
-/** The open slash menu, placed under the "/" or above it near the bottom of the window. */
-type Slash = { items: Block[]; index: number; x: number; y: number; above: boolean; run: (block: Block) => void };
+/** The open slash menu, placed under the "/" or above it near the bottom of the window; grouped until something is typed. */
+type Slash = { items: Block[]; index: number; x: number; y: number; above: boolean; grouped: boolean; run: (block: Block) => void };
 
 export interface MarkdownHandle {
   undo: () => void;
@@ -142,6 +178,13 @@ export default function Markdown({
               }),
               SlashCommand,
               BlockShortcuts,
+              // "> " makes a toggle, so quotes start with '" ', as in Notion.
+              Extension.create({
+                name: "quoteShortcut",
+                addInputRules() {
+                  return [wrappingInputRule({ find: /^"\s$/, type: this.editor.schema.nodes.blockquote })];
+                },
+              }),
               Extension.create({
                 name: "editorShortcuts",
                 addKeyboardShortcuts: () => ({
@@ -157,24 +200,31 @@ export default function Markdown({
             ]
           : []),
       ],
-      editorProps: editable
-        ? {
-            handleDrop: (view, event, _slice, moved) => {
-              if (moved) return false;
-              const files = imageFiles(event.dataTransfer);
-              if (!files.length) return false;
-              const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-              void insertImages(files, pos);
-              return true;
-            },
-            handlePaste: (_view, event) => {
-              const files = imageFiles(event.clipboardData);
-              if (!files.length) return false;
-              void insertImages(files);
-              return true;
-            },
-          }
-        : undefined,
+      editorProps: {
+        // ⌘-click opens a link while editing, as in Notion; a plain click does when the text can't be edited.
+        handleClick: (_view, _pos, event) => {
+          const link = (event.target as HTMLElement).closest("a");
+          if (!link || (editable && !event.metaKey)) return false;
+          openHref(link.getAttribute("href") ?? "");
+          return true;
+        },
+        ...(editable && {
+          handleDrop: (view, event, _slice, moved) => {
+            if (moved) return false;
+            const files = imageFiles(event.dataTransfer);
+            if (!files.length) return false;
+            const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+            void insertImages(files, pos);
+            return true;
+          },
+          handlePaste: (_view, event) => {
+            const files = imageFiles(event.clipboardData);
+            if (!files.length) return false;
+            void insertImages(files);
+            return true;
+          },
+        }),
+      },
       content: value,
       contentType: "markdown",
       onTransaction: editable ? () => setRevision((n) => n + 1) : undefined,
@@ -273,7 +323,7 @@ export default function Markdown({
 
   function showSlash(props: SuggestionProps<Block, Block>) {
     const rect = props.clientRect?.();
-    if (!rect || !props.items.length) {
+    if (!rect) {
       setSlash(null);
       return;
     }
@@ -284,6 +334,7 @@ export default function Markdown({
       x: rect.left,
       y: above ? window.innerHeight - rect.top + 6 : rect.bottom + 6,
       above,
+      grouped: !props.query,
       run: props.command,
     });
   }
@@ -298,7 +349,7 @@ export default function Markdown({
           char: "/",
           // Code keeps its slashes.
           allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
-          items: ({ query }) => blocks.filter((b) => `${b.title} ${b.aliases}`.toLowerCase().includes(query.toLowerCase())),
+          items: ({ query }) => matchBlocks(query),
           command: ({ editor, range, props }) => {
             props.apply(editor.chain().focus().deleteRange(range)).run();
             if (props.picksImage) insertImage();
@@ -311,6 +362,11 @@ export default function Markdown({
               const slash = slashRef.current;
               if (!slash) return false;
               const { items, index } = slash;
+              // With nothing matching, keys type as usual; Notion keeps the menu open until a space.
+              if (!items.length) {
+                if (event.key === "Escape") exitSuggestion(view, slashKey);
+                return event.key === "Escape";
+              }
               if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 const step = event.key === "ArrowDown" ? 1 : -1;
                 setSlash({ ...slash, index: (index + step + items.length) % items.length });
@@ -328,6 +384,11 @@ export default function Markdown({
       ];
     },
   });
+
+  function openHref(href: string) {
+    // Only web links; the main process hands them to the browser.
+    if (/^https?:/i.test(href)) window.open(href);
+  }
 
   async function insertImage() {
     const file = await pickImage();
@@ -361,7 +422,7 @@ export default function Markdown({
     </button>
   );
 
-  const menuItem = (block: Block, selected: boolean, onClick: () => void, onHover?: () => void, checked = false) => (
+  const menuItem = (block: Block, selected: boolean, onClick: () => void, onHover?: () => void, checked = false, hint = !checked) => (
     <button
       key={block.title}
       role="option"
@@ -375,6 +436,7 @@ export default function Markdown({
         <Icon name={block.icon} size={18} />
       </span>
       {block.title}
+      {hint && block.hint && <span className="hint">{block.hint}</span>}
       {checked && (
         <span className="check">
           <Icon name="check" size={16} />
@@ -397,6 +459,8 @@ export default function Markdown({
         editor &&
         element.current &&
         createPortal(<BlockHandle editor={editor} container={element.current} types={turnIntoBlocks} current={blockType} turnInto={turnInto} />, element.current)}
+
+      {editor && <LinkCard editor={editor} open={openHref} edit={openLink} />}
 
       {bubble &&
         createPortal(
@@ -423,7 +487,7 @@ export default function Markdown({
 
             {toolbarMenu === "turnInto" ? (
               <div className="slash-menu toolbar-dropdown" role="listbox">
-                {turnIntoBlocks.map((block) => menuItem(block, false, () => turnInto(block), undefined, block === currentBlock))}
+                {turnIntoBlocks.map((block) => menuItem(block, false, () => turnInto(block), undefined, block === currentBlock, false))}
               </div>
             ) : (
               toolbarMenu === "link" && (
@@ -450,14 +514,18 @@ export default function Markdown({
             ref={slashMenu}
             style={{ left: slash.x, top: slash.above ? undefined : slash.y, bottom: slash.above ? slash.y : undefined }}
           >
-            {slash.items.map((block, i) =>
-              menuItem(
-                block,
-                i === slash.index,
-                () => slash.run(block),
-                () => i !== slash.index && setSlash({ ...slash, index: i }),
-              ),
-            )}
+            {!slash.items.length && <div className="menu-empty">No results</div>}
+            {slash.items.map((block, i) => (
+              <Fragment key={block.title}>
+                {slash.grouped && block.group !== slash.items[i - 1]?.group && <div className="menu-heading">{block.group}</div>}
+                {menuItem(
+                  block,
+                  i === slash.index,
+                  () => slash.run(block),
+                  () => i !== slash.index && setSlash({ ...slash, index: i }),
+                )}
+              </Fragment>
+            ))}
           </div>,
           document.body,
         )}
