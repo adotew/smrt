@@ -1198,6 +1198,68 @@ dialog .buttons {
   color: var(--label);
 }
 
+.slash-menu .hint {
+  display: grid;
+  margin-left: auto;
+  color: var(--tertiary);
+  font-size: 12px;
+}
+
+.markdown-content {
+  position: relative;
+}
+
+.block-handle {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+}
+
+.block-handle button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--tertiary);
+}
+
+.block-handle button:hover {
+  background: var(--hover);
+  color: var(--label);
+}
+
+.block-handle button[draggable] {
+  width: 18px;
+  cursor: grab;
+}
+
+.block-menus {
+  display: contents;
+}
+
+/* A whole block selected with Escape, the handle or its menu, tinted as in Notion; images keep their outline. */
+.markdown-content .ProseMirror-selectednode:not(img) {
+  border-radius: 4px;
+  background: color-mix(in srgb, Highlight 18%, transparent);
+}
+
+.drop-cursor,
+.block-drop-line {
+  border-radius: 2px;
+  background: color-mix(in srgb, Highlight 60%, transparent);
+}
+
+.block-drop-line {
+  position: absolute;
+  height: 3px;
+  margin-top: -1.5px;
+  pointer-events: none;
+}
+
 .ProseMirror .is-empty::before {
   content: attr(data-placeholder);
   float: left;

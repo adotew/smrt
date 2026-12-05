@@ -9,7 +9,9 @@ import { Markdown as MarkdownExtension } from "@tiptap/markdown";
 import { PluginKey, type EditorState } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/suggestion";
+import BlockHandle from "./BlockHandle.tsx";
 import Icon, { type IconName } from "./Icon.tsx";
+import { BlockShortcuts, selectBlock } from "../lib/blocks.ts";
 import { Details, DetailsContent, DetailsSummary } from "../lib/details.ts";
 import { imageFiles, pickImage, shrinkImage } from "../lib/image.ts";
 
@@ -66,6 +68,7 @@ export default function Markdown({
   autofocus = false,
   placeholder = "Type / for commands",
   className = "",
+  blockHandles = false,
   onerror,
 }: {
   ref?: Ref<MarkdownHandle>;
@@ -76,6 +79,8 @@ export default function Markdown({
   autofocus?: boolean;
   placeholder?: string;
   className?: string;
+  /** Shows Notion's + and drag handle beside blocks, for whole documents rather than small fields. */
+  blockHandles?: boolean;
   onerror: (error: unknown) => void;
 }) {
   const element = useRef<HTMLDivElement>(null);
@@ -108,7 +113,12 @@ export default function Markdown({
       autofocus,
       extensions: [
         // Markdown has no underline, so it would be lost on save.
-        StarterKit.configure({ underline: false, link: { openOnClick: false } }),
+        // The drop cursor is styled in app.css, like Notion's thick blue line.
+        StarterKit.configure({
+          underline: false,
+          link: { openOnClick: false },
+          dropcursor: { color: false, width: 3, class: "drop-cursor" },
+        }),
         TaskList,
         TaskItem.configure({ nested: true }),
         Image.configure({ allowBase64: true }),
@@ -131,9 +141,18 @@ export default function Markdown({
                 options: { placement: "top-start", onHide: () => setToolbarMenu(null) },
               }),
               SlashCommand,
+              BlockShortcuts,
               Extension.create({
-                name: "linkShortcut",
-                addKeyboardShortcuts: () => ({ "Mod-k": () => openLink() }),
+                name: "editorShortcuts",
+                addKeyboardShortcuts: () => ({
+                  "Mod-k": () => openLink(),
+                  // Selects the block, as in Notion, unless the slash menu is open and Escape closes it instead.
+                  Escape: ({ editor }) => {
+                    const tr = !slashRef.current && selectBlock(editor.state);
+                    if (tr) editor.view.dispatch(tr);
+                    return !!tr;
+                  },
+                }),
               }),
             ]
           : []),
@@ -212,14 +231,17 @@ export default function Markdown({
   }
 
   /** The type of the block holding the selection; lists and quotes win over the paragraphs inside them. */
-  const currentBlock = turnIntoBlocks.slice(1).find((b) => b.is && editor?.isActive(...b.is)) ?? turnIntoBlocks[0];
+  const blockType = () => turnIntoBlocks.slice(1).find((b) => b.is && editorRef.current?.isActive(...b.is)) ?? turnIntoBlocks[0];
+  const currentBlock = blockType();
 
   function turnInto(block: Block) {
     setToolbarMenu(null);
-    if (!editor || block === currentBlock) return;
+    const editor = editorRef.current;
+    const current = blockType();
+    if (!editor || block === current) return;
     // Clearing first takes the block out of any list, quote or toggle, as Notion does.
     const chain = editor.chain().focus();
-    block.apply(currentBlock.is?.[0] === "detailsSummary" ? chain.unsetDetails() : chain.clearNodes()).run();
+    block.apply(current.is?.[0] === "detailsSummary" ? chain.unsetDetails() : chain.clearNodes()).run();
   }
 
   function openLink() {
@@ -368,6 +390,13 @@ export default function Markdown({
         ref={element}
         onMouseDown={editable ? (event) => (selecting.current = !!editor?.view.dom.contains(event.target as Node)) : undefined}
       ></div>
+
+      {/* Inside the editor's element, so it scrolls with the text. */}
+      {editable &&
+        blockHandles &&
+        editor &&
+        element.current &&
+        createPortal(<BlockHandle editor={editor} container={element.current} types={turnIntoBlocks} current={blockType} turnInto={turnInto} />, element.current)}
 
       {bubble &&
         createPortal(

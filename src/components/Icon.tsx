@@ -228,6 +228,12 @@ const icons = {
   // Arrows/Arrow Down.svg
   arrowDown: <path d="M12 4L12 20M12 20L18 14M12 20L6 14" />,
   close: <path d="M18 6L6 18M6 6L18 18" />,
+  // Solar has no drag grip, so this is six dots like Notion's block handle.
+  grip: (
+    <g fill="currentColor" stroke="none">
+      {[9, 15].flatMap((x) => [6, 12, 18].map((y) => <circle key={`${x},${y}`} cx={x} cy={y} r="1.6" />))}
+    </g>
+  ),
   // Arrows/Restart.svg
   retry: (
     <path d="M18.364 8.05026L17.6569 7.34315C14.5327 4.21896 9.46734 4.21896 6.34315 7.34315C3.21895 10.4673 3.21895 15.5327 6.34315 18.6569C9.46734 21.7811 14.5327 21.7811 17.6569 18.6569C19.4737 16.84 20.234 14.3668 19.9377 12.0005M18.364 8.05026H14.1213M18.364 8.05026V3.80762" />

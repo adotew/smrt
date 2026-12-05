@@ -81,6 +81,7 @@ export default function MarkdownEditor({
           key={loaded}
           ref={editor}
           className="markdown-content"
+          blockHandles
           value={initial}
           onchange={(markdown) => {
             text.current = markdown;
