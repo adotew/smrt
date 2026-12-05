@@ -1,8 +1,10 @@
 import { Fragment, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
+import { renderToStaticMarkup } from "react-dom/server";
 import { Editor, Extension, isTextSelection, wrappingInputRule, type ChainedCommands } from "@tiptap/core";
 import BubbleMenu from "@tiptap/extension-bubble-menu";
 import Image from "@tiptap/extension-image";
+import { TableKit } from "@tiptap/extension-table";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import { Markdown as MarkdownExtension } from "@tiptap/markdown";
@@ -12,6 +14,9 @@ import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/sugges
 import BlockHandle from "./BlockHandle.tsx";
 import Icon, { type IconName } from "./Icon.tsx";
 import LinkCard from "./LinkCard.tsx";
+import TableControls, { tableMenu } from "./TableControls.tsx";
+import { Callout } from "../lib/callout.ts";
+import { CodeBlock } from "../lib/codeBlock.ts";
 import { BlockShortcuts, selectBlock } from "../lib/blocks.ts";
 import { Details, DetailsContent, DetailsSummary } from "../lib/details.ts";
 import { imageFiles, pickImage, shrinkImage } from "../lib/image.ts";
@@ -57,8 +62,10 @@ const blocks: Block[] = [
   { title: "Checklist", icon: "checklist", aliases: "todo task", group: "Basic Blocks", hint: "[]", apply: (c) => c.toggleTaskList(), is: ["taskList"] },
   { title: "Toggle", icon: "chevronRight", aliases: "details collapse", group: "Basic Blocks", hint: ">", apply: (c) => c.setDetails(), is: ["detailsSummary"] },
   { title: "Quote", icon: "quote", aliases: "blockquote", group: "Basic Blocks", hint: '"', apply: (c) => c.setBlockquote(), is: ["blockquote"] },
+  { title: "Callout", icon: "info", aliases: "note tip warning alert", group: "Basic Blocks", apply: (c) => c.setCallout(), is: ["callout"] },
   { title: "Code Block", icon: "codeBlock", aliases: "pre", group: "Basic Blocks", hint: "```", apply: (c) => c.setCodeBlock(), is: ["codeBlock"] },
   { title: "Divider", icon: "divider", aliases: "hr rule line", group: "Basic Blocks", hint: "---", apply: (c) => c.setHorizontalRule() },
+  { title: "Table", icon: "table", aliases: "grid", group: "Basic Blocks", apply: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
   { title: "Image", icon: "photo", aliases: "picture photo", group: "Media", apply: (c) => c, picksImage: true },
 ];
 const turnIntoBlocks = blocks.filter((b) => b.is);
@@ -153,11 +160,17 @@ export default function Markdown({
         StarterKit.configure({
           underline: false,
           link: { openOnClick: false },
+          // Replaced by the highlighted one below.
+          codeBlock: false,
           dropcursor: { color: false, width: 3, class: "drop-cursor" },
         }),
         TaskList,
         TaskItem.configure({ nested: true }),
         Image.configure({ allowBase64: true }),
+        CodeBlock,
+        Callout.configure({ icon: (kind) => renderToStaticMarkup(<Icon name={kind === "note" ? "info" : kind} size={18} />) }),
+        // Markdown tables can't hold column widths, so columns size to their text.
+        TableKit.configure({ table: { resizable: false } }),
         Details,
         DetailsSummary,
         DetailsContent,
@@ -201,6 +214,7 @@ export default function Markdown({
           : []),
       ],
       editorProps: {
+        handleDOMEvents: { contextmenu: (_view, event) => !!editorRef.current && tableMenu(editorRef.current, event) },
         // ⌘-click opens a link while editing, as in Notion; a plain click does when the text can't be edited.
         handleClick: (_view, _pos, event) => {
           const link = (event.target as HTMLElement).closest("a");
@@ -458,7 +472,13 @@ export default function Markdown({
         blockHandles &&
         editor &&
         element.current &&
-        createPortal(<BlockHandle editor={editor} container={element.current} types={turnIntoBlocks} current={blockType} turnInto={turnInto} />, element.current)}
+        createPortal(
+          <>
+            <BlockHandle editor={editor} container={element.current} types={turnIntoBlocks} current={blockType} turnInto={turnInto} />
+            <TableControls editor={editor} container={element.current} />
+          </>,
+          element.current,
+        )}
 
       {editor && <LinkCard editor={editor} open={openHref} edit={openLink} />}
 

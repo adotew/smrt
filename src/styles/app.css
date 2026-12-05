@@ -19,6 +19,20 @@
   --page-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
   --note: #fbfbfa;
   --scrollbar: rgb(0 0 0 / 0.15);
+  /* Callouts, by kind. */
+  --callout-note: #0969da;
+  --callout-tip: #1a7f37;
+  --callout-important: #8250df;
+  --callout-warning: #bf8700;
+  --callout-caution: #cf222e;
+  /* Code highlighting, after GitHub's. */
+  --code-keyword: #cf222e;
+  --code-string: #0a3069;
+  --code-number: #0550ae;
+  --code-comment: #6e7781;
+  --code-title: #8250df;
+  --code-attribute: #953800;
+  --code-tag: #116329;
   font: 13px system-ui, sans-serif;
 }
 
@@ -36,6 +50,18 @@
     --page-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
     --note: #1f1f1f;
     --scrollbar: rgb(255 255 255 / 0.15);
+    --callout-note: #4493f8;
+    --callout-tip: #3fb950;
+    --callout-important: #ab7df8;
+    --callout-warning: #d29922;
+    --callout-caution: #f85149;
+    --code-keyword: #ff7b72;
+    --code-string: #a5d6ff;
+    --code-number: #79c0ff;
+    --code-comment: #8b949e;
+    --code-title: #d2a8ff;
+    --code-attribute: #ffa657;
+    --code-tag: #7ee787;
   }
 }
 
@@ -1074,6 +1100,223 @@ dialog .buttons {
 
 .ProseMirror [data-type="detailsContent"] > :last-child {
   margin-bottom: 0;
+}
+
+.ProseMirror [data-type="callout"] {
+  --kind: var(--callout-note);
+  display: flex;
+  gap: 8px;
+  margin: 0.8em 0;
+  padding: 12px 16px 12px 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--kind) 10%, transparent);
+}
+
+.ProseMirror [data-type="callout"][data-kind="tip"] {
+  --kind: var(--callout-tip);
+}
+
+.ProseMirror [data-type="callout"][data-kind="important"] {
+  --kind: var(--callout-important);
+}
+
+.ProseMirror [data-type="callout"][data-kind="warning"] {
+  --kind: var(--callout-warning);
+}
+
+.ProseMirror [data-type="callout"][data-kind="caution"] {
+  --kind: var(--callout-caution);
+}
+
+.callout-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  /* One text line tall, so the icon centres on the first line. */
+  height: 1.6em;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--kind);
+  cursor: pointer;
+}
+
+.callout-icon:hover {
+  background: color-mix(in srgb, var(--kind) 15%, transparent);
+}
+
+.ProseMirror [data-type="callout"] > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ProseMirror [data-type="callout"] > div > :first-child {
+  margin-top: 0;
+}
+
+.ProseMirror [data-type="callout"] > div > :last-child {
+  margin-bottom: 0;
+}
+
+.ProseMirror .tableWrapper {
+  margin: 0.8em 0;
+  overflow-x: auto;
+}
+
+.ProseMirror table {
+  border-collapse: collapse;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  position: relative;
+  min-width: 80px;
+  padding: 6px 10px;
+  border: 1px solid var(--separator);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ProseMirror th {
+  background: var(--fill);
+  font-weight: 600;
+}
+
+.ProseMirror th > p,
+.ProseMirror td > p {
+  margin: 0;
+}
+
+.ProseMirror .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, Highlight 18%, transparent);
+}
+
+.table-add {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--fill);
+  color: var(--tertiary);
+  opacity: 0.6;
+}
+
+.table-add:hover {
+  background: var(--hover);
+  color: var(--label);
+  opacity: 1;
+}
+
+.table-add.row {
+  height: 16px;
+}
+
+.table-add.column {
+  width: 16px;
+}
+
+.code-block {
+  position: relative;
+  margin: 0.8em 0;
+}
+
+.code-block pre {
+  margin: 0;
+}
+
+.code-block-bar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.code-block:hover .code-block-bar,
+.code-block-bar:focus-within {
+  opacity: 1;
+}
+
+.code-block-bar select,
+.code-block-bar button {
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--hover);
+  color: var(--label);
+  font-size: 11px;
+}
+
+.code-block-bar button:hover,
+.code-block-bar select:hover {
+  color: inherit;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-meta .hljs-keyword {
+  color: var(--code-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-meta .hljs-string {
+  color: var(--code-string);
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-built_in,
+.hljs-symbol,
+.hljs-meta,
+.hljs-variable.language_ {
+  color: var(--code-number);
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.function_,
+.hljs-section {
+  color: var(--code-title);
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-type,
+.hljs-params,
+.hljs-property {
+  color: var(--code-attribute);
+}
+
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-addition {
+  color: var(--code-tag);
+}
+
+.hljs-deletion {
+  color: var(--code-keyword);
 }
 
 /* Hidden until the editor shows it for a selection; sized to its buttons before it is measured for placement. */
