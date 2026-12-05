@@ -1844,9 +1844,9 @@ dialog .buttons {
 .file-icon.md {
   --icon-color: #3574f0;
 }
+/* The HTML5 logo's own orange. */
 .file-icon.html {
-  display: grid;
-  color: #2e9e6b;
+  --icon-color: #e34f26;
 }
 .file-icon.cards {
   display: grid;
