@@ -1766,8 +1766,42 @@ dialog .buttons {
   height: 100%;
 }
 
+/* The tab's own colour, which the close button covers the name with. */
+.dv-tab.dv-active-tab {
+  --tab-background: var(--background);
+}
+
+.dv-tab.dv-inactive-tab {
+  --tab-background: var(--sidebar);
+}
+
+/* No room is kept for the close button; it appears over the end of the name, which fades out under it. */
+.dv-tab .file-tab .dv-default-tab-content {
+  margin-right: 0;
+}
+
 .dv-tab .file-tab .dv-default-tab-action {
+  position: absolute;
+  right: 0;
+  padding: 2px;
   visibility: hidden;
+  background: var(--tab-background);
+}
+
+.dv-tab .file-tab .dv-default-tab-action::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 12px;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--tab-background));
+}
+
+/* Layered over the tab's colour, since the hover colour is see-through and the name is behind it. */
+.dv-tab .file-tab .dv-default-tab-action:hover {
+  background: linear-gradient(var(--hover) 0 0), var(--tab-background);
 }
 
 .dv-tab:hover .file-tab .dv-default-tab-action,
