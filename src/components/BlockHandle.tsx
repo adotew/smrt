@@ -14,8 +14,8 @@ export interface BlockType {
 }
 
 /**
- * Notion's handle beside the block under the pointer: + adds a block below, and the grip drags the block or, when
- * clicked, opens a menu to delete, copy, move or turn it into another type.
+ * Notion's handle beside the block under the pointer: its grip drags the block or, when clicked, opens a menu to
+ * delete, copy, move or turn it into another type.
  */
 export default function BlockHandle<T extends BlockType>({
   editor,
@@ -69,7 +69,7 @@ export default function BlockHandle<T extends BlockType>({
       // Centred on the first line, which is taller in headings.
       const line = dom.querySelector("p, h1, h2, h3, summary, pre") ?? dom;
       const lineHeight = parseFloat(getComputedStyle(line).lineHeight) || 24;
-      return { top: box.top - outer.top + Math.max(0, (lineHeight - 24) / 2), left: box.left - outer.left - 52 - marker(dom) };
+      return { top: box.top - outer.top + Math.max(0, (lineHeight - 24) / 2), left: box.left - outer.left - 28 - marker(dom) };
     };
     // List markers sit outside the item, so the handle and drop line reach past them.
     const marker = (dom: HTMLElement) => (dom.tagName === "LI" && dom.dataset.type !== "taskItem" ? 20 : 0);
@@ -159,14 +159,6 @@ export default function BlockHandle<T extends BlockType>({
     return true;
   }
 
-  /** Adds an empty line below and opens the slash menu on it, as Notion's + does. */
-  function addBelow() {
-    const found = target();
-    if (!found) return;
-    const end = found.pos + found.node.nodeSize;
-    editor.chain().focus().insertContentAt(end, { type: "paragraph" }).insertContent("/").run();
-  }
-
   function openMenu() {
     const found = target();
     if (!found || !grip.current) return;
@@ -215,9 +207,6 @@ export default function BlockHandle<T extends BlockType>({
     <>
       {block && (
         <div className="block-handle" style={{ top: block.top, left: block.left }}>
-          <button title="Add Block Below" aria-label="Add Block Below" onMouseDown={preventMouseDown} onClick={addBelow}>
-            <Icon name="add" size={16} />
-          </button>
           <button
             ref={grip}
             title="Drag to Move, Click for More"
