@@ -35,8 +35,6 @@ interface Block {
   is?: [name: string, attributes?: Record<string, unknown>];
   /** Asks for an image to insert once applied. */
   picksImage?: boolean;
-  /** The heading it is listed under in the slash menu. */
-  group: string;
   /** The markdown shortcut that makes it, shown beside it in the slash menu. */
   hint?: string;
   /** Links to another file, so it is offered only in files. */
@@ -44,32 +42,32 @@ interface Block {
 }
 
 const blocks: Block[] = [
-  { title: "Text", icon: "text", aliases: "paragraph", group: "Basic Blocks", apply: (c) => c.setParagraph(), is: ["paragraph"] },
+  { title: "Text", icon: "text", aliases: "paragraph", apply: (c) => c.setParagraph(), is: ["paragraph"] },
   ...([1, 2, 3] as const).map((level) => ({
     title: `Heading ${level}`,
     icon: `heading${level}` as const,
     aliases: `h${level} title`,
-    group: "Basic Blocks",
+   
     hint: "#".repeat(level),
     apply: (c: ChainedCommands) => c.setHeading({ level }),
     is: ["heading", { level }] as Block["is"],
   })),
-  { title: "Bulleted List", icon: "list", aliases: "ul unordered", group: "Basic Blocks", hint: "-", apply: (c) => c.toggleBulletList(), is: ["bulletList"] },
+  { title: "Bulleted List", icon: "list", aliases: "ul unordered", hint: "-", apply: (c) => c.toggleBulletList(), is: ["bulletList"] },
   {
     title: "Numbered List",
     icon: "numberedList",
     aliases: "ol ordered",
-    group: "Basic Blocks",
+   
     hint: "1.",
     apply: (c) => c.toggleOrderedList(),
     is: ["orderedList"],
   },
-  { title: "Checklist", icon: "checklist", aliases: "todo task", group: "Basic Blocks", hint: "[]", apply: (c) => c.toggleTaskList(), is: ["taskList"] },
+  { title: "Checklist", icon: "checklist", aliases: "todo task", hint: "[]", apply: (c) => c.toggleTaskList(), is: ["taskList"] },
   {
     title: "Toggle",
     icon: "chevronRight",
     aliases: "details collapse",
-    group: "Basic Blocks",
+   
     hint: ">",
     apply: (c) => c.setDetails(),
     is: ["detailsSummary", { level: 0 }],
@@ -79,18 +77,18 @@ const blocks: Block[] = [
     title: `Toggle Heading ${level}`,
     icon: "chevronRight" as const,
     aliases: `h${level} details collapse section`,
-    group: "Basic Blocks",
+   
     hint: `${"#".repeat(level)} >`,
     apply: (c: ChainedCommands) => c.setHeading({ level }).setDetails(),
     is: ["detailsSummary", { level }] as Block["is"],
   })),
-  { title: "Quote", icon: "quote", aliases: "blockquote", group: "Basic Blocks", hint: '"', apply: (c) => c.setBlockquote(), is: ["blockquote"] },
-  { title: "Callout", icon: "info", aliases: "note tip warning alert", group: "Basic Blocks", apply: (c) => c.setCallout(), is: ["callout"] },
-  { title: "Code Block", icon: "codeBlock", aliases: "pre", group: "Basic Blocks", hint: "```", apply: (c) => c.setCodeBlock(), is: ["codeBlock"] },
-  { title: "Divider", icon: "divider", aliases: "hr rule line", group: "Basic Blocks", hint: "---", apply: (c) => c.setHorizontalRule() },
-  { title: "Table", icon: "table", aliases: "grid", group: "Basic Blocks", apply: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
-  { title: "Image", icon: "photo", aliases: "picture photo", group: "Media", apply: (c) => c, picksImage: true },
-  { title: "Link to File", icon: "link", aliases: "page mention wiki", group: "Inline", hint: "[[", apply: (c) => c.insertContent("[["), linksFile: true },
+  { title: "Quote", icon: "quote", aliases: "blockquote", hint: '"', apply: (c) => c.setBlockquote(), is: ["blockquote"] },
+  { title: "Callout", icon: "info", aliases: "note tip warning alert", apply: (c) => c.setCallout(), is: ["callout"] },
+  { title: "Code Block", icon: "codeBlock", aliases: "pre", hint: "```", apply: (c) => c.setCodeBlock(), is: ["codeBlock"] },
+  { title: "Divider", icon: "divider", aliases: "hr rule line", hint: "---", apply: (c) => c.setHorizontalRule() },
+  { title: "Table", icon: "table", aliases: "grid", apply: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
+  { title: "Image", icon: "photo", aliases: "picture photo", apply: (c) => c, picksImage: true },
+  { title: "Link to File", icon: "link", aliases: "page mention wiki", hint: "[[", apply: (c) => c.insertContent("[["), linksFile: true },
 ];
 const turnIntoBlocks = blocks.filter((b) => b.is);
 
@@ -117,8 +115,8 @@ function matchBlocks(query: string) {
 const slashKey = new PluginKey("slash");
 const bubbleKey = new PluginKey("bubbleMenu");
 
-/** The open slash menu, placed under the "/" or above it near the bottom of the window; grouped until something is typed. */
-type Slash = { items: Block[]; index: number; x: number; y: number; above: boolean; grouped: boolean; run: (block: Block) => void };
+/** The open slash menu, placed under the "/" or above it near the bottom of the window. */
+type Slash = { items: Block[]; index: number; x: number; y: number; above: boolean; run: (block: Block) => void };
 
 export interface MarkdownHandle {
   undo: () => void;
@@ -403,7 +401,6 @@ export default function Markdown({
       x: rect.left,
       y: above ? window.innerHeight - rect.top + 6 : rect.bottom + 6,
       above,
-      grouped: !props.query,
       run: props.command,
     });
   }
@@ -598,7 +595,6 @@ export default function Markdown({
             {!slash.items.length && <div className="menu-empty">No results</div>}
             {slash.items.map((block, i) => (
               <Fragment key={block.title}>
-                {slash.grouped && block.group !== slash.items[i - 1]?.group && <div className="menu-heading">{block.group}</div>}
                 {menuItem(
                   block,
                   i === slash.index,
