@@ -347,14 +347,15 @@ main:not(.sidebar-hidden) #window-controls {
 .resize-sash::after {
   content: "";
   position: absolute;
-  inset: 0 3px;
+  inset: 0 3.5px;
   background: transparent;
   transition: background 0.15s;
 }
 
+/* A hairline in the separator colour, enough to show the edge can be dragged without drawing attention. */
 .resize-sash:hover::after,
 .resize-sash.active::after {
-  background: var(--tertiary);
+  background: var(--separator);
 }
 
 main.resizing {
