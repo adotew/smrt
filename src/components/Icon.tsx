@@ -1,4 +1,4 @@
-import type { ReactNode, SVGProps } from "react";
+import { useId, type ReactNode, type SVGProps } from "react";
 import WarmTooltip from "@/components/ui/warm-tooltip";
 
 // Solar Icon Set (480 Design) 24px Linear.
@@ -363,21 +363,28 @@ const icons = {
 
 export type IconName = keyof typeof icons;
 
-export default function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+/** Draws an icon's shapes as a mask over a single fill of the current colour. Icons are often drawn in see-through
+ * colours, which painting the shapes directly would lay twice where they overlap, showing as brighter or darker spots. */
+function IconSvg({ name, size, className, ...props }: Omit<SVGProps<SVGSVGElement>, "name"> & { name: IconName; size?: number }) {
+  // useId's colons aren't safe in a url() reference.
+  const mask = `icon-${useId().replace(/[^\w-]/g, "")}`;
   return (
-    <svg className="icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-      {icons[name]}
+    <svg className={`icon ${className ?? ""}`} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...props}>
+      <mask id={mask}>
+        <g stroke="white" style={{ color: "white" }}>
+          {icons[name]}
+        </g>
+      </mask>
+      <rect width="24" height="24" fill="currentColor" stroke="none" mask={`url(#${mask})`} />
     </svg>
   );
 }
 
-const streamdownIcon =
-  (name: IconName) =>
-  ({ size, className, ...props }: SVGProps<SVGSVGElement> & { size?: number }) => (
-    <svg className={`icon ${className ?? ""}`} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...props}>
-      {icons[name]}
-    </svg>
-  );
+export default function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  return <IconSvg name={name} size={size} />;
+}
+
+const streamdownIcon = (name: IconName) => (props: SVGProps<SVGSVGElement> & { size?: number }) => <IconSvg {...props} name={name} />;
 
 // Streamdown's built-in controls use Solar icons too.
 export const streamdownIcons = {
