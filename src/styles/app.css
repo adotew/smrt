@@ -370,14 +370,19 @@ main.resizing iframe {
   min-width: 0;
 }
 
-/* The dock's content sits as one card on the chrome's colour, inset from the window's edges and rounded at its outer
-   corners; between split groups it stays flush. Groups and panes are marked with the dock edges they touch in
-   `data-edges`. Dockview draws the panels themselves in overlays laid over their groups, which don't say which group
-   they belong to, so the overlays take their corners from the pane inside them. The corner rules are kept at zero
-   specificity so that later ones win. */
+/* Each group's content sits as its own rounded card on the chrome's colour, as split panes do in a terminal: inset
+   from the window's edges, with a gap of the same width between groups and no line. A group gives half the gap on
+   its inner sides, so neighbours add up to a whole one. Groups and panes are marked with the dock edges they touch
+   in `data-edges`. Dockview draws the panels themselves in overlays laid over their groups, which don't say which
+   group they belong to, so the overlays take their corners from the pane inside them. The corner rules are kept at
+   zero specificity so that later ones win. */
 .dock-theme .dv-groupview {
   --pane-inset: 8px;
   background: var(--sidebar);
+}
+
+.dock-theme .dv-groupview > .dv-tabs-and-actions-container {
+  padding-left: calc(var(--pane-inset) / 2);
 }
 
 .dock-theme .dv-groupview[data-edges~="left"] > .dv-tabs-and-actions-container {
@@ -385,12 +390,9 @@ main.resizing iframe {
 }
 
 .dock-theme .dv-groupview > .dv-content-container {
+  margin: 0 calc(var(--pane-inset) / 2) calc(var(--pane-inset) / 2);
   overflow: hidden;
   background: var(--background);
-}
-
-.dock-theme .dv-render-overlay {
-  overflow: hidden;
 }
 
 .dock-theme .dv-groupview[data-edges~="left"] > .dv-content-container {
@@ -405,24 +407,13 @@ main.resizing iframe {
   margin-bottom: var(--pane-inset);
 }
 
-:where(.dv-groupview[data-edges~="top"][data-edges~="left"] > .dv-content-container),
-:where(.dv-render-overlay:has(.pane[data-edges~="top"][data-edges~="left"])) {
-  border-top-left-radius: 10px;
+:where(.dock-theme .dv-groupview > .dv-content-container),
+:where(.dock-theme .dv-render-overlay) {
+  border-radius: 10px;
 }
 
-:where(.dv-groupview[data-edges~="top"][data-edges~="right"] > .dv-content-container),
-:where(.dv-render-overlay:has(.pane[data-edges~="top"][data-edges~="right"])) {
-  border-top-right-radius: 10px;
-}
-
-:where(.dv-groupview[data-edges~="bottom"][data-edges~="left"] > .dv-content-container),
-:where(.dv-render-overlay:has(.pane[data-edges~="bottom"][data-edges~="left"])) {
-  border-bottom-left-radius: 10px;
-}
-
-:where(.dv-groupview[data-edges~="bottom"][data-edges~="right"] > .dv-content-container),
-:where(.dv-render-overlay:has(.pane[data-edges~="bottom"][data-edges~="right"])) {
-  border-bottom-right-radius: 10px;
+.dock-theme .dv-render-overlay {
+  overflow: hidden;
 }
 
 /* Square where the first tab, which starts flush with the card, joins it. */
@@ -431,22 +422,14 @@ main.resizing iframe {
   border-top-left-radius: 0;
 }
 
-/* The line between side-by-side groups runs only down their content, not past it through the tab strips or the inset
-   below. Between stacked groups the lower group's tab strip already parts them, so there's no line. */
-.dock-theme .dv-split-view-container.dv-horizontal.dv-separator-border > .dv-view-container > .dv-view:not(:first-child)::before {
-  top: var(--dv-tabs-and-actions-container-height);
-  height: auto;
-  bottom: 0;
+/* Except while the sidebar is hidden, when the window controls push the top-left group's tabs in from the edge. */
+:where(.sidebar-hidden .dv-groupview[data-edges~="top"][data-edges~="left"] > .dv-content-container),
+:where(.sidebar-hidden .dv-render-overlay:has(.pane[data-edges~="top"][data-edges~="left"])) {
+  border-top-left-radius: 10px;
 }
 
-.dock-theme
-  .dv-split-view-container.dv-horizontal.dv-separator-border
-  > .dv-view-container
-  > .dv-view:not(:first-child):has(.dv-groupview[data-edges~="bottom"])::before {
-  bottom: 8px;
-}
-
-.dock-theme .dv-split-view-container.dv-vertical.dv-separator-border > .dv-view-container > .dv-view:not(:first-child)::before {
+/* The gap parts the groups, so there's no line between them. */
+.dock-theme .dv-split-view-container.dv-separator-border > .dv-view-container > .dv-view:not(:first-child)::before {
   content: none;
 }
 
@@ -456,12 +439,6 @@ main.resizing iframe {
 .dock-theme .dv-tabs-and-actions-container .dv-drop-target-dropzone,
 .dock-theme .dv-drop-target-anchor:not(.dv-drop-target-content, .dv-drop-target-edge) {
   display: none;
-}
-
-/* Except while the sidebar is hidden, when the window controls push the top-left group's tabs in from the edge. */
-:where(.sidebar-hidden .dv-groupview[data-edges~="top"][data-edges~="left"] > .dv-content-container),
-:where(.sidebar-hidden .dv-render-overlay:has(.pane[data-edges~="top"][data-edges~="left"])) {
-  border-top-left-radius: 10px;
 }
 
 .pane {
