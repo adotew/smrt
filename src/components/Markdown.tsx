@@ -11,7 +11,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/suggestion";
 import Icon, { type IconName } from "./Icon.tsx";
 import { Details, DetailsContent, DetailsSummary } from "../lib/details.ts";
-import { pickImage, shrinkImage } from "../lib/image.ts";
+import { imageFiles, pickImage, shrinkImage } from "../lib/image.ts";
 
 /** A block type offered by the slash menu and, with `is`, by the toolbar's Turn Into menu. */
 interface Block {
@@ -138,6 +138,24 @@ export default function Markdown({
             ]
           : []),
       ],
+      editorProps: editable
+        ? {
+            handleDrop: (view, event, _slice, moved) => {
+              if (moved) return false;
+              const files = imageFiles(event.dataTransfer);
+              if (!files.length) return false;
+              const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+              void insertImages(files, pos);
+              return true;
+            },
+            handlePaste: (_view, event) => {
+              const files = imageFiles(event.clipboardData);
+              if (!files.length) return false;
+              void insertImages(files);
+              return true;
+            },
+          }
+        : undefined,
       content: value,
       contentType: "markdown",
       onTransaction: editable ? () => setRevision((n) => n + 1) : undefined,
@@ -291,10 +309,17 @@ export default function Markdown({
 
   async function insertImage() {
     const file = await pickImage();
-    if (!file) return;
+    if (file) await insertImages([file]);
+  }
+
+  /** Inserts the images at `pos`, or at the selection when it is missing, in the order given. */
+  async function insertImages(files: File[], pos?: number) {
     try {
-      const { src } = await shrinkImage(file);
-      editorRef.current?.chain().focus().setImage({ src }).run();
+      const sources = await Promise.all(files.map(async (file) => (await shrinkImage(file)).src));
+      const content = sources.map((src) => ({ type: "image", attrs: { src } }));
+      const chain = editorRef.current?.chain().focus();
+      if (pos === undefined) chain?.insertContent(content).run();
+      else chain?.insertContentAt(pos, content).run();
     } catch {
       latest.current.onerror(new Error("This image could not be opened."));
     }

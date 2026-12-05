@@ -1,16 +1,23 @@
 /** Longest side an inserted image is scaled down to, to keep the file it is stored in small. */
 const MAX_IMAGE = 1600;
 
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+
 export function pickImage() {
   const input = Object.assign(document.createElement("input"), {
     type: "file",
-    accept: "image/png, image/jpeg, image/gif, image/webp",
+    accept: IMAGE_TYPES.join(", "),
   });
   return new Promise<File | null>((resolve) => {
     input.onchange = () => resolve(input.files?.[0] ?? null);
     input.oncancel = () => resolve(null);
     input.click();
   });
+}
+
+/** The images among dropped or pasted files, so other files fall through to the default handling. */
+export function imageFiles(data: DataTransfer | null) {
+  return Array.from(data?.files ?? []).filter((file) => IMAGE_TYPES.includes(file.type));
 }
 
 // shortcut: images are stored inline as data URLs, in annotations, undo steps and markdown files; move them to files beside the document if many large images get slow.
