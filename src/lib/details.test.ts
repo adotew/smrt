@@ -22,3 +22,11 @@ test("toggles, nested ones too, round-trip as <details>", () => {
   assert.equal(crlfDoc.content?.[0]?.type, "details");
   assert.equal(markdown.serialize(crlfDoc), source);
 });
+
+test("toggle headings round-trip as a heading in the summary", () => {
+  const markdown = new MarkdownManager({ extensions: [StarterKit, Details, DetailsSummary, DetailsContent] });
+  const source = "<details open>\n<summary><h2>Section **one**</h2></summary>\n\ninside\n\n</details>";
+  const doc = markdown.parse(source);
+  assert.equal(doc.content?.[0]?.content?.[0]?.attrs?.level, 2);
+  assert.equal(markdown.serialize(doc), source);
+});

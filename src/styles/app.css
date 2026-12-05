@@ -1085,6 +1085,40 @@ dialog .buttons {
   display: block;
 }
 
+/* Toggle headings look like the headings they are, with the arrow centred on their taller line. */
+.ProseMirror [data-type="details"]:has(> div > summary[data-level]) {
+  margin: 1.4em 0 0.4em;
+}
+
+.ProseMirror summary[data-level] {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.ProseMirror summary[data-level="1"] {
+  font-size: 1.9em;
+}
+
+.ProseMirror summary[data-level="2"] {
+  font-size: 1.45em;
+}
+
+.ProseMirror summary[data-level="3"] {
+  font-size: 1.15em;
+}
+
+.ProseMirror [data-type="details"]:has(> div > summary[data-level="1"]) > button {
+  height: calc(1.9em * 1.25);
+}
+
+.ProseMirror [data-type="details"]:has(> div > summary[data-level="2"]) > button {
+  height: calc(1.45em * 1.25);
+}
+
+.ProseMirror [data-type="details"]:has(> div > summary[data-level="3"]) > button {
+  height: calc(1.15em * 1.25);
+}
+
 /* An open toggle with nothing inside says so, as in Notion; the cursor's own placeholder wins when it is there. */
 .ProseMirror [data-type="detailsContent"] > p:only-child:not(.is-empty):has(> .ProseMirror-trailingBreak:only-child)::before {
   content: "Empty toggle. Click or type inside.";

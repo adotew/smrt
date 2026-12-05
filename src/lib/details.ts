@@ -1,9 +1,25 @@
 import { findParentNode, InputRule } from "@tiptap/core";
-import { Details as BaseDetails } from "@tiptap/extension-details";
+import { Details as BaseDetails, DetailsSummary as BaseDetailsSummary } from "@tiptap/extension-details";
 import type { Node } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
 
-export { DetailsContent, DetailsSummary } from "@tiptap/extension-details";
+export { DetailsContent } from "@tiptap/extension-details";
+
+/** A toggle's title, which can be a heading, as Notion's toggle headings are; 0 is plain text. */
+export const DetailsSummary = BaseDetailsSummary.extend({
+  addAttributes() {
+    return {
+      level: {
+        default: 0,
+        parseHTML: (element) => Number(element.querySelector("h1, h2, h3")?.tagName.slice(1) ?? 0),
+        renderHTML: ({ level }) => (level ? { "data-level": level } : {}),
+      },
+    };
+  },
+});
+
+/** Matches a heading inside a summary, as GitHub shows it. */
+const headingSummary = /^<h([1-3])>(.*)<\/h\1>$/;
 
 /** Notion-style toggles, saved as HTML `<details>` so other markdown apps (and GitHub) show them too. */
 export const Details = BaseDetails.extend({
@@ -39,7 +55,7 @@ export const Details = BaseDetails.extend({
   addCommands() {
     return {
       ...this.parent?.(),
-      // The block becomes the toggle's title, as in Notion, rather than its hidden content.
+      // The block becomes the toggle's title, as in Notion, rather than its hidden content; a heading makes a toggle heading.
       setDetails:
         () =>
         ({ tr, dispatch }) => {
@@ -50,7 +66,8 @@ export const Details = BaseDetails.extend({
           if (!$from.node(-1).canReplaceWith(index, index + 1, this.type)) return false;
           const text: Node[] = [];
           block.content.forEach((node) => node.isText && text.push(node));
-          const toggle = this.type.createAndFill(null, tr.doc.type.schema.nodes.detailsSummary.create(null, text));
+          const level = block.type.name === "heading" ? block.attrs.level : 0;
+          const toggle = this.type.createAndFill(null, tr.doc.type.schema.nodes.detailsSummary.create({ level }, text));
           if (!toggle) return false;
           if (dispatch) {
             const start = $from.before();
@@ -78,6 +95,7 @@ export const Details = BaseDetails.extend({
     return {
       ...shortcuts,
       // Enter in a closed toggle's title makes another toggle below, and in an empty title turns it back into text, like lists.
+      // Below a closed toggle heading it makes text instead, as below any heading.
       Enter: (props) => {
         const { state, view } = props.editor;
         const { selection, schema } = state;
@@ -98,12 +116,14 @@ export const Details = BaseDetails.extend({
           view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, end - 3)));
           return true;
         }
-        const toggle = this.type.createAndFill(null, [
-          schema.nodes.detailsSummary.create(null, $head.parent.content.cut($head.parentOffset)),
-        ]);
-        if (!toggle) return false;
-        const tr = state.tr.insert(end, toggle).delete($head.pos, $head.end());
-        view.dispatch(tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(end, -1) + 2)).scrollIntoView());
+        const rest = $head.parent.content.cut($head.parentOffset);
+        const next = $head.parent.attrs.level
+          ? schema.nodes.paragraph.create(null, rest)
+          : this.type.createAndFill(null, [schema.nodes.detailsSummary.create(null, rest)]);
+        if (!next) return false;
+        const tr = state.tr.insert(end, next).delete($head.pos, $head.end());
+        const into = $head.parent.attrs.level ? 1 : 2;
+        view.dispatch(tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(end, -1) + into)).scrollIntoView());
         return true;
       },
       // Opens or closes the toggle holding the cursor, which moves to its title when the content hides.
@@ -135,11 +155,13 @@ export const Details = BaseDetails.extend({
         depth += tag[0].startsWith("</") ? -1 : 1;
         if (depth) continue;
         const end = tags.lastIndex;
+        const heading = headingSummary.exec(open[2]);
         return {
           type: "details",
           raw: src.slice(0, end),
           open: !!open[1],
-          summary: lexer.inlineTokens(open[2]),
+          level: heading ? Number(heading[1]) : 0,
+          summary: lexer.inlineTokens(heading ? heading[2] : open[2]),
           tokens: lexer.blockTokens(src.slice(open[0].length, tag.index)),
         };
       }
@@ -150,7 +172,7 @@ export const Details = BaseDetails.extend({
   parseMarkdown: (token, h) => {
     const content = h.parseChildren(token.tokens ?? []);
     return h.createNode("details", { open: token.open }, [
-      h.createNode("detailsSummary", {}, h.parseInline(token.summary ?? [])),
+      h.createNode("detailsSummary", { level: token.level }, h.parseInline(token.summary ?? [])),
       h.createNode("detailsContent", {}, content.length ? content : [h.createNode("paragraph")]),
     ]);
   },
@@ -158,6 +180,8 @@ export const Details = BaseDetails.extend({
   renderMarkdown: (node, h) => {
     const [summary, content] = node.content ?? [];
     const tag = node.attrs?.open ? "<details open>" : "<details>";
-    return `${tag}\n<summary>${h.renderChildren(summary?.content ?? [])}</summary>\n\n${h.renderChildren(content?.content ?? [], "\n\n")}\n\n</details>`;
+    const level = summary?.attrs?.level;
+    const title = h.renderChildren(summary?.content ?? []);
+    return `${tag}\n<summary>${level ? `<h${level}>${title}</h${level}>` : title}</summary>\n\n${h.renderChildren(content?.content ?? [], "\n\n")}\n\n</details>`;
   },
 });

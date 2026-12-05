@@ -65,7 +65,25 @@ const blocks: Block[] = [
     is: ["orderedList"],
   },
   { title: "Checklist", icon: "checklist", aliases: "todo task", group: "Basic Blocks", hint: "[]", apply: (c) => c.toggleTaskList(), is: ["taskList"] },
-  { title: "Toggle", icon: "chevronRight", aliases: "details collapse", group: "Basic Blocks", hint: ">", apply: (c) => c.setDetails(), is: ["detailsSummary"] },
+  {
+    title: "Toggle",
+    icon: "chevronRight",
+    aliases: "details collapse",
+    group: "Basic Blocks",
+    hint: ">",
+    apply: (c) => c.setDetails(),
+    is: ["detailsSummary", { level: 0 }],
+  },
+  // Typing "> " at the start of a heading makes one too, as in Notion.
+  ...([1, 2, 3] as const).map((level) => ({
+    title: `Toggle Heading ${level}`,
+    icon: "chevronRight" as const,
+    aliases: `h${level} details collapse section`,
+    group: "Basic Blocks",
+    hint: `${"#".repeat(level)} >`,
+    apply: (c: ChainedCommands) => c.setHeading({ level }).setDetails(),
+    is: ["detailsSummary", { level }] as Block["is"],
+  })),
   { title: "Quote", icon: "quote", aliases: "blockquote", group: "Basic Blocks", hint: '"', apply: (c) => c.setBlockquote(), is: ["blockquote"] },
   { title: "Callout", icon: "info", aliases: "note tip warning alert", group: "Basic Blocks", apply: (c) => c.setCallout(), is: ["callout"] },
   { title: "Code Block", icon: "codeBlock", aliases: "pre", group: "Basic Blocks", hint: "```", apply: (c) => c.setCodeBlock(), is: ["codeBlock"] },
@@ -193,7 +211,11 @@ export default function Markdown({
               Placeholder.configure({
                 includeChildren: true,
                 placeholder: ({ node }) =>
-                  node.type.name === "heading" ? `Heading ${node.attrs.level}` : node.type.name === "detailsSummary" ? "Toggle" : placeholder,
+                  node.type.name === "heading" ? `Heading ${node.attrs.level}` : node.type.name === "detailsSummary"
+                      ? node.attrs.level
+                        ? `Toggle Heading ${node.attrs.level}`
+                        : "Toggle"
+                      : placeholder,
               }),
               BubbleMenu.configure({
                 element: bubble!,
@@ -317,8 +339,12 @@ export default function Markdown({
     const editor = editorRef.current;
     const current = blockType();
     if (!editor || block === current) return;
-    // Clearing first takes the block out of any list, quote or toggle, as Notion does.
     const chain = editor.chain().focus();
+    // Between kinds of toggle only the title changes, so what is inside stays.
+    if (current.is?.[0] === "detailsSummary" && block.is?.[0] === "detailsSummary") {
+      return void chain.updateAttributes("detailsSummary", block.is[1]!).run();
+    }
+    // Clearing first takes the block out of any list, quote or toggle, as Notion does.
     block.apply(current.is?.[0] === "detailsSummary" ? chain.unsetDetails() : chain.clearNodes()).run();
   }
 
