@@ -370,6 +370,92 @@ main.resizing iframe {
   min-width: 0;
 }
 
+/* The dock's content sits as one card on the chrome's colour, inset from the window's edges and rounded at its outer
+   corners; between split groups it stays flush. Groups and panes are marked with the dock edges they touch in
+   `data-edges`. Dockview draws the panels themselves in overlays laid over their groups, which don't say which group
+   they belong to, so the overlays take their corners from the pane inside them. The corner rules are kept at zero
+   specificity so that later ones win. */
+.dock-theme .dv-groupview {
+  --pane-inset: 8px;
+  background: var(--sidebar);
+}
+
+.dock-theme .dv-groupview[data-edges~="left"] > .dv-tabs-and-actions-container {
+  padding-left: var(--pane-inset);
+}
+
+.dock-theme .dv-groupview > .dv-content-container {
+  overflow: hidden;
+  background: var(--background);
+}
+
+.dock-theme .dv-render-overlay {
+  overflow: hidden;
+}
+
+.dock-theme .dv-groupview[data-edges~="left"] > .dv-content-container {
+  margin-left: var(--pane-inset);
+}
+
+.dock-theme .dv-groupview[data-edges~="right"] > .dv-content-container {
+  margin-right: var(--pane-inset);
+}
+
+.dock-theme .dv-groupview[data-edges~="bottom"] > .dv-content-container {
+  margin-bottom: var(--pane-inset);
+}
+
+:where(.dv-groupview[data-edges~="top"][data-edges~="left"] > .dv-content-container),
+:where(.dv-render-overlay:has(.pane[data-edges~="top"][data-edges~="left"])) {
+  border-top-left-radius: 10px;
+}
+
+:where(.dv-groupview[data-edges~="top"][data-edges~="right"] > .dv-content-container),
+:where(.dv-render-overlay:has(.pane[data-edges~="top"][data-edges~="right"])) {
+  border-top-right-radius: 10px;
+}
+
+:where(.dv-groupview[data-edges~="bottom"][data-edges~="left"] > .dv-content-container),
+:where(.dv-render-overlay:has(.pane[data-edges~="bottom"][data-edges~="left"])) {
+  border-bottom-left-radius: 10px;
+}
+
+:where(.dv-groupview[data-edges~="bottom"][data-edges~="right"] > .dv-content-container),
+:where(.dv-render-overlay:has(.pane[data-edges~="bottom"][data-edges~="right"])) {
+  border-bottom-right-radius: 10px;
+}
+
+/* Square where the first tab, which starts flush with the card, joins it. */
+:where(.dv-groupview:has(> .dv-tabs-and-actions-container .dv-tab:first-child.dv-active-tab) > .dv-content-container),
+:where(.dv-render-overlay:has(.pane[data-first-tab])) {
+  border-top-left-radius: 0;
+}
+
+/* The line between side-by-side groups runs only down their content, not past it through the tab strips or the inset
+   below. Between stacked groups the lower group's tab strip already parts them, so there's no line. */
+.dock-theme .dv-split-view-container.dv-horizontal.dv-separator-border > .dv-view-container > .dv-view:not(:first-child)::before {
+  top: var(--dv-tabs-and-actions-container-height);
+  height: auto;
+  bottom: 0;
+}
+
+.dock-theme
+  .dv-split-view-container.dv-horizontal.dv-separator-border
+  > .dv-view-container
+  > .dv-view:not(:first-child):has(.dv-groupview[data-edges~="bottom"])::before {
+  bottom: 8px;
+}
+
+.dock-theme .dv-split-view-container.dv-vertical.dv-separator-border > .dv-view-container > .dv-view:not(:first-child)::before {
+  content: none;
+}
+
+/* Except while the sidebar is hidden, when the window controls push the top-left group's tabs in from the edge. */
+:where(.sidebar-hidden .dv-groupview[data-edges~="top"][data-edges~="left"] > .dv-content-container),
+:where(.sidebar-hidden .dv-render-overlay:has(.pane[data-edges~="top"][data-edges~="left"])) {
+  border-top-left-radius: 10px;
+}
+
 .pane {
   position: relative;
   height: 100%;
@@ -1847,8 +1933,18 @@ dialog .buttons {
 }
 
 .dv-tab.dv-active-tab:has(.file-tab):first-child {
-  background: radial-gradient(circle at 100% 0, transparent calc(var(--tab-curve) - 0.5px), var(--tab-background) var(--tab-curve))
-    right bottom / var(--tab-curve) var(--tab-curve) no-repeat;
+  background-size: 0 0, var(--tab-curve) var(--tab-curve);
+}
+
+/* While the sidebar is hidden, the window controls push the top-left group's tabs in from the edge, so its first tab
+   curves out on both sides like the rest. */
+.sidebar-hidden .dv-groupview:not(.dv-view:not(:first-child) *) .dv-tab:has(.file-tab):first-child {
+  padding-left: calc(var(--tab-curve) + 12px);
+  background-size: var(--tab-curve) var(--tab-curve);
+}
+
+.sidebar-hidden .dv-groupview:not(.dv-view:not(:first-child) *) .dv-tabs-container .dv-tab:has(.file-tab):first-child::before {
+  left: var(--tab-curve);
 }
 
 /* Dividers only between the tabs in the background, as the shown tab's shape already sets it apart. Centred in the

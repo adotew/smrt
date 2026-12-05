@@ -81,11 +81,54 @@ const Panes = createContext<{
   onerror: (error: unknown) => void;
 }>(null!);
 
-function FilePanel({ api: panel, params }: IDockviewPanelProps<{ path: string }>) {
+/** Where a panel sits in the dock, for the inset and corners of its card: whether it's its group's first tab, and
+ * which of the dock's edges its group touches. */
+function placeOf(panel: IDockviewPanelProps["api"]) {
+  const group = panel.group.element.getBoundingClientRect();
+  const dock = panel.group.element.closest("#dock")?.getBoundingClientRect();
+  const touches = (a: number, b: number | undefined) => b !== undefined && Math.abs(a - b) < 1;
+  const edges = [
+    touches(group.left, dock?.left) && "left",
+    touches(group.right, dock?.right) && "right",
+    touches(group.top, dock?.top) && "top",
+    touches(group.bottom, dock?.bottom) && "bottom",
+  ];
+  return { firstTab: panel.group.panels[0]?.id === panel.id, edges: edges.filter(Boolean).join(" ") };
+}
+
+function FilePanel({ api: panel, containerApi, params }: IDockviewPanelProps<{ path: string }>) {
   const { views, active, openFile, onerror } = useContext(Panes);
   const [hovering, setHovering] = useState(false);
   const leaving = useRef<number>(undefined);
   useEffect(() => () => clearTimeout(leaving.current), []);
+
+  // Dockview draws panels in an overlay outside their group, which the card's CSS can't reach, so the pane says where
+  // it sits for the overlay's corners to follow, and marks its group for the group's own inset. Measured a frame
+  // after a change, once the dock has laid the groups out.
+  const [place, setPlace] = useState({ firstTab: false, edges: "" });
+  useEffect(() => {
+    let frame = 0;
+    const refresh = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const next = placeOf(panel);
+        const group = panel.group.element;
+        if (group.dataset.edges !== next.edges) {
+          group.dataset.edges = next.edges;
+          // The inset changes the content's size, which dockview only measures, for placing the overlays, when it
+          // lays out.
+          containerApi.layout(containerApi.width, containerApi.height, true);
+        }
+        setPlace((place) => (place.firstTab === next.firstTab && place.edges === next.edges ? place : next));
+      });
+    };
+    const subscriptions = [containerApi.onDidLayoutChange(refresh), panel.onDidGroupChange(refresh)];
+    refresh();
+    return () => {
+      cancelAnimationFrame(frame);
+      subscriptions.forEach((subscription) => subscription.dispose());
+    };
+  }, [panel, containerApi]);
 
   function onPointerEnter() {
     clearTimeout(leaving.current);
@@ -99,7 +142,13 @@ function FilePanel({ api: panel, params }: IDockviewPanelProps<{ path: string }>
   }
 
   return (
-    <div className="pane" onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
+    <div
+      className="pane"
+      data-first-tab={place.firstTab || undefined}
+      data-edges={place.edges}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+    >
       <Pane
         ref={(handle) => void (views.current[panel.id] = handle)}
         path={params.path}
