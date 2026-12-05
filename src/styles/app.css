@@ -272,6 +272,11 @@ main:not(.sidebar-hidden) #window-controls {
   height: 28px;
 }
 
+/* Drawn heavier than other icons, so the toolbar reads from a distance. */
+#window-controls .icon {
+  stroke-width: 2;
+}
+
 .drag-strip,
 .dv-void-container {
   -webkit-app-region: drag;
