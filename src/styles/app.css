@@ -1771,9 +1771,49 @@ dialog .buttons {
 
 /* Tabs */
 
-/* Dockview's 8px leaves the name tight against the tab's edges. */
+/* Shaped like Chrome's: the shown tab has rounded top corners and curves out into its pane at the bottom. The curves
+   are drawn inside the tab's own box, since the scrolling tab strip clips anything outside it, so the padding makes
+   room for them as well as keeping the name clear of the edges. Like Chrome's, tabs overlap by a curve's width, so
+   the curves don't add to the space between names. */
 .dv-tab:has(.file-tab) {
-  padding-inline: 12px;
+  --tab-curve: 12px;
+  isolation: isolate;
+  padding: 6px calc(var(--tab-curve) + 12px) 0;
+  background: none;
+}
+
+.dv-tab:has(.file-tab):not(:first-child) {
+  margin-left: calc(-1 * var(--tab-curve));
+}
+
+/* Replaces Dockview's divider, which uses the same pseudo-element. */
+.dv-tabs-container .dv-tab:has(.file-tab)::before {
+  content: none;
+}
+
+.dv-tabs-container .dv-tab.dv-active-tab:has(.file-tab)::before {
+  content: "";
+  position: absolute;
+  inset: 6px var(--tab-curve) 0;
+  width: auto;
+  height: auto;
+  z-index: -1;
+  border-radius: 10px 10px 0 0;
+  background: var(--tab-background);
+}
+
+.dv-tab.dv-active-tab:has(.file-tab) {
+  background:
+    radial-gradient(circle at 0 0, transparent calc(var(--tab-curve) - 0.5px), var(--tab-background) var(--tab-curve)) left bottom /
+      var(--tab-curve) var(--tab-curve) no-repeat,
+    radial-gradient(circle at 100% 0, transparent calc(var(--tab-curve) - 0.5px), var(--tab-background) var(--tab-curve)) right
+      bottom / var(--tab-curve) var(--tab-curve) no-repeat;
+}
+
+/* Dividers only between the tabs in the background, as the shown tab's shape already sets it apart. Centred in the
+   overlap with the tab before. */
+.dv-tab.dv-inactive-tab:has(.file-tab):not(:first-child, .dv-active-tab + .dv-tab) {
+  background: linear-gradient(var(--separator) 0 0) calc(var(--tab-curve) / 2) calc(50% + 3px) / 1px 16px no-repeat;
 }
 
 .file-tab {
