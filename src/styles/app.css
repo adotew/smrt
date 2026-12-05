@@ -330,7 +330,6 @@ main:not(.sidebar-hidden) #window-controls {
   background: var(--sidebar);
   width: var(--sidebar-width, 240px);
   padding: 44px 10px 8px;
-  border-right: 1px solid var(--separator);
   display: flex;
   flex-direction: column;
 }
@@ -1813,6 +1812,12 @@ dialog .buttons {
   margin-left: calc(-1 * var(--tab-curve));
 }
 
+/* The first tab starts at the strip's edge, where a curve out into the pane would have nothing to curve away from,
+   so it meets the pane with a square corner there instead. */
+.dv-tab:has(.file-tab):first-child {
+  padding-left: 12px;
+}
+
 /* Replaces Dockview's divider, which uses the same pseudo-element. */
 .dv-tabs-container .dv-tab:has(.file-tab)::before {
   content: none;
@@ -1829,12 +1834,21 @@ dialog .buttons {
   background: var(--tab-background);
 }
 
+.dv-tabs-container .dv-tab.dv-active-tab:has(.file-tab):first-child::before {
+  left: 0;
+}
+
 .dv-tab.dv-active-tab:has(.file-tab) {
   background:
     radial-gradient(circle at 0 0, transparent calc(var(--tab-curve) - 0.5px), var(--tab-background) var(--tab-curve)) left bottom /
       var(--tab-curve) var(--tab-curve) no-repeat,
     radial-gradient(circle at 100% 0, transparent calc(var(--tab-curve) - 0.5px), var(--tab-background) var(--tab-curve)) right
       bottom / var(--tab-curve) var(--tab-curve) no-repeat;
+}
+
+.dv-tab.dv-active-tab:has(.file-tab):first-child {
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--tab-curve) - 0.5px), var(--tab-background) var(--tab-curve))
+    right bottom / var(--tab-curve) var(--tab-curve) no-repeat;
 }
 
 /* Dividers only between the tabs in the background, as the shown tab's shape already sets it apart. Centred in the
