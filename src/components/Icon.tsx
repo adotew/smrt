@@ -19,12 +19,13 @@ const icons = {
       <path d="M18.5 15V22M15 18.5H22" />
     </>
   ),
-  // Network, IT, Programming/Sidebar Minimalistic.svg, mirrored so the panel is on the left like the app's sidebar.
+  // After Network, IT, Programming/Sidebar Minimalistic.svg, mirrored so the panel is on the left like the app's
+  // sidebar. Its straight edges are placed to land on whole device pixels in the toolbar, at 18px with a 2-unit
+  // stroke on a 2x screen (a unit is 1.5 device pixels there, so edges sit at odd thirds of a unit); Solar's own
+  // coordinates fall between pixels at that size and blur. One path rather than a rect and a line, so the see-through
+  // label colour isn't painted twice where the divider meets the outline.
   sidebar: (
-    <>
-      <path d="M2 11C2 7.22876 2 5.34315 3.17157 4.17157C4.34315 3 6.22876 3 10 3H14C17.7712 3 19.6569 3 20.8284 4.17157C22 5.34315 22 7.22876 22 11V13C22 16.7712 22 18.6569 20.8284 19.8284C19.6569 21 17.7712 21 14 21H10C6.22876 21 4.34315 21 3.17157 19.8284C2 18.6569 2 16.7712 2 13V11Z" />
-      <path d="M8 21L8 3" />
-    </>
+    <path d="M7.667 3.667H16.333A4.667 4.667 0 0 1 21 8.333V15.667A4.667 4.667 0 0 1 16.333 20.333H7.667A4.667 4.667 0 0 1 3 15.667V8.333A4.667 4.667 0 0 1 7.667 3.667ZM9 3.667V20.333" />
   ),
   // Solar has no bare plus, so this is Add Circle's cross without the circle, enlarged.
   add: <path d="M12 5V19M5 12H19" />,
