@@ -450,6 +450,14 @@ main.resizing iframe {
   content: none;
 }
 
+/* No highlight while dragging over the tab strip, where the tabs already part to show where a tab will land. Dockview
+   draws it either inside the tab or, anchored, in a layer over the dock, where only those over content and at the
+   dock's edges say so in a class. Those, which show where a split will go, stay. */
+.dock-theme .dv-tabs-and-actions-container .dv-drop-target-dropzone,
+.dock-theme .dv-drop-target-anchor:not(.dv-drop-target-content, .dv-drop-target-edge) {
+  display: none;
+}
+
 /* Except while the sidebar is hidden, when the window controls push the top-left group's tabs in from the edge. */
 :where(.sidebar-hidden .dv-groupview[data-edges~="top"][data-edges~="left"] > .dv-content-container),
 :where(.sidebar-hidden .dv-render-overlay:has(.pane[data-edges~="top"][data-edges~="left"])) {
