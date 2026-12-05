@@ -306,6 +306,10 @@ main:not(.sidebar-hidden) #window-controls {
 }
 
 /* Shown while no file is open, after Cursor's: the logo faintly in the middle, in the same neutral tone as the chrome. */
+.dock-theme .dv-dockview:has(.dv-watermark-container) {
+  background: var(--sidebar);
+}
+
 .watermark {
   position: absolute;
   inset: 0;
