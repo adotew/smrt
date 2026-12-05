@@ -24,6 +24,7 @@ import ContextMenu, { contextMenu } from "./components/ContextMenu.tsx";
 import FileIcon from "./components/FileIcon.tsx";
 import FileTree, { addToFolder, addToFolderItems, type FileTreeHandle } from "./components/FileTree.tsx";
 import Icon, { IconButton } from "./components/Icon.tsx";
+import Logo from "./components/Logo.tsx";
 import { allFiles, store, useLibrary } from "./lib/library.ts";
 import Pane, { fileType, type PaneHandle } from "./components/Pane.tsx";
 import QuickOpen from "./components/QuickOpen.tsx";
@@ -158,7 +159,14 @@ function FileTab({ api: panel, params }: IDockviewPanelHeaderProps<{ path: strin
     </div>
   );
 }
-const Watermark = () => <div className="drag-strip"></div>;
+const Watermark = () => (
+  <>
+    <div className="drag-strip"></div>
+    <div className="watermark">
+      <Logo className="watermark-logo" />
+    </div>
+  </>
+);
 
 export default function App() {
   const { library: folders } = useLibrary();

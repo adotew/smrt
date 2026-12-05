@@ -22,6 +22,8 @@
   --scrollbar: rgb(0 0 0 / 0.4);
   --scrollbar-hover: rgb(0 0 0 / 0.55);
   --scrollbar-ring: rgb(255 255 255 / 0.6);
+  /* The opacity of the logo shown while no file is open. */
+  --watermark: 0.07;
   /* Callouts, by kind. */
   --callout-note: #0969da;
   --callout-tip: #1a7f37;
@@ -56,6 +58,7 @@
     --scrollbar: rgb(150 150 150 / 0.8);
     --scrollbar-hover: rgb(175 175 175 / 0.95);
     --scrollbar-ring: rgb(0 0 0 / 0.3);
+    --watermark: 0.06;
     --callout-note: #4493f8;
     --callout-tip: #3fb950;
     --callout-important: #ab7df8;
@@ -295,6 +298,25 @@ main:not(.sidebar-hidden) #window-controls {
 
 .sidebar-hidden.windowed .dv-groupview:not(.dv-view:not(:first-child) *) > .dv-tabs-and-actions-container {
   padding-left: 122px;
+}
+
+/* Shown while no file is open, after Cursor's: the logo faintly in the middle, in the same neutral tone as the chrome. */
+.watermark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.watermark-logo {
+  width: 160px;
+  /* Above the true middle, which looks low. */
+  translate: 0 -6vh;
+  /* Faded as a whole rather than drawn in a see-through colour, where the triangle's rounding stroke would show
+     darker over its fill. */
+  color: CanvasText;
+  opacity: var(--watermark);
 }
 
 #sidebar {
