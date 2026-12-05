@@ -698,7 +698,8 @@ export default function App() {
         className={`${windowed ? "windowed" : ""} ${showingSidebar ? "" : "sidebar-hidden"} ${resizing ? "resizing" : ""}`}
         style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
       >
-        <aside id="sidebar" hidden={!showingSidebar}>
+        {/* Kept in place while hidden, so it can slide out; `inert` keeps it out of reach meanwhile. */}
+        <aside id="sidebar" inert={!showingSidebar}>
           <FileTree
             ref={tree}
             folders={folders}

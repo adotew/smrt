@@ -336,6 +336,37 @@ main:not(.sidebar-hidden) #window-controls {
   padding: 44px 10px 8px;
   display: flex;
   flex-direction: column;
+  transition:
+    margin-left var(--sidebar-transition),
+    visibility 0s;
+}
+
+/* Hiding slides the sidebar out past the window's left edge rather than narrowing it, so its rows don't rewrap on the
+   way; the dock widens into the space it leaves. It turns invisible once it's out. */
+main {
+  --sidebar-transition: 0.25s cubic-bezier(0.2, 0, 0, 1);
+  overflow: hidden;
+}
+
+.sidebar-hidden #sidebar {
+  margin-left: calc(-1 * var(--sidebar-width, 240px));
+  visibility: hidden;
+  transition:
+    margin-left var(--sidebar-transition),
+    visibility 0s 0.25s;
+}
+
+/* The tabs make room for the window controls in step. */
+.dock-theme .dv-groupview > .dv-tabs-and-actions-container {
+  transition: padding-left var(--sidebar-transition);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sidebar,
+  .sidebar-hidden #sidebar,
+  .dock-theme .dv-groupview > .dv-tabs-and-actions-container {
+    transition: none;
+  }
 }
 
 .resize-sash {
