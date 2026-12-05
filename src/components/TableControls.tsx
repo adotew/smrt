@@ -69,7 +69,8 @@ export default function TableControls({ editor, container }: { editor: Editor; c
   function addAfter(cell: () => Element | undefined, add: (chain: ChainedCommands) => ChainedCommands) {
     const element = cell();
     if (!element) return;
-    add(editor.chain().focus().setTextSelection(editor.view.posAtDOM(element, 0))).run();
+    // One past the cell's start is inside its paragraph, where a cursor can go.
+    add(editor.chain().focus().setTextSelection(editor.view.posAtDOM(element, 0) + 1)).run();
   }
 
   const rows = table.element.rows;
