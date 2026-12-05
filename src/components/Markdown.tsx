@@ -218,7 +218,8 @@ export default function Markdown({
                     props: {
                       decorations: ({ doc, selection: { $anchor } }) => {
                         const node = $anchor.parent;
-                        if (!node.isTextblock || node.childCount > 0 || $anchor.depth === 0) return null;
+                        // Not in code blocks, where slash commands don't apply.
+                        if (!node.isTextblock || node.type.spec.code || node.childCount > 0 || $anchor.depth === 0) return null;
                         const text =
                           node.type.name === "heading" ? `Heading ${node.attrs.level}`
                           : node.type.name === "detailsSummary" ? (node.attrs.level ? `Toggle Heading ${node.attrs.level}` : "Toggle")
