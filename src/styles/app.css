@@ -41,8 +41,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Cursor Dark: #181818 for content, #141414 for the chrome around it. */
-    --background: #181818;
+    /* After Cursor Dark's #141414 for the chrome, with the content a step brighter than its #181818, so the active
+       tab and its pane stand out from the tab bar. Matches windowBackground() in main.ts. */
+    --background: #1e1e1e;
     --sidebar: #141414;
     --separator: rgb(240 240 240 / 0.075);
     --label: rgb(255 255 255 / 0.55);
@@ -51,7 +52,7 @@
     --fill: rgb(255 255 255 / 0.05);
     --selection: rgb(240 240 240 / 0.12);
     --page-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
-    --note: #1f1f1f;
+    --note: #282828;
     --scrollbar: rgb(150 150 150 / 0.8);
     --scrollbar-hover: rgb(175 175 175 / 0.95);
     --scrollbar-ring: rgb(0 0 0 / 0.3);
@@ -1769,6 +1770,11 @@ dialog .buttons {
 }
 
 /* Tabs */
+
+/* Dockview's 8px leaves the name tight against the tab's edges. */
+.dv-tab:has(.file-tab) {
+  padding-inline: 12px;
+}
 
 .file-tab {
   display: flex;
