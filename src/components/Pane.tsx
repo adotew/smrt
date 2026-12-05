@@ -39,6 +39,7 @@ export default function Pane({
   path,
   active,
   hovering,
+  onOpenFile,
   onerror,
 }: {
   ref?: Ref<PaneHandle>;
@@ -47,6 +48,8 @@ export default function Pane({
   active: boolean;
   /** Whether the pointer is over the pane; the PDF toolbar shows only then, and only in the active pane. */
   hovering: boolean;
+  /** Opens a file that a link in this one leads to. */
+  onOpenFile: (path: string) => void;
   onerror: (error: unknown) => void;
 }) {
   const [showingNotes, setShowingNotes] = useState(false);
@@ -95,7 +98,7 @@ export default function Pane({
           onerror={onerror}
         />
       )}
-      {type === "md" && <MarkdownEditor key={path} ref={markdown} path={path} onerror={onerror} />}
+      {type === "md" && <MarkdownEditor key={path} ref={markdown} path={path} onOpenFile={onOpenFile} onerror={onerror} />}
       {type === "cards" && <Deck key={path} ref={deck} path={path} active={active} onerror={onerror} />}
       {type === "quiz" && <QuizFile key={path} path={path} onerror={onerror} />}
       {type === "html" && <Html key={path} path={path} />}

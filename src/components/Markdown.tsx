@@ -13,6 +13,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/suggestion";
 import BlockHandle from "./BlockHandle.tsx";
 import Icon, { type IconName } from "./Icon.tsx";
+import { useFileLinks } from "./FileLinks.tsx";
 import LinkCard from "./LinkCard.tsx";
 import TableControls, { tableMenu } from "./TableControls.tsx";
 import { Callout } from "../lib/callout.ts";
@@ -20,6 +21,8 @@ import { CodeBlock } from "../lib/codeBlock.ts";
 import { BlockShortcuts, selectBlock } from "../lib/blocks.ts";
 import { Details, DetailsContent, DetailsSummary } from "../lib/details.ts";
 import { imageFiles, pickImage, shrinkImage } from "../lib/image.ts";
+import { allFiles, store } from "../lib/library.ts";
+import { linkLabel, resolveLink } from "../lib/links.ts";
 
 /** A block type offered by the slash menu and, with `is`, by the toolbar's Turn Into menu. */
 interface Block {
@@ -36,6 +39,8 @@ interface Block {
   group: string;
   /** The markdown shortcut that makes it, shown beside it in the slash menu. */
   hint?: string;
+  /** Links to another file, so it is offered only in files. */
+  linksFile?: boolean;
 }
 
 const blocks: Block[] = [
@@ -67,6 +72,7 @@ const blocks: Block[] = [
   { title: "Divider", icon: "divider", aliases: "hr rule line", group: "Basic Blocks", hint: "---", apply: (c) => c.setHorizontalRule() },
   { title: "Table", icon: "table", aliases: "grid", group: "Basic Blocks", apply: (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
   { title: "Image", icon: "photo", aliases: "picture photo", group: "Media", apply: (c) => c, picksImage: true },
+  { title: "Link to File", icon: "link", aliases: "page mention wiki", group: "Inline", hint: "[[", apply: (c) => c.insertContent("[["), linksFile: true },
 ];
 const turnIntoBlocks = blocks.filter((b) => b.is);
 
@@ -112,6 +118,8 @@ export default function Markdown({
   placeholder = "Type / for commands",
   className = "",
   blockHandles = false,
+  filePath,
+  onOpenFile,
   onerror,
 }: {
   ref?: Ref<MarkdownHandle>;
@@ -124,6 +132,10 @@ export default function Markdown({
   className?: string;
   /** Shows Notion's + and drag handle beside blocks, for whole documents rather than small fields. */
   blockHandles?: boolean;
+  /** The file being edited, which links to other files are relative to. */
+  filePath?: string;
+  /** Opens a file in the library that a link leads to. */
+  onOpenFile?: (path: string) => void;
   onerror: (error: unknown) => void;
 }) {
   const element = useRef<HTMLDivElement>(null);
@@ -146,8 +158,9 @@ export default function Markdown({
   /** Bumped on every change so the popup's pressed states follow the selection. */
   const [, setRevision] = useState(0);
   // The editor's callbacks are set up once, so they reach the latest props through refs.
-  const latest = useRef({ onchange, onerror });
-  latest.current = { onchange, onerror };
+  const latest = useRef({ onchange, onerror, filePath, onOpenFile });
+  latest.current = { onchange, onerror, filePath, onOpenFile };
+  const fileLinks = useFileLinks(filePath);
 
   useEffect(() => {
     const instance = new Editor({
@@ -190,6 +203,7 @@ export default function Markdown({
                 options: { placement: "top-start", onHide: () => setToolbarMenu(null) },
               }),
               SlashCommand,
+              fileLinks.extension,
               BlockShortcuts,
               // "> " makes a toggle, so quotes start with '" ', as in Notion.
               Extension.create({
@@ -363,7 +377,7 @@ export default function Markdown({
           char: "/",
           // Code keeps its slashes.
           allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
-          items: ({ query }) => matchBlocks(query),
+          items: ({ query }) => matchBlocks(query).filter((block) => !block.linksFile || latest.current.filePath),
           command: ({ editor, range, props }) => {
             props.apply(editor.chain().focus().deleteRange(range)).run();
             if (props.picksImage) insertImage();
@@ -399,9 +413,14 @@ export default function Markdown({
     },
   });
 
+  /** Opens web links in the browser, through the main process, and links to files in the library in a tab. */
   function openHref(href: string) {
-    // Only web links; the main process hands them to the browser.
-    if (/^https?:/i.test(href)) window.open(href);
+    if (/^https?:/i.test(href)) return void window.open(href);
+    const { filePath, onOpenFile, onerror } = latest.current;
+    const target = filePath && resolveLink(filePath, href);
+    if (!target || !onOpenFile) return;
+    if (allFiles(store.get().library).some((file) => file.path === target)) onOpenFile(target);
+    else onerror(new Error(`“${linkLabel(href)}” isn’t in the library. It may have been moved, renamed or deleted.`));
   }
 
   async function insertImage() {
@@ -481,6 +500,7 @@ export default function Markdown({
         )}
 
       {editor && <LinkCard editor={editor} open={openHref} edit={openLink} />}
+      {fileLinks.menu}
 
       {bubble &&
         createPortal(

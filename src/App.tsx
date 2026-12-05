@@ -76,11 +76,12 @@ const theme = { ...themeLight, className: "dockview-theme-light dock-theme" };
 const Panes = createContext<{
   views: RefObject<Record<string, PaneHandle | null>>;
   active: string | null;
+  openFile: (path: string) => void;
   onerror: (error: unknown) => void;
 }>(null!);
 
 function FilePanel({ api: panel, params }: IDockviewPanelProps<{ path: string }>) {
-  const { views, active, onerror } = useContext(Panes);
+  const { views, active, openFile, onerror } = useContext(Panes);
   const [hovering, setHovering] = useState(false);
   const leaving = useRef<number>(undefined);
   useEffect(() => () => clearTimeout(leaving.current), []);
@@ -103,6 +104,7 @@ function FilePanel({ api: panel, params }: IDockviewPanelProps<{ path: string }>
         path={params.path}
         active={panel.id === active}
         hovering={hovering}
+        onOpenFile={openFile}
         onerror={onerror}
       />
     </div>
@@ -675,7 +677,7 @@ export default function App() {
           />
         )}
         <section id="dock">
-          <Panes.Provider value={{ views, active: active?.id ?? null, onerror: showError }}>
+          <Panes.Provider value={{ views, active: active?.id ?? null, openFile, onerror: showError }}>
             <DockviewReact
               components={components}
               defaultTabComponent={FileTab}

@@ -1500,6 +1500,24 @@ dialog .buttons {
   font-weight: normal;
 }
 
+.slash-menu.file-menu {
+  width: 300px;
+}
+
+.file-menu .file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-menu .hint {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .slash-menu .hint {
   display: grid;
   margin-left: auto;

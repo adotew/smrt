@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getMarkRange, type Editor } from "@tiptap/core";
 import Icon from "./Icon.tsx";
+import { isExternal, linkLabel } from "../lib/links.ts";
 
 /** How long the pointer rests on a link before its card shows, and how long the card outlasts the pointer leaving. */
 const SHOW_DELAY = 400;
@@ -67,8 +68,8 @@ export default function LinkCard({ editor, open, edit }: { editor: Editor; open:
       onMouseDown={(event) => event.preventDefault()}
     >
       <button className="link-address" title={`Open ${card.href}`} onClick={() => (open(card.href), close())}>
-        <Icon name="externalLink" size={14} />
-        <span>{card.href}</span>
+        <Icon name={isExternal(card.href) ? "externalLink" : "document"} size={14} />
+        <span>{linkLabel(card.href)}</span>
       </button>
       <div className="toolbar-separator"></div>
       <button className="icon-button" title="Copy Link" aria-label="Copy Link" onClick={() => (navigator.clipboard.writeText(card.href), close())}>

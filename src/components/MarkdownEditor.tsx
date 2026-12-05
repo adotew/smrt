@@ -13,10 +13,13 @@ export interface MarkdownEditorHandle {
 export default function MarkdownEditor({
   ref,
   path,
+  onOpenFile,
   onerror,
 }: {
   ref?: Ref<MarkdownEditorHandle>;
   path: string;
+  /** Opens a file a link leads to. */
+  onOpenFile: (path: string) => void;
   onerror: (error: unknown) => void;
 }) {
   /** Null until the file has loaded, so a file that failed to load is never overwritten. */
@@ -82,6 +85,8 @@ export default function MarkdownEditor({
           ref={editor}
           className="markdown-content"
           blockHandles
+          filePath={path}
+          onOpenFile={onOpenFile}
           value={initial}
           onchange={(markdown) => {
             text.current = markdown;
