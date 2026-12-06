@@ -1,5 +1,11 @@
 /* Injected into every HTML page in the library, so pages look like the app unless they style themselves.
    Unlayered page CSS always beats this layer. Pages can use the --smrt-* variables; docs/html-pages.md lists them. */
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("smrt-file://app/jetbrains-mono.ttf") format("truetype");
+  font-weight: 100 800;
+}
+
 @layer smrt {
   :root {
     color-scheme: light dark;
@@ -12,7 +18,7 @@
     --smrt-accent-fg: #fff;
     --smrt-radius: 8px;
     --smrt-font: system-ui, sans-serif;
-    --smrt-mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --smrt-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   }
 
   @media (prefers-color-scheme: dark) {

@@ -4,8 +4,15 @@
   font-weight: 100 900;
 }
 
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./fonts/jetbrains-mono-variable.ttf") format("truetype");
+  font-weight: 100 800;
+}
+
 :root {
   color-scheme: light dark;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
   --background: #fff;
   --sidebar: #ebebee;
   --separator: rgb(0 0 0 / 0.1);
@@ -1114,6 +1121,7 @@ dialog .buttons {
   padding: 0.1em 0.3em;
   border-radius: 4px;
   background: var(--fill);
+  font-family: var(--mono);
   font-size: 0.9em;
 }
 

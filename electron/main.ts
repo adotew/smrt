@@ -16,6 +16,7 @@ import { pathToFileURL } from "node:url";
 import { commandList, type Command } from "./commands.ts";
 import { createLibrary, withPageStyle } from "./library.ts";
 import pageStyle from "./page.css";
+import monoFont from "../src/styles/fonts/jetbrains-mono-variable.ttf";
 import { checkForUpdates, startUpdates } from "./updates.ts";
 
 export type { Command } from "./commands.ts";
@@ -289,6 +290,7 @@ function watchLibrary(window: BrowserWindow) {
 app.whenReady().then(() => {
   protocol.handle("smrt-file", async (request) => {
     if (request.url === "smrt-file://app/page.css") return new Response(pageStyle, { headers: { "content-type": "text/css" } });
+    if (request.url === "smrt-file://app/jetbrains-mono.ttf") return new Response(monoFont, { headers: { "content-type": "font/ttf" } });
     try {
       const file = library.urlFile(request.url);
       if (/\.html$/i.test(file)) {

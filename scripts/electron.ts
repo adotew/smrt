@@ -11,9 +11,9 @@ export const buildElectron = () =>
     platform: "node",
     format: "cjs",
     packages: "external",
-    // The page stylesheet main.ts serves and the HTML page guide mcp.ts serves are bundled in, as the packaged app
-    // leaves out electron/ and docs/.
-    loader: { ".css": "text", ".md": "text" },
+    // The page stylesheet and code font main.ts serves and the HTML page guide mcp.ts serves are bundled in, as the
+    // packaged app leaves out electron/, src/ and docs/.
+    loader: { ".css": "text", ".md": "text", ".ttf": "binary" },
     sourcemap: true,
     logLevel: "warning",
   });
