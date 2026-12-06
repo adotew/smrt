@@ -14,12 +14,14 @@ import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/sugges
 import BlockHandle from "./BlockHandle.tsx";
 import Icon, { type IconName } from "./Icon.tsx";
 import { useFileLinks } from "./FileLinks.tsx";
+import { visualView } from "./visualView.ts";
 import LinkCard from "./LinkCard.tsx";
 import TableControls, { tableMenu } from "./TableControls.tsx";
 import { Callout } from "../lib/callout.ts";
 import { CodeBlock } from "../lib/codeBlock.ts";
 import { BlockShortcuts, selectBlock } from "../lib/blocks.ts";
 import { Details, DetailsContent, DetailsSummary } from "../lib/details.ts";
+import { Visual } from "../lib/visual.ts";
 import { imageFiles, pickImage, shrinkImage } from "../lib/image.ts";
 import { allFiles, store } from "../lib/library.ts";
 import { linkLabel, resolveLink } from "../lib/links.ts";
@@ -208,6 +210,7 @@ export default function Markdown({
         DetailsSummary,
         DetailsContent,
         TextColorMark,
+        Visual.configure({ view: visualView }),
         MarkdownExtension,
         ...(editable
           ? [

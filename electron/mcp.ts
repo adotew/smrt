@@ -99,7 +99,7 @@ server.registerTool(
   "write_markdown",
   {
     title: "Write Markdown",
-    description: `Creates a markdown file, or replaces one with overwrite. Smrt's editor shows GitHub-flavoured markdown: headings, lists, task lists, tables, code blocks, quotes, callouts ("> [!NOTE]", TIP, IMPORTANT, WARNING, CAUTION) and toggles (<details><summary>Title</summary>…</details>). Colour text with <span data-color="red">…</span> and its background with data-bg, using gray, brown, orange, yellow, green, blue, purple, pink or red. Link to other library files with relative links, like [Chapter 1](../Biology/Cells.pdf).`,
+    description: `Creates a markdown file, or replaces one with overwrite. Smrt's editor shows GitHub-flavoured markdown: headings, lists, task lists, tables, code blocks, quotes, callouts ("> [!NOTE]", TIP, IMPORTANT, WARNING, CAUTION) and toggles (<details><summary>Title</summary>…</details>). Colour text with <span data-color="red">…</span> and its background with data-bg, using gray, brown, orange, yellow, green, blue, purple, pink or red. For diagrams, charts and interactive visuals, put HTML in a fenced block marked "html live" (\`\`\`html live), which Smrt runs in place; read html_page_guide first. Link to other library files with relative links, like [Chapter 1](../Biology/Cells.pdf).`,
     inputSchema: { path: z.string().describe('Ends in .md, like "Biology/Summary.md".'), content: z.string(), message, overwrite },
     annotations: writes,
   },
@@ -161,7 +161,7 @@ server.registerTool(
   "html_page_guide",
   {
     title: "HTML Page Guide",
-    description: "How to write HTML pages that look native in Smrt. Read it before write_html_page.",
+    description: "How to write HTML pages, and visuals in notes, that look native in Smrt. Read it before write_html_page or writing an html live block.",
     inputSchema: {},
     annotations: readOnly,
   },

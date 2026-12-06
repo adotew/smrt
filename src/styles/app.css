@@ -1190,6 +1190,26 @@ dialog .buttons {
   outline: 2px solid Highlight;
 }
 
+.ProseMirror .visual {
+  margin: 0.8em 0;
+  border-radius: 6px;
+}
+
+.ProseMirror .visual iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.ProseMirror .visual.ProseMirror-selectednode {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+.dragging-block .visual iframe {
+  pointer-events: none;
+}
+
 .ProseMirror hr {
   border: 0;
   border-top: 1px solid var(--separator);

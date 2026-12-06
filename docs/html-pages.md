@@ -42,6 +42,33 @@ full-bleed layout such as a canvas or a dashboard, drop the reading column:
 body { max-width: none; margin: 0; padding: 0; }
 ```
 
+## Visuals in notes
+
+To put a diagram, chart or interactive explainer next to the text it illustrates, write its HTML
+inside the markdown note, in a fenced block marked `html live`. Smrt runs it in place. A plain
+`html` block stays code.
+
+````md
+```html live
+<canvas id="cycle" width="640" height="360"></canvas>
+<script>
+  // Draw here.
+</script>
+```
+````
+
+- Write a fragment, not a whole document: no `<html>`, `<head>` or `<body>`. The rules above
+  still apply, and the same stylesheet and variables are there.
+- A visual has no reading column, padding or background of its own, as the note has those. Its
+  frame grows to fit it, so don't give `html` or `body` a fixed height or `100vh`; size a
+  canvas or chart's container in pixels instead.
+- Keep each visual to one idea, and leave the explanation to the note's text.
+- Each visual is its own page: scripts and styles in one don't reach the others.
+- Keep it self-contained, with inline `<style>` and `<script>`: files beside the note don't load.
+- Visuals load as they scroll into view, so a note can hold many. Still, prefer plain markdown,
+  such as a table or a list, where it explains as well.
+- Use `edit_markdown` to change one visual without rewriting the note.
+
 ## Behaviour
 
 - Prefer one self-contained file: inline `<style>` and `<script>`. Files next to the page

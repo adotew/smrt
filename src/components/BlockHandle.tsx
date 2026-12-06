@@ -122,6 +122,7 @@ export default function BlockHandle<T extends BlockType>({
 
   function endDrag() {
     dragged.current = null;
+    container.classList.remove("dragging-block");
     setDropLine(null);
     setBlock(null);
   }
@@ -179,6 +180,8 @@ export default function BlockHandle<T extends BlockType>({
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setDragImage(dom, 0, 0);
     dragged.current = found;
+    // Visuals would swallow the drag events over them, so they let them through meanwhile.
+    container.classList.add("dragging-block");
   }
 
   function run(action: () => void) {

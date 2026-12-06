@@ -41,6 +41,21 @@
     font: 15px/1.6 var(--smrt-font);
   }
 
+  /* A visual in a note, which has its own column and background. flow-root keeps the first and last margins inside
+     the body, so its height, which the note sizes the frame to, includes them. */
+  /* The frame grows to fit, so a scrollbar would only flash up before it does, and narrow the content it measures. */
+  :root[data-smrt-visual] {
+    scrollbar-width: none;
+  }
+
+  :root[data-smrt-visual] body {
+    display: flow-root;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+  }
+
   h1,
   h2,
   h3,

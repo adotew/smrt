@@ -24,6 +24,22 @@ export type Theme = "system" | "light" | "dark";
 
 const isMac = process.platform === "darwin";
 
+/**
+ * The page a visual in a note runs in (src/components/visualView.ts), which writes in the HTML the note posts it. A
+ * srcdoc or blob frame would take on the app's Content Security Policy and block the visual's scripts; this page, served
+ * from its own scheme, has none.
+ */
+const visualShell = `<!doctype html><meta charset="utf-8"><script>
+addEventListener("message", function write(event) {
+  if (event.source !== parent || typeof event.data?.smrtVisual !== "string") return;
+  removeEventListener("message", write);
+  document.open();
+  document.write(event.data.smrtVisual);
+  document.close();
+});
+addEventListener("load", () => parent.postMessage({ smrtVisualReady: true }, "*"));
+</script>`;
+
 // Dev runs show "Electron" otherwise.
 app.setName("Smrt");
 // Dev runs keep their own data, so they never touch the real library and can run beside the installed app.
@@ -290,6 +306,7 @@ function watchLibrary(window: BrowserWindow) {
 app.whenReady().then(() => {
   protocol.handle("smrt-file", async (request) => {
     if (request.url === "smrt-file://app/page.css") return new Response(pageStyle, { headers: { "content-type": "text/css" } });
+    if (request.url === "smrt-file://app/visual.html") return new Response(visualShell, { headers: { "content-type": "text/html" } });
     if (request.url === "smrt-file://app/jetbrains-mono.ttf") return new Response(monoFont, { headers: { "content-type": "font/ttf" } });
     try {
       const file = library.urlFile(request.url);
