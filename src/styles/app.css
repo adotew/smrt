@@ -45,6 +45,25 @@
   --code-title: #8250df;
   --code-attribute: #953800;
   --code-tag: #116329;
+  /* Text and background colours in markdown, after Notion's. */
+  --text-gray: #787774;
+  --text-brown: #9f6b53;
+  --text-orange: #d9730d;
+  --text-yellow: #cb912f;
+  --text-green: #448361;
+  --text-blue: #337ea9;
+  --text-purple: #9065b0;
+  --text-pink: #c14c8a;
+  --text-red: #d44c47;
+  --bg-gray: #f1f1ef;
+  --bg-brown: #f4eeee;
+  --bg-orange: #fbecdd;
+  --bg-yellow: #fbf3db;
+  --bg-green: #edf3ec;
+  --bg-blue: #e7f3f8;
+  --bg-purple: #f6f3f9;
+  --bg-pink: #faf1f5;
+  --bg-red: #fdebec;
   font: 13px system-ui, sans-serif;
 }
 
@@ -78,6 +97,24 @@
     --code-title: #d2a8ff;
     --code-attribute: #ffa657;
     --code-tag: #7ee787;
+    --text-gray: #9b9b9b;
+    --text-brown: #ba856f;
+    --text-orange: #c77d48;
+    --text-yellow: #ca9849;
+    --text-green: #529e72;
+    --text-blue: #5e87c9;
+    --text-purple: #9d68d3;
+    --text-pink: #d15796;
+    --text-red: #df5452;
+    --bg-gray: #2f2f2f;
+    --bg-brown: #4a3228;
+    --bg-orange: #5c3b23;
+    --bg-yellow: #564328;
+    --bg-green: #243d30;
+    --bg-blue: #143a4e;
+    --bg-purple: #3c2d49;
+    --bg-pink: #4e2c3c;
+    --bg-red: #522e2a;
   }
 }
 
@@ -1563,6 +1600,101 @@ dialog .buttons {
   left: 0;
   background: var(--sidebar);
   backdrop-filter: none;
+}
+
+/* Markdown text colours, kept off the Reader's highlights, which use data-color too. */
+:is(.ProseMirror span, .color-sample)[data-color="gray"] {
+  color: var(--text-gray);
+}
+
+:is(.ProseMirror span, .color-sample)[data-color="brown"] {
+  color: var(--text-brown);
+}
+
+:is(.ProseMirror span, .color-sample)[data-color="orange"] {
+  color: var(--text-orange);
+}
+
+:is(.ProseMirror span, .color-sample)[data-color="yellow"] {
+  color: var(--text-yellow);
+}
+
+:is(.ProseMirror span, .color-sample)[data-color="green"] {
+  color: var(--text-green);
+}
+
+:is(.ProseMirror span, .color-sample)[data-color="blue"] {
+  color: var(--text-blue);
+}
+
+:is(.ProseMirror span, .color-sample)[data-color="purple"] {
+  color: var(--text-purple);
+}
+
+:is(.ProseMirror span, .color-sample)[data-color="pink"] {
+  color: var(--text-pink);
+}
+
+:is(.ProseMirror span, .color-sample)[data-color="red"] {
+  color: var(--text-red);
+}
+
+:is(.ProseMirror span, .color-sample)[data-bg="gray"] {
+  background: var(--bg-gray);
+}
+
+:is(.ProseMirror span, .color-sample)[data-bg="brown"] {
+  background: var(--bg-brown);
+}
+
+:is(.ProseMirror span, .color-sample)[data-bg="orange"] {
+  background: var(--bg-orange);
+}
+
+:is(.ProseMirror span, .color-sample)[data-bg="yellow"] {
+  background: var(--bg-yellow);
+}
+
+:is(.ProseMirror span, .color-sample)[data-bg="green"] {
+  background: var(--bg-green);
+}
+
+:is(.ProseMirror span, .color-sample)[data-bg="blue"] {
+  background: var(--bg-blue);
+}
+
+:is(.ProseMirror span, .color-sample)[data-bg="purple"] {
+  background: var(--bg-purple);
+}
+
+:is(.ProseMirror span, .color-sample)[data-bg="pink"] {
+  background: var(--bg-pink);
+}
+
+:is(.ProseMirror span, .color-sample)[data-bg="red"] {
+  background: var(--bg-red);
+}
+
+.ProseMirror span[data-bg] {
+  padding: 0.05em 0;
+  border-radius: 3px;
+  box-decoration-break: clone;
+}
+
+/* The "A" that previews a colour, in the toolbar and its colour menu. */
+.color-sample {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 0.5px var(--separator);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.color-menu {
+  max-height: 360px;
 }
 
 .link-editor {

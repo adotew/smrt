@@ -23,6 +23,7 @@ import { Details, DetailsContent, DetailsSummary } from "../lib/details.ts";
 import { imageFiles, pickImage, shrinkImage } from "../lib/image.ts";
 import { allFiles, store } from "../lib/library.ts";
 import { linkLabel, resolveLink } from "../lib/links.ts";
+import { TextColorMark, textColors, type TextColor, type TextColorChange } from "../lib/textColor.ts";
 
 /** A block type offered by the slash menu and, with `is`, by the toolbar's Turn Into menu. */
 interface Block {
@@ -113,6 +114,9 @@ function matchBlocks(query: string) {
     .map((match) => match.block);
 }
 const slashKey = new PluginKey("slash");
+
+// Files say "gray", after Notion and CSS, but the interface uses British spelling.
+const colorLabel = (name: TextColor | null) => (!name ? "Default" : name === "gray" ? "Grey" : name[0].toUpperCase() + name.slice(1));
 const bubbleKey = new PluginKey("bubbleMenu");
 
 /** The open slash menu, placed under the "/" or above it near the bottom of the window. */
@@ -165,7 +169,7 @@ export default function Markdown({
     setSlashState(next);
   };
   /** The toolbar's open dropdown. */
-  const [toolbarMenu, setToolbarMenu] = useState<"turnInto" | "link" | null>(null);
+  const [toolbarMenu, setToolbarMenu] = useState<"turnInto" | "link" | "color" | null>(null);
   const [linkHref, setLinkHref] = useState("");
   /** True while the mouse is selecting text; the toolbar waits until it is released, like Notion's. */
   const selecting = useRef(false);
@@ -203,6 +207,7 @@ export default function Markdown({
         Details,
         DetailsSummary,
         DetailsContent,
+        TextColorMark,
         MarkdownExtension,
         ...(editable
           ? [
@@ -346,6 +351,13 @@ export default function Markdown({
   /** The type of the block holding the selection; lists and quotes win over the paragraphs inside them. */
   const blockType = () => turnIntoBlocks.slice(1).find((b) => b.is && editorRef.current?.isActive(...b.is)) ?? turnIntoBlocks[0];
   const currentBlock = blockType();
+  const colorAttributes = editor?.getAttributes("textColor");
+  const currentColor = { color: (colorAttributes?.color ?? null) as TextColor | null, bg: (colorAttributes?.bg ?? null) as TextColor | null };
+
+  function setColor(change: TextColorChange) {
+    setToolbarMenu(null);
+    editorRef.current?.chain().focus().setTextColor(change).run();
+  }
 
   function turnInto(block: Block) {
     setToolbarMenu(null);
@@ -562,8 +574,48 @@ export default function Markdown({
             {button("italic", "Italic", () => editor?.chain().focus().toggleItalic().run(), active("italic"))}
             {button("strike", "Strikethrough", () => editor?.chain().focus().toggleStrike().run(), active("strike"))}
             {button("code", "Code", () => editor?.chain().focus().toggleCode().run(), active("code"))}
+            <div className="toolbar-separator"></div>
+            <button
+              className="icon-button"
+              title="Colour"
+              aria-label="Colour"
+              aria-expanded={toolbarMenu === "color"}
+              onMouseDown={preventMouseDown}
+              onClick={() => setToolbarMenu(toolbarMenu === "color" ? null : "color")}
+            >
+              <span className="color-sample" data-color={currentColor.color ?? undefined} data-bg={currentColor.bg ?? undefined}>
+                A
+              </span>
+            </button>
 
-            {toolbarMenu === "turnInto" ? (
+            {toolbarMenu === "color" ? (
+              <div className="slash-menu toolbar-dropdown color-menu" role="listbox">
+                {(["color", "bg"] as const).map((key) => (
+                  <Fragment key={key}>
+                    <div className="menu-heading">{key === "color" ? "Text Colour" : "Background Colour"}</div>
+                    {[null, ...textColors].map((name) => (
+                      <button
+                        key={name ?? "default"}
+                        role="option"
+                        aria-selected={currentColor[key] === name}
+                        onMouseDown={preventMouseDown}
+                        onClick={() => setColor({ [key]: name })}
+                      >
+                        <span className="color-sample" {...{ [`data-${key}`]: name ?? undefined }}>
+                          A
+                        </span>
+                        {colorLabel(name)}
+                        {currentColor[key] === name && (
+                          <span className="check">
+                            <Icon name="check" size={16} />
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </Fragment>
+                ))}
+              </div>
+            ) : toolbarMenu === "turnInto" ? (
               <div className="slash-menu toolbar-dropdown" role="listbox">
                 {turnIntoBlocks.map((block) => menuItem(block, false, () => turnInto(block), undefined, block === currentBlock, false))}
               </div>

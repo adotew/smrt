@@ -99,7 +99,7 @@ server.registerTool(
   "write_markdown",
   {
     title: "Write Markdown",
-    description: `Creates a markdown file, or replaces one with overwrite. Smrt's editor shows GitHub-flavoured markdown: headings, lists, task lists, tables, code blocks, quotes, callouts ("> [!NOTE]", TIP, IMPORTANT, WARNING, CAUTION) and toggles (<details><summary>Title</summary>…</details>). Link to other library files with relative links, like [Chapter 1](../Biology/Cells.pdf).`,
+    description: `Creates a markdown file, or replaces one with overwrite. Smrt's editor shows GitHub-flavoured markdown: headings, lists, task lists, tables, code blocks, quotes, callouts ("> [!NOTE]", TIP, IMPORTANT, WARNING, CAUTION) and toggles (<details><summary>Title</summary>…</details>). Colour text with <span data-color="red">…</span> and its background with data-bg, using gray, brown, orange, yellow, green, blue, purple, pink or red. Link to other library files with relative links, like [Chapter 1](../Biology/Cells.pdf).`,
     inputSchema: { path: z.string().describe('Ends in .md, like "Biology/Summary.md".'), content: z.string(), message, overwrite },
     annotations: writes,
   },
