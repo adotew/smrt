@@ -14,6 +14,7 @@
   color-scheme: light dark;
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
   --background: #fff;
+  /* Panes share it, set apart by their lit edge. Matches windowBackground() in main.ts and --smrt-bg in page.css. */
   --sidebar: #ebebee;
   --separator: rgb(0 0 0 / 0.1);
   --label: rgb(0 0 0 / 0.5);
@@ -24,6 +25,8 @@
   --fill: rgb(0 0 0 / 0.04);
   --selection: rgb(0 0 0 / 0.1);
   --page-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+  /* A pane's edge, lit from above. */
+  --pane-edge: rgb(255 255 255 / 0.95);
   --note: #fbfbfa;
   /* The thumb floats over pages that may be white or inverted, so a ring of the opposite shade keeps it visible on both. */
   --scrollbar: rgb(0 0 0 / 0.4);
@@ -69,9 +72,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* After Cursor Dark's #141414 for the chrome, with the content a step brighter than its #181818, so the active
-       tab and its pane stand out from the tab bar. Matches windowBackground() in main.ts. */
     --background: #1e1e1e;
+    /* Panes share it, set apart by their lit edge. Matches windowBackground() in main.ts and --smrt-bg in page.css. */
     --sidebar: #0d0d0d;
     --separator: rgb(240 240 240 / 0.075);
     --label: rgb(255 255 255 / 0.55);
@@ -80,6 +82,7 @@
     --fill: rgb(255 255 255 / 0.05);
     --selection: rgb(240 240 240 / 0.12);
     --page-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
+    --pane-edge: rgb(255 255 255 / 0.16);
     --note: #282828;
     --scrollbar: rgb(150 150 150 / 0.8);
     --scrollbar-hover: rgb(175 175 175 / 0.95);
@@ -452,13 +455,46 @@ main.resizing iframe {
 
 /* Each group's content sits as its own rounded card on the chrome's colour, as split panes do in a terminal: inset
    from the window's edges, with a gap of the same width between groups and no line. A group gives half the gap on
-   its inner sides, so neighbours add up to a whole one. Groups and panes are marked with the dock edges they touch
-   in `data-edges`. Dockview draws the panels themselves in overlays laid over their groups, which don't say which
-   group they belong to, so the overlays take their corners from the pane inside them. The corner rules are kept at
-   zero specificity so that later ones win. */
+   its inner sides, so neighbours add up to a whole one. Groups are marked with the dock edges they touch in
+   `data-edges`. Dockview draws the panels themselves in overlays laid over their groups, which are rounded to match. */
 .dock-theme .dv-groupview {
   --pane-inset: 8px;
   background: var(--sidebar);
+}
+
+/* Panes and their tabs take the chrome's colour, so a pane is set apart only by its lit edge. Everything inside the
+   dock that paints the content colour follows, while the sidebar's fields and dialogs keep theirs. */
+.dock-theme {
+  --background: var(--sidebar);
+}
+
+/* Each group's lit edge, one outline round its pane and the tab it shows, drawn by PaneEdges.tsx in a layer over the
+   dock (paneEdge.ts has its shape). Above the panes' overlays, whose z-index it shares and which come before it, so
+   views with their own background don't cover it. */
+#dock {
+  position: relative;
+}
+
+.pane-edges {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* It follows the light: thickest along the tops, which face it, and fading smoothly down the sides, quickest at first,
+   from just below the pane's top to nothing a third of the way down, leaving the rest of the pane unlit. --pane-top is
+   where the pane starts below its tab. */
+.pane-edge {
+  --pane-height: calc(100% - var(--pane-top));
+  position: absolute;
+  overflow: visible;
+  fill: var(--pane-edge);
+  mask: linear-gradient(
+    #000 calc(var(--pane-top) + 10px),
+    calc(var(--pane-top) + var(--pane-height) * 0.16),
+    transparent calc(var(--pane-top) + var(--pane-height) / 3)
+  );
 }
 
 .dock-theme .dv-groupview > .dv-tabs-and-actions-container {
@@ -496,16 +532,9 @@ main.resizing iframe {
   overflow: hidden;
 }
 
-/* Square where the first tab, which starts flush with the card, joins it. */
-:where(.dv-groupview:has(> .dv-tabs-and-actions-container .dv-tab:first-child.dv-active-tab) > .dv-content-container),
-:where(.dv-render-overlay:has(.pane[data-first-tab])) {
+/* Square where the pane's tab joins it, as its edge is (PaneEdges.tsx marks it). */
+:where(.dock-theme .dv-render-overlay[data-joined]) {
   border-top-left-radius: 0;
-}
-
-/* Except while the sidebar is hidden, when the window controls push the top-left group's tabs in from the edge. */
-:where(.sidebar-hidden .dv-groupview[data-edges~="top"][data-edges~="left"] > .dv-content-container),
-:where(.sidebar-hidden .dv-render-overlay:has(.pane[data-edges~="top"][data-edges~="left"])) {
-  border-top-left-radius: 10px;
 }
 
 /* The gap parts the groups, so there's no line between them. */
@@ -2064,14 +2093,14 @@ dialog .buttons {
 
 /* Tabs */
 
-/* Shaped like Chrome's: the shown tab has rounded top corners and curves out into its pane at the bottom. The curves
-   are drawn inside the tab's own box, since the scrolling tab strip clips anything outside it, so the padding makes
-   room for them as well as keeping the name clear of the edges. Like Chrome's, tabs overlap by a curve's width, so
-   the curves don't add to the space between names. */
+/* Shaped like Chrome's: the shown tab has rounded top corners and curves out into its pane at the bottom, outlined
+   with its pane's lit edge (see `.pane-edge`), which reads the curves from here. The padding makes room for them as
+   well as keeping the name clear of the edges. Like Chrome's, tabs overlap by a curve's width, so the curves don't add
+   to the space between names. */
 .dv-tab:has(.file-tab) {
   --tab-curve: 12px;
-  isolation: isolate;
-  padding: 6px calc(var(--tab-curve) + 12px) 0;
+  --tab-curve-left: var(--tab-curve);
+  padding: 6px calc(var(--tab-curve) + 12px) 0 calc(var(--tab-curve-left) + 12px);
   background: none;
 }
 
@@ -2080,52 +2109,20 @@ dialog .buttons {
 }
 
 /* The first tab starts at the strip's edge, where a curve out into the pane would have nothing to curve away from,
-   so it meets the pane with a square corner there instead. */
+   so its side runs straight down into the pane's instead. */
 .dv-tab:has(.file-tab):first-child {
-  padding-left: 12px;
-}
-
-/* Replaces Dockview's divider, which uses the same pseudo-element. */
-.dv-tabs-container .dv-tab:has(.file-tab)::before {
-  content: none;
-}
-
-.dv-tabs-container .dv-tab.dv-active-tab:has(.file-tab)::before {
-  content: "";
-  position: absolute;
-  inset: 6px var(--tab-curve) 0;
-  width: auto;
-  height: auto;
-  z-index: -1;
-  border-radius: 10px 10px 0 0;
-  background: var(--tab-background);
-}
-
-.dv-tabs-container .dv-tab.dv-active-tab:has(.file-tab):first-child::before {
-  left: 0;
-}
-
-.dv-tab.dv-active-tab:has(.file-tab) {
-  background:
-    radial-gradient(circle at 0 0, transparent calc(var(--tab-curve) - 0.5px), var(--tab-background) var(--tab-curve)) left bottom /
-      var(--tab-curve) var(--tab-curve) no-repeat,
-    radial-gradient(circle at 100% 0, transparent calc(var(--tab-curve) - 0.5px), var(--tab-background) var(--tab-curve)) right
-      bottom / var(--tab-curve) var(--tab-curve) no-repeat;
-}
-
-.dv-tab.dv-active-tab:has(.file-tab):first-child {
-  background-size: 0 0, var(--tab-curve) var(--tab-curve);
+  --tab-curve-left: 0px;
 }
 
 /* While the sidebar is hidden, the window controls push the top-left group's tabs in from the edge, so its first tab
    curves out on both sides like the rest. */
 .sidebar-hidden .dv-groupview:not(.dv-view:not(:first-child) *) .dv-tab:has(.file-tab):first-child {
-  padding-left: calc(var(--tab-curve) + 12px);
-  background-size: var(--tab-curve) var(--tab-curve);
+  --tab-curve-left: var(--tab-curve);
 }
 
-.sidebar-hidden .dv-groupview:not(.dv-view:not(:first-child) *) .dv-tabs-container .dv-tab:has(.file-tab):first-child::before {
-  left: var(--tab-curve);
+/* Replaces Dockview's divider, which uses the same pseudo-element. */
+.dv-tabs-container .dv-tab:has(.file-tab)::before {
+  content: none;
 }
 
 /* Dividers only between the tabs in the background, as the shown tab's shape already sets it apart. Centred in the

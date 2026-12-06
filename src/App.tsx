@@ -27,6 +27,7 @@ import Icon, { IconButton } from "./components/Icon.tsx";
 import Logo from "./components/Logo.tsx";
 import { allFiles, announceChanges, store, useLibrary } from "./lib/library.ts";
 import Pane, { fileType, type PaneHandle } from "./components/Pane.tsx";
+import PaneEdges from "./components/PaneEdges.tsx";
 import QuickOpen from "./components/QuickOpen.tsx";
 
 const api = window.smrt;
@@ -81,9 +82,8 @@ const Panes = createContext<{
   onerror: (error: unknown) => void;
 }>(null!);
 
-/** Where a panel sits in the dock, for the inset and corners of its card: whether it's its group's first tab, and
- * which of the dock's edges its group touches. */
-function placeOf(panel: IDockviewPanelProps["api"]) {
+/** Which of the dock's edges a panel's group touches, for the inset of its card. */
+function edgesOf(panel: IDockviewPanelProps["api"]) {
   const group = panel.group.element.getBoundingClientRect();
   const dock = panel.group.element.closest("#dock")?.getBoundingClientRect();
   const touches = (a: number, b: number | undefined) => b !== undefined && Math.abs(a - b) < 1;
@@ -93,7 +93,7 @@ function placeOf(panel: IDockviewPanelProps["api"]) {
     touches(group.top, dock?.top) && "top",
     touches(group.bottom, dock?.bottom) && "bottom",
   ];
-  return { firstTab: panel.group.panels[0]?.id === panel.id, edges: edges.filter(Boolean).join(" ") };
+  return edges.filter(Boolean).join(" ");
 }
 
 function FilePanel({ api: panel, containerApi, params }: IDockviewPanelProps<{ path: string }>) {
@@ -102,24 +102,21 @@ function FilePanel({ api: panel, containerApi, params }: IDockviewPanelProps<{ p
   const leaving = useRef<number>(undefined);
   useEffect(() => () => clearTimeout(leaving.current), []);
 
-  // Dockview draws panels in an overlay outside their group, which the card's CSS can't reach, so the pane says where
-  // it sits for the overlay's corners to follow, and marks its group for the group's own inset. Measured a frame
-  // after a change, once the dock has laid the groups out.
-  const [place, setPlace] = useState({ firstTab: false, edges: "" });
+  // Marks the pane's group with the dock edges it touches, for its inset. Measured a frame after a change, once the
+  // dock has laid the groups out.
   useEffect(() => {
     let frame = 0;
     const refresh = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const next = placeOf(panel);
+        const edges = edgesOf(panel);
         const group = panel.group.element;
-        if (group.dataset.edges !== next.edges) {
-          group.dataset.edges = next.edges;
+        if (group.dataset.edges !== edges) {
+          group.dataset.edges = edges;
           // The inset changes the content's size, which dockview only measures, for placing the overlays, when it
           // lays out.
           containerApi.layout(containerApi.width, containerApi.height, true);
         }
-        setPlace((place) => (place.firstTab === next.firstTab && place.edges === next.edges ? place : next));
       });
     };
     const subscriptions = [containerApi.onDidLayoutChange(refresh), panel.onDidGroupChange(refresh)];
@@ -142,13 +139,7 @@ function FilePanel({ api: panel, containerApi, params }: IDockviewPanelProps<{ p
   }
 
   return (
-    <div
-      className="pane"
-      data-first-tab={place.firstTab || undefined}
-      data-edges={place.edges}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
-    >
+    <div className="pane" onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
       <Pane
         ref={(handle) => void (views.current[panel.id] = handle)}
         path={params.path}
@@ -223,6 +214,8 @@ export default function App() {
   /** Folder used for imports. */
   const [folderPath, setFolderPath] = useState<string | null>(null);
   const dock = useRef<DockviewApi>(null);
+  /** The same, as state, for what draws over the dock once it's ready. */
+  const [dockApi, setDockApi] = useState<DockviewApi | null>(null);
   /** The active panel's id and file, which the sidebar and menu commands follow. */
   const [active, setActive] = useState<{ id: string; path: string } | null>(null);
   const views = useRef<Record<string, PaneHandle | null>>({});
@@ -441,6 +434,7 @@ export default function App() {
 
   function onReady({ api: dockApi }: DockviewReadyEvent) {
     dock.current = dockApi;
+    setDockApi(dockApi);
     dockApi.onDidActivePanelChange(({ panel }) => setActive(panel ? { id: panel.id, path: pathOf(panel) } : null));
     dockApi.onDidLayoutChange(saveLayout);
   }
@@ -757,6 +751,7 @@ export default function App() {
               disableFloatingGroups
             />
           </Panes.Provider>
+          <PaneEdges api={dockApi} />
         </section>
         {/* Rendered after #dock so Electron's DOM-order app-region hit test keeps these buttons clickable over drag regions. */}
         <div id="window-controls">

@@ -9,7 +9,7 @@
 @layer smrt {
   :root {
     color-scheme: light dark;
-    --smrt-bg: #fff;
+    --smrt-bg: #ebebee;
     --smrt-fg: #1d1d1f;
     --smrt-muted: rgb(0 0 0 / 0.5);
     --smrt-surface: rgb(0 0 0 / 0.04);
@@ -23,7 +23,7 @@
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --smrt-bg: #1e1e1e;
+      --smrt-bg: #0d0d0d;
       --smrt-fg: #f5f5f7;
       --smrt-muted: rgb(255 255 255 / 0.55);
       --smrt-surface: rgb(255 255 255 / 0.05);
