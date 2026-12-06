@@ -25,7 +25,7 @@ import FileIcon from "./components/FileIcon.tsx";
 import FileTree, { addToFolder, addToFolderItems, type FileTreeHandle } from "./components/FileTree.tsx";
 import Icon, { IconButton } from "./components/Icon.tsx";
 import Logo from "./components/Logo.tsx";
-import { allFiles, store, useLibrary } from "./lib/library.ts";
+import { allFiles, announceChanges, store, useLibrary } from "./lib/library.ts";
 import Pane, { fileType, type PaneHandle } from "./components/Pane.tsx";
 import QuickOpen from "./components/QuickOpen.tsx";
 
@@ -418,6 +418,12 @@ export default function App() {
     api.readInvertPDFs().then(invertPDFs);
     api.on("invertPDFs", invertPDFs);
     api.on("command", (command) => onCommand.current?.(command));
+    api.on("libraryChanged", (paths) => {
+      // Tabs follow the app's own renames and moves, so a file missing now went another way, such as by an agent.
+      // Files may still be mid-move; the next change brings the sidebar up to date.
+      reload().then(closeMissing, () => {});
+      announceChanges(paths);
+    });
     function onkeydown(event: KeyboardEvent) {
       const mod = mac ? event.metaKey : event.ctrlKey;
       if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "b" && !event.defaultPrevented) {
@@ -448,6 +454,11 @@ export default function App() {
     } catch {
       dock.current.clear();
     }
+    closeMissing();
+  }
+
+  /** Closes the tabs whose file has gone. Saves to a file that has gone fail, so a pending one shows an error instead. */
+  function closeMissing() {
     const existing = new Set(allFiles(store.get().library).map((file) => file.path));
     for (const panel of panels().filter((p) => !existing.has(pathOf(p)))) panel.api.close();
   }

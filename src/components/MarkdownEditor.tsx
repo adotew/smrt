@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useFileChange } from "../lib/library.ts";
 import Markdown, { type MarkdownHandle } from "./Markdown.tsx";
 
 const api = window.smrt;
@@ -58,6 +59,17 @@ export default function MarkdownEditor({
       flush();
     };
   }, []);
+
+  // Shows the file as an agent changed it, unless edits here are still waiting to be saved; those win.
+  useFileChange([path], async () => {
+    await saving.current;
+    if (timer.current || text.current == null) return;
+    const content = await api.readMarkdown(path).catch(() => null);
+    if (content == null || content === text.current || timer.current) return;
+    text.current = content;
+    setInitial(content);
+    setLoaded((n) => n + 1);
+  });
 
   useEffect(() => {
     let cancelled = false;

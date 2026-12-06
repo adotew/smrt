@@ -42,6 +42,44 @@ for people and AI agents alike.
 On first launch, an existing library from the old macpdf app is copied over; the
 original folder is left as it was.
 
+## Agents (MCP)
+
+Smrt includes an [MCP](https://modelcontextprotocol.io) server, so agents such as Claude can read your
+library and add to it: summarise PDFs into markdown, explain them, and make flashcard decks, quizzes
+and HTML pages. Smrt doesn't need to be running. Add it to your MCP client's configuration:
+
+```json
+{
+  "mcpServers": {
+    "smrt": {
+      "command": "/Applications/Smrt.app/Contents/MacOS/Smrt",
+      "args": ["/Applications/Smrt.app/Contents/Resources/app.asar/build/mcp.cjs"],
+      "env": { "ELECTRON_RUN_AS_NODE": "1" }
+    }
+  }
+}
+```
+
+From a checkout, run `npm run build` and use `"command": "node", "args": ["<checkout>/build/mcp.cjs"]`
+instead. Set `SMRT_USER_DATA` in `env` to point it at another data folder, such as `<checkout>/.dev-data`.
+
+Agents can read everything, including your notes and the text you highlighted. They can write
+markdown files, decks, quizzes and HTML pages, add notes and highlights to PDFs, create folders, and
+rename, move or delete files. They never change a PDF's contents and can't delete PDFs.
+
+Every change an agent makes is a commit in a git repository at `History.git` in Smrt's app data
+folder, with the library as its work tree, so the library itself has no `.git` folder. Your own edits
+are committed first, as "Edits in Smrt". Text files are tracked in full; PDFs are tracked by path and a
+hash of their contents in `.manifest` at the library's root. Ask the agent to show its history or revert
+a change (the `history_log`, `history_show` and `history_revert` tools), or use git yourself:
+
+```sh
+git --git-dir ~/Library/Application\ Support/Smrt/History.git log --stat
+```
+
+A revert stops without changing anything if a file has been edited since. Open files and the sidebar
+update as an agent changes them.
+
 ## Install
 
 On an Apple Silicon Mac, download `Smrt-<version>-arm64.dmg` from the
@@ -170,5 +208,6 @@ npm test
 `window.smrt` is typed from the handlers in `electron/main.ts`.
 
 Tests cover folder and name validation, PDF importing and renaming, markdown files, notes,
-reading positions, page edits, and duplicate-file protection in `electron/library.ts`, and quiz
+reading positions, page edits, and duplicate-file protection in `electron/library.ts`, the agent
+tools and their history in `electron/agent.ts` and `electron/history.ts`, and quiz
 parsing, card scheduling, toggles and PDF search in `src/lib/`.

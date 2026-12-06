@@ -335,6 +335,12 @@ export function createLibrary(
     return file;
   }
 
+  /** Saves refuse a file that has gone, so a tab still open on it can't bring back a file an agent moved or deleted. */
+  function stillThere(file: string) {
+    if (!fs.existsSync(file)) throw new Error(`“${path.basename(file)}” was moved or deleted, so the latest changes couldn't be saved.`);
+    return file;
+  }
+
   function createFile(folder: string, name: string, extension: string, content: string) {
     folder = inLibrary(folder);
     name = name.trim();
@@ -362,7 +368,7 @@ export function createLibrary(
   }
 
   async function saveMarkdown(file: string, text: string) {
-    file = markdownFile(file);
+    file = stillThere(markdownFile(file));
     if (typeof text !== "string") throw new Error("Markdown must be text.");
     await writeAtomically(file, text);
   }
@@ -383,7 +389,7 @@ export function createLibrary(
   }
 
   async function saveDeck(file: string, deck: Deck) {
-    file = deckFile(file);
+    file = stillThere(deckFile(file));
     if (!Array.isArray(deck?.cards)) throw new Error("A deck must hold a list of cards.");
     await writeAtomically(file, JSON.stringify(deck, null, 2));
   }
@@ -412,7 +418,7 @@ export function createLibrary(
 
   function saveNotes(pdf: string, notes: Notes) {
     const kept = Object.fromEntries(Object.entries(notes).filter(([, text]) => text));
-    writeSidecar(notesPath(pdfFile(pdf)), Object.keys(kept).length ? kept : null);
+    writeSidecar(notesPath(stillThere(pdfFile(pdf))), Object.keys(kept).length ? kept : null);
   }
 
   const readAnnotations = (pdf: string) =>
@@ -421,7 +427,7 @@ export function createLibrary(
   function saveAnnotations(pdf: string, annotations: Annotations) {
     if (!Array.isArray(annotations?.highlights)) throw new Error("Annotations must hold a list of highlights.");
     const empty = !annotations.highlights.length && !annotations.pageNotes?.length && !annotations.pageImages?.length;
-    writeSidecar(annotationsPath(pdfFile(pdf)), empty ? null : annotations);
+    writeSidecar(annotationsPath(stillThere(pdfFile(pdf))), empty ? null : annotations);
   }
 
   async function readPosition(pdf: string): Promise<Position | null> {
@@ -435,7 +441,7 @@ export function createLibrary(
 
   // Losing a reading position is harmless, so write failures are ignored.
   async function savePosition(pdf: string, position: Position) {
-    await fs.promises.writeFile(positionPath(pdfFile(pdf)), JSON.stringify(position)).catch(() => {});
+    await fs.promises.writeFile(positionPath(stillThere(pdfFile(pdf))), JSON.stringify(position)).catch(() => {});
   }
 
   /** Keeps a copy of a PDF's contents under `versionsPath` for undo and returns its id. */

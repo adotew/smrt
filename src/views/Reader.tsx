@@ -20,6 +20,7 @@ import FindBar from "../components/FindBar.tsx";
 import { Scrollbars } from "../components/Scrollbars.tsx";
 import TextFormatBar, { TEXT_COLORS, TEXT_SIZES, TEXT_STYLES } from "../components/TextFormatBar.tsx";
 import { findMatches, matchRange, pageText, type Match, type PageText } from "../lib/find.ts";
+import { useFileChange } from "../lib/library.ts";
 import { pickImage, shrinkImage } from "../lib/image.ts";
 import { openPDF, pdfjs } from "../lib/pdf.ts";
 
@@ -94,7 +95,7 @@ function debounce(fn: (pdf: string) => void, ms: number) {
     pending = pdf;
     timer = setTimeout(() => flush(pdf), ms);
   };
-  return Object.assign(debounced, { flush, cancel });
+  return Object.assign(debounced, { flush, cancel, pending: () => pending !== null });
 }
 
 /** One registry serves every reader, so each removes only the ranges it added. */
@@ -322,6 +323,33 @@ export default function Reader(props: Props) {
       onerror(error);
     }
   }
+
+  /** Notes and annotations without empty entries, as they're saved, for comparing what's shown with what's on disk. */
+  const saved = (notes: Notes, annotations: Annotations) =>
+    JSON.stringify([
+      Object.fromEntries(Object.entries(notes).filter(([, text]) => text)),
+      Object.fromEntries(Object.entries(annotations).filter(([, list]) => !Array.isArray(list) || list.length)),
+    ]);
+
+  /** Shows notes and highlights an agent changed, once this reader's own edits have been saved; Undo takes them back. */
+  async function reloadSidecars(pdf: string) {
+    await saving.current;
+    if (pdf !== latest.current.path || !s.notes || !s.annotations) return;
+    if (s.editingNote || s.editingPages || saveTyped.pending() || saveNotes.pending()) {
+      setTimeout(() => reloadSidecars(pdf), 1000);
+      return;
+    }
+    const loaded = await Promise.all([api.readNotes(pdf), api.readAnnotations(pdf)]).catch(() => null);
+    if (!loaded || pdf !== latest.current.path || !s.notes || !s.annotations || s.editingNote || saveTyped.pending() || saveNotes.pending()) return;
+    const [notes, annotations] = loaded;
+    if (saved(notes, annotations) === saved(s.notes, s.annotations)) return;
+    record();
+    s.notes = notes;
+    s.annotations = annotations;
+    update();
+  }
+
+  useFileChange([path.replace(/\.pdf$/i, ".notes.json"), path.replace(/\.pdf$/i, ".annotations.json")], () => reloadSidecars(path));
 
   function close(pdf: string) {
     saveTyped.flush(pdf);

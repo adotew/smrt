@@ -261,6 +261,31 @@ function createHandlers(window: BrowserWindow) {
 
 export type Handlers = ReturnType<typeof createHandlers>;
 
+/**
+ * Tells the renderer which library files changed on disk, so the sidebar and open files show changes agents make
+ * through the MCP server (mcp.ts). The app's own saves are reported too; the renderer compares contents.
+ */
+function watchLibrary(window: BrowserWindow) {
+  const root = fs.realpathSync(libraryPath);
+  let changed = new Set<string>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // shortcut: recursive fs.watch needs Node 20 on Linux, which Electron has; revisit if events are missed on a platform.
+  const watcher = fs.watch(root, { recursive: true }, (_event, filename) => {
+    if (!filename) return;
+    const relative = filename.toString();
+    // Temporary files from atomic writes, the history's manifest, hidden files and reading positions aren't news.
+    if (/\.tmp$|\.position\.json$/i.test(relative) || relative.split(path.sep).some((part) => part.startsWith("."))) return;
+    changed.add(path.join(root, relative));
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!window.isDestroyed()) window.webContents.send("libraryChanged", [...changed]);
+      changed = new Set();
+    }, 150);
+  });
+  watcher.on("error", (error) => console.error("Watching the library failed:", error));
+  window.on("closed", () => watcher.close());
+}
+
 app.whenReady().then(() => {
   protocol.handle("smrt-file", async (request) => {
     if (request.url === "smrt-file://app/page.css") return new Response(pageStyle, { headers: { "content-type": "text/css" } });
@@ -291,6 +316,7 @@ app.whenReady().then(() => {
     webPreferences: { preload: path.join(__dirname, "preload.cjs") },
   });
   buildMenu(window);
+  watchLibrary(window);
   app.on("second-instance", () => {
     if (!window.isDestroyed()) window.show();
     else settingsWindow?.show();

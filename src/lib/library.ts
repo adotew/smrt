@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Folder } from "../../electron/library.ts";
 
 interface LibraryState {
@@ -47,3 +47,27 @@ export const store = {
 };
 
 export const useLibrary = () => useSyncExternalStore(store.subscribe, store.get);
+
+const changeListeners = new Set<(paths: string[]) => void>();
+
+/** Tells open files that these files changed on disk, as the app's file watcher reports. */
+export function announceChanges(paths: string[]) {
+  for (const listener of changeListeners) listener(paths);
+}
+
+/**
+ * Calls `onChange` when any of `files` changes on disk, such as when an agent edits it. The app's own saves are
+ * reported too, so `onChange` should compare what's on disk with what it shows.
+ */
+export function useFileChange(files: string[], onChange: () => void) {
+  const latest = useRef(onChange);
+  latest.current = onChange;
+  const key = files.join("\0");
+  useEffect(() => {
+    const listener = (paths: string[]) => {
+      if (paths.some((changed) => files.includes(changed))) latest.current();
+    };
+    changeListeners.add(listener);
+    return () => void changeListeners.delete(listener);
+  }, [key]);
+}

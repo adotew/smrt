@@ -6,6 +6,7 @@ import EmptyState from "../components/EmptyState.tsx";
 import FlipCard from "../components/FlipCard.tsx";
 import Icon from "../components/Icon.tsx";
 import Markdown from "../components/Markdown.tsx";
+import { useFileChange } from "../lib/library.ts";
 import { isDue, ratings, schedule, type Rating } from "../lib/review.ts";
 
 const api = window.smrt;
@@ -110,6 +111,20 @@ export default function Deck({
       cancelled = true;
     };
   }, []);
+
+  // Shows the deck as an agent changed it, unless edits here are still waiting to be saved; those win.
+  useFileChange([path], async () => {
+    await saving.current;
+    if (timer.current || !cardsRef.current) return;
+    const next = await api.readDeck(path).then((deck) => deck.cards).catch(() => null);
+    if (!next || timer.current || JSON.stringify(next) === JSON.stringify(cardsRef.current)) return;
+    setCards(next);
+    setLoaded((n) => n + 1);
+    if (editingRef.current) return;
+    // A study session under way carries on without the cards that went; otherwise the new cards are studied.
+    if (queue.length) setQueue(queue.filter((id) => next.some((card) => card.id === id)));
+    else study(false, next);
+  });
 
   function edit(id: string, side: "front" | "back", text: string) {
     setCards(cardsRef.current!.map((card) => (card.id === id ? { ...card, [side]: text } : card)));

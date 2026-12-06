@@ -58,7 +58,10 @@
     "vite": "^8.3.5"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "isomorphic-git": "^1.45.3",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "zod": "^4.6.7"
   }
 }

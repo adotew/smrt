@@ -10,6 +10,8 @@ export type SmrtApi = {
   importDroppedPDF(file: File, folder: string): Promise<string>;
   on(channel: "fullscreen" | "invertPDFs", listener: (value: boolean) => void): void;
   on(channel: "command", listener: (value: Command) => void): void;
+  /** Library files that changed on disk, as absolute paths. */
+  on(channel: "libraryChanged", listener: (value: string[]) => void): void;
 };
 
 // A record, so leaving out or misspelling a handler is a type error.

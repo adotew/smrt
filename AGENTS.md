@@ -9,6 +9,8 @@ and quizzes, and opening HTML pages. See README.md for what it does from the use
   - `main.ts`: windows, menus and the IPC handlers.
   - `library.ts`: every read and write in the library, including the sidecar files.
   - `preload.ts`: exposes the handlers as `window.smrt`.
+  - `mcp.ts`: the MCP server agents use, run without the app; its tools are in `agent.ts`, which records every
+    change in the git history in `history.ts`. `pdfText.ts` reads PDFs' text for it.
 - `src/` is the React renderer.
   - `App.tsx`: the dockview layout, sidebars, dialogs and menu commands.
   - `views/`: one view per file type.
@@ -50,6 +52,9 @@ Run `npm run check` and `npm test` before you call something done. For UI change
 - `Reader.tsx` keeps its state in the mutable `s` object and redraws with `update()`, because drags
   and typing change it many times a second. Follow that pattern inside it.
 - Undo history for page edits lasts one session; earlier PDF versions are moved to the Trash.
+- Agents change files from another process, so `main.ts` watches the library and the renderer reloads what changed
+  (`useFileChange` in `src/lib/library.ts`). Views compare with what they show, because the app's own saves are
+  reported too. Agents never change a PDF's contents.
 
 ## Style
 

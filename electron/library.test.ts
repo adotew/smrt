@@ -112,6 +112,23 @@ test("PDF calls refuse other files instead of overwriting them", async () => {
   assert.equal(fs.readFileSync(md, "utf8"), "# Essay\n");
 });
 
+test("saves refuse files that have gone instead of bringing them back", async () => {
+  const { library, source } = setup();
+  const folder = library.createFolder("Math");
+  const md = library.createMarkdown(folder, "Essay");
+  const deck = library.createDeck(folder, "Terms");
+  const pdf = library.importPDF(source, folder);
+  fs.rmSync(md);
+  fs.rmSync(deck);
+  library.renameFile(pdf, "Lecture");
+  await assert.rejects(library.saveMarkdown(md, "x"), /moved or deleted/);
+  await assert.rejects(library.saveDeck(deck, { cards: [] }), /moved or deleted/);
+  assert.throws(() => library.saveNotes(pdf, { 1: "x" }), /moved or deleted/);
+  assert.throws(() => library.saveAnnotations(pdf, { highlights: [] }), /moved or deleted/);
+  await assert.rejects(library.savePosition(pdf, { page: 1 }), /moved or deleted/);
+  assert.deepEqual(fs.readdirSync(folder), ["Lecture.pdf"]);
+});
+
 test("positions use a sidecar that follows the PDF", async () => {
   const { library, source, trashed } = setup();
   const pdf = library.importPDF(source, library.createFolder("Math"));
