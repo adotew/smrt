@@ -7,7 +7,7 @@
 :root {
   color-scheme: light dark;
   --background: #fff;
-  --sidebar: #f5f5f7;
+  --sidebar: #ebebee;
   --separator: rgb(0 0 0 / 0.1);
   --label: rgb(0 0 0 / 0.5);
   /* Shared by everything that moves with the sidebar, so it all stays in step. */
@@ -46,7 +46,7 @@
     /* After Cursor Dark's #141414 for the chrome, with the content a step brighter than its #181818, so the active
        tab and its pane stand out from the tab bar. Matches windowBackground() in main.ts. */
     --background: #1e1e1e;
-    --sidebar: #141414;
+    --sidebar: #0d0d0d;
     --separator: rgb(240 240 240 / 0.075);
     --label: rgb(255 255 255 / 0.55);
     --tertiary: rgb(255 255 255 / 0.3);
