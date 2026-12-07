@@ -755,11 +755,11 @@ export default function App() {
         </section>
         {/* Rendered after #dock so Electron's DOM-order app-region hit test keeps these buttons clickable over drag regions. */}
         <div id="window-controls">
-          <IconButton name="sidebar" size={18} title={showingSidebar ? "Hide Sidebar" : "Show Sidebar"} onClick={toggleSidebar} />
+          <IconButton name="sidebar" size={16} title={showingSidebar ? "Hide Sidebar" : "Show Sidebar"} onClick={toggleSidebar} />
           {showingSidebar && (
             <>
-              <IconButton name="newFolder" size={18} title="New Folder" onClick={() => newFolder()} />
-              <IconButton name="newFile" size={18} title="Add to Folder" onClick={() => folderPath && addMenu(folderPath)} disabled={!folderPath} />
+              <IconButton name="newFolder" size={16} title="New Folder" onClick={() => newFolder()} />
+              <IconButton name="newFile" size={16} title="Add to Folder" onClick={() => folderPath && addMenu(folderPath)} disabled={!folderPath} />
             </>
           )}
         </div>

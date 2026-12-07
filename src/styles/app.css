@@ -322,9 +322,10 @@ main:not(.sidebar-hidden) #window-controls {
   height: 28px;
 }
 
-/* Drawn heavier than other icons, so the toolbar reads from a distance. */
+/* Drawn heavier than other icons, so the toolbar reads from a distance: 1.5px at the toolbar's 16px, 3 device pixels
+   on a 2x screen, which the sidebar icon's edges are placed for. */
 #window-controls .icon {
-  stroke-width: 2;
+  stroke-width: 2.25;
 }
 
 .drag-strip,
