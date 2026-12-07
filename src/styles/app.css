@@ -12,6 +12,9 @@
 
 :root {
   color-scheme: light dark;
+  /* The one accent, Apple's system blue, for links, checkboxes, selections and the Markdown icon. */
+  --tint: #007aff;
+  accent-color: var(--tint);
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
   --background: #fff;
   /* Panes share it, set apart by their lit edge. Matches windowBackground() in main.ts and --smrt-bg in page.css. */
@@ -74,6 +77,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --tint: #0a84ff;
     --background: #1e1e1e;
     /* Panes share it, set apart by their lit edge. Matches windowBackground() in main.ts and --smrt-bg in page.css. */
     --sidebar: #121212;
@@ -628,9 +632,9 @@ main.resizing iframe {
 }
 
 #sidebar .file-tree.root-drop-target {
-  outline: 1.5px dashed #0a84ff;
+  outline: 1.5px dashed var(--tint);
   outline-offset: -2px;
-  background: color-mix(in srgb, #0a84ff 8%, transparent);
+  background: color-mix(in srgb, var(--tint) 8%, transparent);
 }
 
 #sidebar .row {
@@ -676,14 +680,14 @@ main.resizing iframe {
 }
 
 #sidebar .row.drop-target {
-  background: color-mix(in srgb, #0a84ff 16%, transparent);
-  outline: 1.5px solid #0a84ff;
+  background: color-mix(in srgb, var(--tint) 16%, transparent);
+  outline: 1.5px solid var(--tint);
   outline-offset: -1.5px;
   color: CanvasText;
 }
 
 #sidebar .row.search-match .label {
-  color: #0a84ff;
+  color: var(--tint);
 }
 
 #sidebar .indent-guide {
@@ -712,7 +716,7 @@ main.resizing iframe {
   min-width: 0;
   height: 22px;
   padding: 0 6px;
-  border: 1px solid #0a84ff;
+  border: 1px solid var(--tint);
   border-radius: 5px;
   background: var(--background);
   color: CanvasText;
@@ -965,7 +969,7 @@ main.resizing iframe {
 }
 
 .page-note.editing {
-  outline: 1px solid var(--accent, #0a84ff);
+  outline: 1px solid var(--tint);
 }
 
 .page-note textarea,
@@ -1001,7 +1005,7 @@ main.resizing iframe {
 }
 
 .page-image.selected {
-  outline: 1px solid var(--accent, #0a84ff);
+  outline: 1px solid var(--tint);
 }
 
 .page-image img {
@@ -1020,7 +1024,7 @@ main.resizing iframe {
   height: 12px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 0 1px var(--accent, #0a84ff);
+  box-shadow: 0 0 0 1px var(--tint);
   cursor: nwse-resize;
 }
 
@@ -1220,8 +1224,14 @@ dialog .buttons {
   margin: 0.5em 0;
 }
 
+/* Set apart by colour alone, as the only text in the accent, with the underline back on hover to show it's a link. */
 .ProseMirror a {
-  color: LinkText;
+  color: var(--tint);
+  text-decoration: none;
+}
+
+.ProseMirror a:hover {
+  text-decoration: underline;
 }
 
 .ProseMirror code {
@@ -1257,7 +1267,7 @@ dialog .buttons {
 }
 
 .ProseMirror img.ProseMirror-selectednode {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--tint);
 }
 
 .ProseMirror .visual {
@@ -1272,7 +1282,7 @@ dialog .buttons {
 }
 
 .ProseMirror .visual.ProseMirror-selectednode {
-  outline: 2px solid Highlight;
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 
@@ -1508,7 +1518,7 @@ dialog .buttons {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: color-mix(in srgb, Highlight 18%, transparent);
+  background: color-mix(in srgb, var(--tint) 18%, transparent);
 }
 
 .table-add {
@@ -1657,7 +1667,7 @@ dialog .buttons {
 
 .bubble-menu .icon-button.active {
   background: none;
-  color: LinkText;
+  color: var(--tint);
 }
 
 .turn-into {
@@ -1973,13 +1983,13 @@ dialog .buttons {
 /* A whole block selected with Escape, the handle or its menu, tinted as in Notion; images keep their outline. */
 .markdown-content .ProseMirror-selectednode:not(img) {
   border-radius: 4px;
-  background: color-mix(in srgb, Highlight 18%, transparent);
+  background: color-mix(in srgb, var(--tint) 18%, transparent);
 }
 
 .drop-cursor,
 .block-drop-line {
   border-radius: 2px;
-  background: color-mix(in srgb, Highlight 60%, transparent);
+  background: color-mix(in srgb, var(--tint) 60%, transparent);
 }
 
 .block-drop-line {
@@ -2085,7 +2095,7 @@ dialog .buttons {
   --icon-color: #db5c5c;
 }
 .file-icon.md {
-  --icon-color: #3574f0;
+  --icon-color: var(--tint);
 }
 /* The HTML5 logo's own orange. */
 .file-icon.html {
@@ -2102,9 +2112,6 @@ dialog .buttons {
 @media (prefers-color-scheme: dark) {
   .file-icon.pdf {
     --icon-color: #e55765;
-  }
-  .file-icon.md {
-    --icon-color: #548af7;
   }
 }
 

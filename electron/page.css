@@ -14,7 +14,7 @@
     --smrt-muted: rgb(0 0 0 / 0.5);
     --smrt-surface: rgb(0 0 0 / 0.04);
     --smrt-border: rgb(0 0 0 / 0.1);
-    --smrt-accent: #0a84ff;
+    --smrt-accent: #007aff;
     --smrt-accent-fg: #fff;
     --smrt-radius: 8px;
     --smrt-font: system-ui, sans-serif;
@@ -28,6 +28,7 @@
       --smrt-muted: rgb(255 255 255 / 0.55);
       --smrt-surface: rgb(255 255 255 / 0.05);
       --smrt-border: rgb(255 255 255 / 0.1);
+      --smrt-accent: #0a84ff;
     }
   }
 
@@ -78,8 +79,13 @@
   p {
     margin: 0.5em 0;
   }
+  /* As in notes: the accent alone, underlined on hover. */
   a {
     color: var(--smrt-accent);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
   }
   img,
   video,
