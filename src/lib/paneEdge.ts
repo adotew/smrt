@@ -36,7 +36,8 @@ const arc = (rx: number, ry: number, clockwise: boolean, x: number, y: number) =
  * runs down the pane's sides to its bottom, with nothing along that, for a mask to fade out.
  *
  * A tab whose box starts flush with the pane's side runs straight down into it, which `joined` says, for the pane's
- * corner to be square there. A tab the pane can't fit is left out.
+ * corner to be square there. A tab the pane can't fit is left out. `shape` is the outline alone, the pane and its tab
+ * as one shape, for the light that falls inside it.
  */
 export function paneEdge(pane: Box, tab: Tab | null, radius: number) {
   const { left: x0, right: x1, top: y0, bottom: y1 } = pane;
@@ -85,5 +86,6 @@ export function paneEdge(pane: Box, tab: Tab | null, radius: number) {
     return path.join("");
   }
 
-  return { path: outline(0, 0) + outline(SIDE, TOP), joined: top !== null && joinedLeft };
+  const shape = outline(0, 0);
+  return { path: shape + outline(SIDE, TOP), shape, joined: top !== null && joinedLeft };
 }

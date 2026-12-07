@@ -27,6 +27,8 @@
   --page-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
   /* A pane's edge, lit from above. */
   --pane-edge: rgb(255 255 255 / 0.95);
+  /* The light inside the focused pane, which only shows on a dark background, so none in light mode for now. */
+  --pane-light: transparent;
   --note: #fbfbfa;
   /* The thumb floats over pages that may be white or inverted, so a ring of the opposite shade keeps it visible on both. */
   --scrollbar: rgb(0 0 0 / 0.4);
@@ -83,6 +85,7 @@
     --selection: rgb(240 240 240 / 0.12);
     --page-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
     --pane-edge: rgb(255 255 255 / 0.16);
+    --pane-light: rgb(255 255 255 / 0.025);
     --note: #282828;
     --scrollbar: rgb(150 150 150 / 0.8);
     --scrollbar-hover: rgb(175 175 175 / 0.95);
@@ -505,6 +508,25 @@ main.resizing iframe {
     var(--left) left / 16px 100% no-repeat,
     var(--right) right / 16px 100% no-repeat,
     var(--long) center / calc(100% - 32px) 100% no-repeat;
+}
+
+/* The same light falling inside the focused group's tab and pane, fading out not far below the top. It lies over the
+   content, since HTML pages paint their own background in their frames, but faintly enough that white pages stay
+   white and text keeps its contrast. The fade falls quickest at first, so it has no visible end. */
+.pane-light {
+  position: absolute;
+  pointer-events: none;
+  background: linear-gradient(
+    var(--pane-light) var(--pane-top),
+    calc(var(--pane-top) + 50px),
+    transparent calc(var(--pane-top) + 220px)
+  );
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.pane-light[data-active] {
+  opacity: 1;
 }
 
 .windowed .pane-edge[data-edges~="right"] {

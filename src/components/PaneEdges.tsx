@@ -6,7 +6,8 @@ const SVG = "http://www.w3.org/2000/svg";
 
 /**
  * Draws each group's lit edge over the dock: one outline round its pane and the tab it shows, so the two read as one
- * shape. Dockview clips each pane to its own box and the tabs to their strip, so neither can draw it whole.
+ * shape. Dockview clips each pane to its own box and the tabs to their strip, so neither can draw it whole. Under each
+ * edge, the light that falls inside that shape.
  */
 export default function PaneEdges({ api }: { api: DockviewApi | null }) {
   const layer = useRef<HTMLDivElement>(null);
@@ -17,7 +18,7 @@ export default function PaneEdges({ api }: { api: DockviewApi | null }) {
 /** Keeps the outlines in step with the layout, the strips' scrolling, tabs changing width or sliding, and the pixel
  * density. Returns a function that stops. */
 function track(api: DockviewApi, layer: HTMLElement) {
-  const edges = new Map<string, { path: SVGPathElement; place: string }>();
+  const edges = new Map<string, { path: SVGPathElement; light: HTMLElement; place: string }>();
   let watched = new Set<Element>();
   let frame = 0;
   const parts = (group: DockviewApi["groups"][number]) => ({
@@ -53,28 +54,37 @@ function track(api: DockviewApi, layer: HTMLElement) {
           curveRight: parseFloat(style.getPropertyValue("--tab-curve")) || 0,
         };
       }
-      const { path, joined } = paneEdge(pane, tab, parseFloat(getComputedStyle(content).borderTopRightRadius) || 0);
+      const { path, shape, joined } = paneEdge(pane, tab, parseFloat(getComputedStyle(content).borderTopRightRadius) || 0);
 
       let edge = edges.get(group.id);
       if (!edge) {
+        // The light first, so the edge is drawn over it.
+        const light = layer.appendChild(document.createElement("div"));
+        light.classList.add("pane-light");
         const svg = layer.appendChild(document.createElementNS(SVG, "svg"));
         svg.classList.add("pane-edge");
         const element = svg.appendChild(document.createElementNS(SVG, "path"));
         element.setAttribute("fill-rule", "evenodd");
-        edge = { path: element, place: "" };
+        edge = { path: element, light, place: "" };
         edges.set(group.id, edge);
       }
       const place = [x - origin.left, y - origin.top, pane.right, pane.bottom, pane.top].join();
       if (edge.place !== place) {
         edge.place = place;
-        const style = edge.path.ownerSVGElement!.style;
-        style.left = `${x - origin.left}px`;
-        style.top = `${y - origin.top}px`;
-        style.width = `${pane.right}px`;
-        style.height = `${pane.bottom}px`;
-        style.setProperty("--pane-top", `${pane.top}px`);
+        for (const { style } of [edge.path.ownerSVGElement!, edge.light]) {
+          style.left = `${x - origin.left}px`;
+          style.top = `${y - origin.top}px`;
+          style.width = `${pane.right}px`;
+          style.height = `${pane.bottom}px`;
+          style.setProperty("--pane-top", `${pane.top}px`);
+        }
       }
-      if (edge.path.getAttribute("d") !== path) edge.path.setAttribute("d", path);
+      if (edge.path.getAttribute("d") !== path) {
+        edge.path.setAttribute("d", path);
+        edge.light.style.clipPath = `path("${shape}")`;
+      }
+      // Only the group being worked in is lit, which shows where focus is when the dock is split.
+      edge.light.toggleAttribute("data-active", api.activeGroup === group);
       // Which of the dock's edges the pane meets, as App.tsx marks its group, for how far down each side is lit.
       const svg = edge.path.ownerSVGElement!;
       const sides = group.element.dataset.edges ?? "";
@@ -86,6 +96,7 @@ function track(api: DockviewApi, layer: HTMLElement) {
     for (const [id, edge] of edges) {
       if (drawn.has(id)) continue;
       edge.path.ownerSVGElement!.remove();
+      edge.light.remove();
       edges.delete(id);
     }
   }
@@ -128,7 +139,7 @@ function track(api: DockviewApi, layer: HTMLElement) {
   };
   dock.addEventListener("scroll", inStrip, { capture: true, passive: true });
   dock.addEventListener("transitionrun", inStrip, true);
-  const subscriptions = [api.onDidLayoutChange(schedule), api.onDidActivePanelChange(schedule)];
+  const subscriptions = [api.onDidLayoutChange(schedule), api.onDidActivePanelChange(schedule), api.onDidActiveGroupChange(schedule)];
   schedule();
   return () => {
     cancelAnimationFrame(frame);
