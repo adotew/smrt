@@ -360,7 +360,7 @@ app.whenReady().then(() => {
 });
 
 function windowBackground() {
-  return nativeTheme.shouldUseDarkColors ? "#0d0d0d" : "#ebebee";
+  return nativeTheme.shouldUseDarkColors ? "#121212" : "#ebebee";
 }
 
 app.on("window-all-closed", () => app.quit());

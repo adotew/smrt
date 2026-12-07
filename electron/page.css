@@ -23,7 +23,7 @@
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --smrt-bg: #0d0d0d;
+      --smrt-bg: #121212;
       --smrt-fg: #f5f5f7;
       --smrt-muted: rgb(255 255 255 / 0.55);
       --smrt-surface: rgb(255 255 255 / 0.05);
