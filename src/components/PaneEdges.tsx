@@ -75,6 +75,10 @@ function track(api: DockviewApi, layer: HTMLElement) {
         style.setProperty("--pane-top", `${pane.top}px`);
       }
       if (edge.path.getAttribute("d") !== path) edge.path.setAttribute("d", path);
+      // Which of the dock's edges the pane meets, as App.tsx marks its group, for how far down each side is lit.
+      const svg = edge.path.ownerSVGElement!;
+      const sides = group.element.dataset.edges ?? "";
+      if (svg.dataset.edges !== sides) svg.dataset.edges = sides;
       // The pane's corner is square where its tab joins it, or the overlay would clip what's under the corner round.
       panel.view.content.element.closest(".dv-render-overlay")?.toggleAttribute("data-joined", joined);
       drawn.add(group.id);

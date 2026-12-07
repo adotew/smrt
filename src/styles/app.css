@@ -484,17 +484,35 @@ main.resizing iframe {
 
 /* It follows the light: thickest along the tops, which face it, and fading smoothly down the sides, quickest at first,
    from just below the pane's top to nothing a third of the way down, leaving the rest of the pane unlit. --pane-top is
-   where the pane starts below its tab. */
+   where the pane starts below its tab.
+
+   A side along the window's edge, which the window's own border outlines, fades out just below the corner instead, so
+   the two don't run side by side. Each side is masked as a strip wide enough for its corner, the rest as a whole. */
 .pane-edge {
   --pane-height: calc(100% - var(--pane-top));
-  position: absolute;
-  overflow: visible;
-  fill: var(--pane-edge);
-  mask: linear-gradient(
+  --long: linear-gradient(
     #000 calc(var(--pane-top) + 10px),
     calc(var(--pane-top) + var(--pane-height) * 0.16),
     transparent calc(var(--pane-top) + var(--pane-height) / 3)
   );
+  --short: linear-gradient(#000 calc(var(--pane-top) + 10px), transparent calc(var(--pane-top) + 40px));
+  --left: var(--long);
+  --right: var(--long);
+  position: absolute;
+  overflow: visible;
+  fill: var(--pane-edge);
+  mask:
+    var(--left) left / 16px 100% no-repeat,
+    var(--right) right / 16px 100% no-repeat,
+    var(--long) center / calc(100% - 32px) 100% no-repeat;
+}
+
+.windowed .pane-edge[data-edges~="right"] {
+  --right: var(--short);
+}
+
+.windowed.sidebar-hidden .pane-edge[data-edges~="left"] {
+  --left: var(--short);
 }
 
 .dock-theme .dv-groupview > .dv-tabs-and-actions-container {
