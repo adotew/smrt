@@ -25,6 +25,7 @@ import { Visual } from "../lib/visual.ts";
 import { imageFiles, pickImage, shrinkImage } from "../lib/image.ts";
 import { allFiles, store } from "../lib/library.ts";
 import { linkLabel, resolveLink } from "../lib/links.ts";
+import { Symbols } from "../lib/symbols.ts";
 import { TextColorMark, textColors, type TextColor, type TextColorChange } from "../lib/textColor.ts";
 
 /** A block type offered by the slash menu and, with `is`, by the toolbar's Turn Into menu. */
@@ -210,6 +211,7 @@ export default function Markdown({
         DetailsSummary,
         DetailsContent,
         TextColorMark,
+        Symbols,
         Visual.configure({ view: visualView }),
         MarkdownExtension,
         ...(editable
