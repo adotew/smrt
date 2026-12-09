@@ -321,9 +321,15 @@ main:not(.sidebar-hidden) #window-controls {
   -webkit-app-region: no-drag;
 }
 
+/* Softer than other icon buttons, since their heavier strokes would otherwise stand out against the window's edge. */
 #window-controls .icon-button {
   width: 28px;
   height: 28px;
+  color: color-mix(in srgb, CanvasText 40%, transparent);
+}
+
+#window-controls .icon-button:hover:not(:disabled) {
+  color: CanvasText;
 }
 
 /* Drawn heavier than other icons, so the toolbar reads from a distance: 1.5px at the toolbar's 16px, 3 device pixels
