@@ -25,7 +25,7 @@ and quizzes, and opening HTML pages. See README.md for what it does from the use
   - `lib/`: logic without UI, tested beside it.
   - `styles/`: `app.css` for the app, `tailwind.css` for Tailwind and shadcn.
 - `docs/html-pages.md` explains how to write HTML pages that look native in the app.
-- `scripts/` holds the dev, seed, build and DMG scripts. `scripts/fixtures/` holds the sample library.
+- `scripts/` holds the dev, seed, build and DMG scripts, and `backup.sh`, which runs on the web app's server. `scripts/fixtures/` holds the sample library.
 
 ## Commands
 
