@@ -18,8 +18,9 @@ and quizzes, and opening HTML pages. See README.md for what it does from the use
 - `src/` is the React renderer.
   - `App.tsx`: the dockview layout, sidebars, dialogs and menu commands.
   - `views/`: one view per file type.
-  - `web/`: the phone web app (`web.html`). `bridge.ts` makes `window.smrt` call `electron/webServer.ts`, so
-    the views work unchanged; settings and other calls that aren't the library's don't work there yet.
+  - `web/`: the web app (`web.html`). `main.tsx` shows `App.tsx` on wide screens and `Web.tsx`, for reading and
+    studying, on phones. `bridge.ts` makes `window.smrt` call `electron/webServer.ts`, so the views work unchanged;
+    `window.smrt.desktop` tells the two apart where they have to differ.
   - `components/`: shared UI; `components/ui/` holds shadcn components.
   - `lib/`: logic without UI, tested beside it.
   - `styles/`: `app.css` for the app, `tailwind.css` for Tailwind and shadcn.
@@ -50,7 +51,8 @@ Run `npm run check` and `npm test` before you call something done. For UI change
   keeps them inside the library.
 - To add a command:
   1. Add its label and shortcut to `commandList` in `electron/commands.ts`. The command palette lists it
-     from there, and a test fails if its shortcut is already taken.
+     from there, and a test fails if its shortcut is already taken. The web app has no menu bar and finds shortcuts
+     with `commandFor`; browsers keep some, such as ⌘W and ⌘N, so give those an `inBrowser` one too.
   2. Put `item("yourCommand")` in a menu in `buildMenu` in `electron/main.ts`.
   3. Handle it in `onCommand` in `src/App.tsx`, and say when it applies in `applies`. Commands for the
      open file go through `PaneHandle` in `src/components/Pane.tsx`.

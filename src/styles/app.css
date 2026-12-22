@@ -2367,6 +2367,17 @@ dialog.quick-open {
   color: var(--tint);
 }
 
+.web-settings {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tint);
+}
+
 .web-main {
   position: relative;
   margin-bottom: env(safe-area-inset-bottom);

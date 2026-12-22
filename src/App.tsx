@@ -17,7 +17,7 @@ import {
   type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
 } from "dockview-react";
-import { commandList, formatAccelerator, type Command } from "../electron/commands.ts";
+import { commandFor, commandList, formatAccelerator, type Command, type CommandInfo } from "../electron/commands.ts";
 import type { Folder } from "../electron/library.ts";
 import { Button } from "./components/ui/button.tsx";
 import ContextMenu, { contextMenu } from "./components/ContextMenu.tsx";
@@ -25,11 +25,12 @@ import FileIcon from "./components/FileIcon.tsx";
 import FileTree, { addToFolder, addToFolderItems, type FileTreeHandle } from "./components/FileTree.tsx";
 import Icon, { IconButton } from "./components/Icon.tsx";
 import Logo from "./components/Logo.tsx";
-import { allFiles, announceChanges, fileType, store, useLibrary } from "./lib/library.ts";
+import { allFiles, announceChanges, fileType, followInvertPDFs, store, useLibrary } from "./lib/library.ts";
 import Pane, { type PaneHandle } from "./components/Pane.tsx";
 import PaneEdges from "./components/PaneEdges.tsx";
 import QuickOpen from "./components/QuickOpen.tsx";
 import Saving from "./components/Saving.tsx";
+import SettingsDialog from "./components/SettingsDialog.tsx";
 
 const api = window.smrt;
 
@@ -134,8 +135,10 @@ function FilePanel({ api: panel, containerApi, params }: IDockviewPanelProps<{ p
   }
 
   // Waits a moment before hiding, so brushing past the edge doesn't flicker the PDF toolbar away.
-  function onPointerLeave() {
+  function onPointerLeave(event: ReactPointerEvent) {
     clearTimeout(leaving.current);
+    // A finger leaves whenever it lifts, so the toolbar stays with the pane it last touched.
+    if (event.pointerType === "touch") return;
     leaving.current = window.setTimeout(() => setHovering(false), HOVER_GRACE);
   }
 
@@ -224,6 +227,7 @@ export default function App() {
   const [sidebarWidth, setSidebarWidth] = useState(() => readWidth(SIDEBAR));
   const [resizing, setResizing] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [showingSettings, setShowingSettings] = useState(false);
   const [quickOpening, setQuickOpening] = useState<"files" | "commands" | null>(null);
   const main = useRef<HTMLElement>(null);
   const tree = useRef<FileTreeHandle>(null);
@@ -235,7 +239,7 @@ export default function App() {
   const [alertMessage, setAlertMessage] = useState("");
 
   // Leaves room for the traffic lights outside fullscreen.
-  const windowed = api.platform === "darwin" && !fullscreen;
+  const windowed = api.desktop && mac && !fullscreen;
   const filePath = active?.path ?? null;
   const panels = () => dock.current?.panels ?? [];
   const view = () => {
@@ -253,7 +257,7 @@ export default function App() {
       return next.length === prev.length ? prev : next;
     });
 
-  // Listeners on window.smrt can't be removed, so they are added once and reach the latest render through this.
+  // Listeners are added once and reach the latest render through this.
   const onCommand = useRef<(command: Command) => void>(null);
   onCommand.current = (command) => {
     const field = document.activeElement;
@@ -283,7 +287,7 @@ export default function App() {
         if (panel) closeTab(panel.api, pathOf(panel));
       },
       reopenTab,
-      settings: () => api.openSettings(),
+      settings: () => (api.desktop ? void api.openSettings() : setShowingSettings(true)),
       undo: () => pane?.undo(),
       redo: () => pane?.redo(),
       find: () => pane?.find(),
@@ -314,6 +318,21 @@ export default function App() {
       editCards: () => pane?.startEditing(),
     };
     commands[command]();
+  };
+
+  /** Runs the shortcuts the menu bar handles in the desktop app. Those that do nothing right now are left to the browser. */
+  const onShortcut = useRef<(event: KeyboardEvent) => void>(null);
+  onShortcut.current = (event) => {
+    const command = commandFor(event, mac);
+    // The handler below sees to the sidebar, so a text editor's own ⌘B wins.
+    if (!command || command === "toggleSidebar") return;
+    const undoing = command === "undo" || command === "redo";
+    // Text fields and the markdown editor undo by themselves.
+    if (undoing && (event.target as Element).closest("input, textarea, [contenteditable=true]")) return;
+    if (!undoing && command !== "commandPalette" && !applies(command)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!document.querySelector("dialog[open]")) onCommand.current?.(command);
   };
 
   /** Whether each command does anything right now; the palette lists only those that do. */
@@ -398,26 +417,32 @@ export default function App() {
   }
 
   const paletteCommands = (Object.keys(commandInfo) as Command[]).filter(applies).map((id) => {
-    const { label, accelerator } = commandInfo[id] as { label: string; accelerator?: string };
-    return { id, label, shortcut: accelerator && formatAccelerator(accelerator, mac) };
+    const { label, accelerator, inBrowser }: CommandInfo = commandInfo[id];
+    const shortcut = (!api.desktop && inBrowser) || accelerator;
+    return { id, label, shortcut: shortcut && formatAccelerator(shortcut, mac) };
   });
 
   useEffect(() => {
-    perform(async () => {
+    // The web app's first load can fail, and its server then reports changes once it's back.
+    let restored = false;
+    async function load() {
       await reload();
+      if (restored) return;
+      restored = true;
       restoreLayout();
-    });
-    api.on("fullscreen", setFullscreen);
-    const invertPDFs = (invert: boolean) => document.documentElement.classList.toggle("invert-pdfs", invert);
-    api.readInvertPDFs().then(invertPDFs);
-    api.on("invertPDFs", invertPDFs);
-    api.on("command", (command) => onCommand.current?.(command));
-    api.on("libraryChanged", (paths) => {
-      // Tabs follow the app's own renames and moves, so a file missing now went another way, such as by an agent.
-      // Files may still be mid-move; the next change brings the sidebar up to date.
-      reload().then(closeMissing, () => {});
-      announceChanges(paths);
-    });
+    }
+    perform(load);
+    const listening = [
+      api.on("fullscreen", setFullscreen),
+      followInvertPDFs(),
+      api.on("command", (command) => onCommand.current?.(command)),
+      api.on("libraryChanged", (paths) => {
+        // Tabs follow the app's own renames and moves, so a file missing now went another way, such as by an agent.
+        // Files may still be mid-move; the next change brings the sidebar up to date.
+        load().then(closeMissing, () => {});
+        announceChanges(paths);
+      }),
+    ];
     function onkeydown(event: KeyboardEvent) {
       const mod = mac ? event.metaKey : event.ctrlKey;
       if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "b" && !event.defaultPrevented) {
@@ -430,7 +455,14 @@ export default function App() {
       }
     }
     window.addEventListener("keydown", onkeydown);
-    return () => window.removeEventListener("keydown", onkeydown);
+    // Before the page, as a menu bar would: the sidebar takes any letter as the start of a filter.
+    const onshortcut = (event: KeyboardEvent) => onShortcut.current?.(event);
+    if (!api.desktop) window.addEventListener("keydown", onshortcut, true);
+    return () => {
+      window.removeEventListener("keydown", onkeydown);
+      window.removeEventListener("keydown", onshortcut, true);
+      for (const stop of listening) stop();
+    };
   }, []);
 
   function onReady({ api: dockApi }: DockviewReadyEvent) {
@@ -761,6 +793,8 @@ export default function App() {
             <>
               <IconButton name="newFolder" size={16} title="New Folder" onClick={() => newFolder()} />
               <IconButton name="newFile" size={16} title="Add to Folder" onClick={() => folderPath && addMenu(folderPath)} disabled={!folderPath} />
+              {/* In place of the menu bar, and for tablets without a keyboard. */}
+              {!api.desktop && <IconButton name="command" size={16} title="Commands" onClick={() => setQuickOpening("commands")} />}
             </>
           )}
         </div>
@@ -768,6 +802,7 @@ export default function App() {
 
       <ContextMenu />
       <Saving />
+      <SettingsDialog open={showingSettings} onClose={() => setShowingSettings(false)} />
       <QuickOpen
         open={quickOpening}
         commands={paletteCommands}

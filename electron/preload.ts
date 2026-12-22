@@ -6,14 +6,17 @@ export type SmrtApi = {
   [K in Exclude<keyof Handlers, "importPDFFile">]: (...args: Parameters<Handlers[K]>) => Promise<Awaited<ReturnType<Handlers[K]>>>;
 } & {
   platform: NodeJS.Platform;
+  /** Whether this is the Electron app, with a menu bar and windows, rather than the web app. */
+  desktop: boolean;
   /** Where app and library files load from: `${fileBase}app/page.css`, `${fileBase}library/<absolute path>`. */
   fileBase: string;
   /** Imports a PDF dropped from outside, so the renderer can only name files the person actually dropped. */
   importDroppedPDF(file: File, folder: string): Promise<string>;
-  on(channel: "fullscreen" | "invertPDFs", listener: (value: boolean) => void): void;
-  on(channel: "command", listener: (value: Command) => void): void;
+  /** Each returns a function that stops listening. */
+  on(channel: "fullscreen" | "invertPDFs", listener: (value: boolean) => void): () => void;
+  on(channel: "command", listener: (value: Command) => void): () => void;
   /** Library files that changed on disk, as absolute paths. */
-  on(channel: "libraryChanged", listener: (value: string[]) => void): void;
+  on(channel: "libraryChanged", listener: (value: string[]) => void): () => void;
 };
 
 // A record, so leaving out or misspelling a handler is a type error.
@@ -51,11 +54,16 @@ const channels: Record<Exclude<keyof Handlers, "importPDFFile">, true> = {
 
 contextBridge.exposeInMainWorld("smrt", {
   platform: process.platform,
+  desktop: true,
   // Served by the smrt-file protocol in main.ts.
   fileBase: "smrt-file://",
   importDroppedPDF: (file: File, folder: string) => ipcRenderer.invoke("importPDFFile", webUtils.getPathForFile(file), folder),
   ...Object.fromEntries(
     Object.keys(channels).map((channel) => [channel, (...args: unknown[]) => ipcRenderer.invoke(channel, ...args)]),
   ),
-  on: (channel: string, listener: (value: unknown) => void) => ipcRenderer.on(channel, (_event, value) => listener(value)),
+  on: (channel: string, listener: (value: unknown) => void) => {
+    const handler = (_event: unknown, value: unknown) => listener(value);
+    ipcRenderer.on(channel, handler);
+    return () => void ipcRenderer.off(channel, handler);
+  },
 });

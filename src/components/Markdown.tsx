@@ -470,7 +470,7 @@ export default function Markdown({
 
   /** Opens web links in the browser, through the main process, and links to files in the library in a tab. */
   function openHref(href: string) {
-    if (/^https?:/i.test(href)) return void window.open(href);
+    if (/^https?:/i.test(href)) return void window.open(href, "_blank", "noopener");
     const { filePath, onOpenFile, onerror } = latest.current;
     const target = filePath && resolveLink(filePath, href);
     if (!target || !onOpenFile) return;

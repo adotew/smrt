@@ -143,6 +143,8 @@ interface Props {
   /** Shown and hidden along with the PDF toolbar. */
   showingPageCount?: boolean;
   placingNote?: boolean;
+  /** For phones: shows highlights and text boxes without changing them, and leaves the zoom saved on computers alone. */
+  readOnly?: boolean;
   onPlacingNoteChange?: (placing: boolean) => void;
   /** Called with whether a text box is being edited, so its formatting bar replaces the PDF toolbar. */
   onEditingTextChange?: (editing: boolean) => void;
@@ -150,7 +152,7 @@ interface Props {
 }
 
 export default function Reader(props: Props) {
-  const { ref, path, showingNotes, showingPageCount = false, placingNote = false } = props;
+  const { ref, path, showingNotes, showingPageCount = false, placingNote = false, readOnly = false } = props;
   // Listeners and async loads outlive a render, so they read props through this.
   const latest = useRef(props);
   latest.current = props;
@@ -166,6 +168,7 @@ export default function Reader(props: Props) {
     pages: [] as PageViewport[],
     /** Null means the pages are scaled to fit. */
     scale: null as number | null,
+    savedScale: undefined as number | undefined,
     /** Null while no notes are loaded, so a file that failed to load is never overwritten. */
     notes: null as Notes | null,
     /** Null while not loaded, like notes. */
@@ -274,7 +277,7 @@ export default function Reader(props: Props) {
   }
 
   function writePosition(pdf: string) {
-    const position = { page: s.currentPage, scale: s.scale ?? undefined };
+    const position = { page: s.currentPage, scale: latest.current.readOnly ? s.savedScale : (s.scale ?? undefined) };
     // Losing a reading position is harmless, so failures are ignored.
     saving.current = saving.current.then(() => api.savePosition(pdf, position)).catch(() => {});
   }
@@ -307,6 +310,7 @@ export default function Reader(props: Props) {
     resize.observe(element);
     // React registers wheel listeners as passive, which would ignore preventDefault.
     element.addEventListener("wheel", onwheel, { passive: false });
+    const stopPinching = followPinches(element);
     // components/Saving.tsx sees to the notes and annotations.
     const onbeforeunload = () => savePosition.flush(latest.current.path);
     window.addEventListener("keydown", onkeydown);
@@ -316,6 +320,7 @@ export default function Reader(props: Props) {
       resize.disconnect();
       observer.disconnect();
       element.removeEventListener("wheel", onwheel);
+      stopPinching();
       window.removeEventListener("keydown", onkeydown);
       window.removeEventListener("beforeunload", onbeforeunload);
     };
@@ -341,7 +346,8 @@ export default function Reader(props: Props) {
       s.doc = opened;
       s.contents = contents;
       s.sheets = pdfPages.map((pdfPage) => ({ pdfPage, element: null, drawnScale: 0, visible: false, task: null, textDivs: null }));
-      s.scale = position?.scale ?? null;
+      s.savedScale = position?.scale;
+      s.scale = readOnly ? null : (position?.scale ?? null);
       s.currentPage = Math.min(position?.page ?? 0, pdfPages.length - 1);
       s.anchor = { page: s.currentPage, offset: 0 };
       s.pages = pdfPages.map((page) => page.getViewport({ scale: 1 }));
@@ -470,7 +476,9 @@ export default function Reader(props: Props) {
     sheet.drawnScale = scale;
     sheet.task?.cancel();
     const viewport = sheet.pdfPage.getViewport({ scale });
-    const ratio = window.devicePixelRatio || 1;
+    const screen = window.devicePixelRatio || 1;
+    // iPhones and iPads draw nothing on a canvas of more than 16 megapixels.
+    const ratio = navigator.maxTouchPoints ? Math.min(screen, Math.sqrt(16e6 / (viewport.width * viewport.height))) : screen;
     const canvas = document.createElement("canvas");
     canvas.width = Math.floor(viewport.width * ratio);
     canvas.height = Math.floor(viewport.height * ratio);
@@ -625,6 +633,56 @@ export default function Reader(props: Props) {
     if (!event.ctrlKey) return;
     event.preventDefault();
     zoom(effective() * Math.exp(-event.deltaY * 0.01));
+  }
+
+  /** Zooms with two fingers on a touchscreen, and with a trackpad in Safari, which has events of its own for it. */
+  function followPinches(element: HTMLElement) {
+    /** Where the pinch began: its scale, and what was between the fingers. */
+    let start: { scale: number; x: number; y: number; distance: number } | null = null;
+    const begin = (clientX: number, clientY: number, distance: number) => {
+      const box = element.getBoundingClientRect();
+      const scale = effective();
+      start = { scale, distance, x: (element.scrollLeft + clientX - box.left) / scale, y: (element.scrollTop + clientY - box.top) / scale };
+    };
+    const move = (clientX: number, clientY: number, factor: number) => {
+      if (!start) return;
+      const next = start.scale * factor;
+      flushSync(() => zoom(latest.current.readOnly && next <= fit() ? null : next));
+      // Keeps the same spot between the fingers; the gaps between pages don't grow, so it's off by a little.
+      const box = element.getBoundingClientRect();
+      element.scrollLeft = start.x * effective() - (clientX - box.left);
+      element.scrollTop = start.y * effective() - (clientY - box.top);
+    };
+    const middle = ([a, b]: TouchList) =>
+      [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)] as const;
+    const options = { passive: false };
+    const stop = new AbortController();
+    const on = (type: string, listener: (event: never) => void) =>
+      element.addEventListener(type, listener as EventListener, { ...options, signal: stop.signal });
+    on("touchstart", (event: TouchEvent) => {
+      start = null;
+      if (event.touches.length === 2) begin(...middle(event.touches));
+    });
+    on("touchmove", (event: TouchEvent) => {
+      if (event.touches.length !== 2 || !start) return;
+      // The browser would zoom the whole page, toolbars and all, and leave the PDF blurry.
+      event.preventDefault();
+      const [x, y, distance] = middle(event.touches);
+      move(x, y, distance / start.distance);
+    });
+    on("touchend", () => (start = null));
+    if (!navigator.maxTouchPoints) {
+      type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number };
+      on("gesturestart", (event: GestureEvent) => {
+        event.preventDefault();
+        begin(event.clientX, event.clientY, 1);
+      });
+      on("gesturechange", (event: GestureEvent) => {
+        event.preventDefault();
+        move(event.clientX, event.clientY, event.scale);
+      });
+    }
+    return () => stop.abort();
   }
 
   function zoom(next: number | null) {
@@ -1043,7 +1101,7 @@ export default function Reader(props: Props) {
         ref={container}
         onScroll={onscroll}
         onPointerDown={onpointerdown}
-        onPointerUp={onpointerup}
+        onPointerUp={readOnly ? undefined : onpointerup}
       >
         {s.pages.map((page, index) => (
           <div className="page-row" key={index} ref={(row) => void (s.rows[index] = row)}>
@@ -1053,7 +1111,7 @@ export default function Reader(props: Props) {
               aria-label={`Page ${index + 1}`}
               data-page={index + 1}
               style={{ width: page.width * scale, height: page.height * scale }}
-              onContextMenu={(event) => pageMenu(event, index + 1)}
+              onContextMenu={readOnly ? undefined : (event) => pageMenu(event, index + 1)}
               onClick={(event) => placeNote(event, index + 1)}
             >
               <div className="render"></div>
@@ -1074,6 +1132,7 @@ export default function Reader(props: Props) {
                     }}
                     onPointerDown={(event) => s.selectedImage === image.id && dragNote(event, image)}
                     onDoubleClick={() => {
+                      if (readOnly) return;
                       s.selectedImage = image.id;
                       update();
                     }}
@@ -1107,8 +1166,8 @@ export default function Reader(props: Props) {
                           top: `min(${note.y * 100}%, calc(100% - ${((note.h ?? NOTE_SIZE[1]) + 12) * scale}px))`,
                         } as CSSProperties
                       }
-                      onPointerDown={(event) => dragNote(event, note)}
-                      onDoubleClick={() => editNoteText(note.id)}
+                      onPointerDown={(event) => !readOnly && dragNote(event, note)}
+                      onDoubleClick={() => !readOnly && editNoteText(note.id)}
                     >
                       {s.editingNote === note.id ? (
                         <textarea

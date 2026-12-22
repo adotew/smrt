@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => ({
   base: "./",
   plugins: [tailwindcss(), react(), devScripts],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  // `--mode web` builds the phone app (web.html), which electron/server.ts serves, with its icons and manifest.
+  // `--mode web` builds the web app (web.html), which electron/server.ts serves, with its icons and manifest.
   ...(mode === "web" && {
     publicDir: "src/web/public",
     build: { outDir: "dist-web", rollupOptions: { input: "web.html" } },

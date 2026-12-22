@@ -38,7 +38,7 @@ const typeOf = (file: string) => types[path.extname(file).toLowerCase()] ?? "app
  * Pages in the library and visuals run on this origin, so this header sandboxes them as their frames do, even when
  * opened on their own. Their origin is then opaque, and the API refuses them below.
  */
-const sandbox = { "content-security-policy": "sandbox allow-scripts allow-forms allow-popups allow-modals" };
+const sandbox = { "content-security-policy": "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals" };
 
 type Request = http.IncomingMessage;
 type Response = http.ServerResponse;

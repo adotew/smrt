@@ -1,4 +1,6 @@
+import type { Folder } from "../../electron/library.ts";
 import type { SmrtApi } from "../../electron/preload.ts";
+import { allFiles } from "../lib/library.ts";
 import { Unreachable } from "../lib/saver.ts";
 
 async function request(url: string, options?: RequestInit) {
@@ -33,25 +35,95 @@ function call(name: string, args: unknown[]) {
 }
 
 const fileBase = new URL("files/", location.href).href;
+const urlOf = (file: string) => `${fileBase}library/${file.split("/").filter(Boolean).map(encodeURIComponent).join("/")}`;
 
-const base: Pick<SmrtApi, "platform" | "fileBase" | "on" | "importDroppedPDF"> & { readPDF(pdf: string): Promise<Uint8Array> } = {
-  // Nothing on the web draws a Mac window's title bar.
-  platform: "linux",
+const importPDFFile = (file: File, folder: string) =>
+  post(`api/importPDF?${new URLSearchParams({ folder, name: file.name })}`, "application/pdf", file) as Promise<string>;
+
+function pickPDF() {
+  return new Promise<File | null>((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/pdf,.pdf";
+    input.onchange = () => resolve(input.files?.[0] ?? null);
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
+}
+
+type Listener = (value: never) => void;
+const listeners: Record<string, Set<Listener>> = {};
+const emit = (channel: string, value: unknown) => listeners[channel]?.forEach((listener) => listener(value as never));
+
+/** Reports every file as changed, for when changes may have been missed. Open files compare contents, so most do nothing. */
+async function reportAll() {
+  const library = (await call("listLibrary", []).catch(() => null)) as Folder[] | null;
+  if (!library) return;
+  const sidecars = (pdf: string) => ["notes", "annotations"].map((kind) => pdf.replace(/\.pdf$/i, `.${kind}.json`));
+  emit("libraryChanged", allFiles(library).flatMap(({ path }) => (/\.pdf$/i.test(path) ? [path, ...sidecars(path)] : [path])));
+}
+
+/** Follows the server's changes to the library, as server-sent events. */
+function follow() {
+  let missed = false;
+  function connect() {
+    const events = new EventSource("api/events");
+    events.onopen = () => {
+      if (missed) void reportAll();
+      missed = false;
+    };
+    events.onmessage = (event) => emit("libraryChanged", JSON.parse(event.data));
+    events.onerror = () => {
+      missed = true;
+      // Browsers reconnect by themselves, but give up when a proxy answers for a server that is down.
+      if (events.readyState === EventSource.CLOSED) setTimeout(connect, 5000);
+    };
+  }
+  connect();
+  // Phones drop the connection in the background without saying so.
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && void reportAll());
+}
+let following = false;
+
+const INVERT = "invertPDFs";
+const readInvert = () => localStorage.getItem(INVERT) === "true";
+// Other tabs of this browser share the setting.
+window.addEventListener("storage", (event) => event.key === INVERT && emit(INVERT, readInvert()));
+
+/** What isn't a plain call to the server. */
+const base = {
+  // iPads say they are Macs, which suits their keyboards.
+  platform: /^Mac/.test(navigator.platform) ? "darwin" : "linux",
+  desktop: false,
   fileBase,
-  // JSON can't carry a PDF's bytes, so these two go around `call`.
-  async readPDF(pdf) {
-    const response = await request(`${fileBase}library/${pdf.split("/").filter(Boolean).map(encodeURIComponent).join("/")}`);
-    if (!response.ok) throw new Error("This PDF couldn't be loaded.");
+  // JSON can't carry a PDF's bytes, so these go around `call`.
+  async readPDF(pdf: string) {
+    const response = await request(urlOf(pdf));
+    if (!response.ok) throw new Error("This PDF couldn’t be loaded.");
     return new Uint8Array(await response.arrayBuffer());
   },
-  importDroppedPDF: (file, folder) =>
-    post(`api/importPDF?${new URLSearchParams({ folder, name: file.name })}`, "application/pdf", file) as Promise<string>,
-  // web/Web.tsx follows the server's events itself.
-  on: () => {},
+  importDroppedPDF: importPDFFile,
+  async importPDF(folder: string) {
+    const file = await pickPDF();
+    return file && importPDFFile(file, folder);
+  },
+  // Each browser keeps its own settings.
+  readInvertPDFs: async () => readInvert(),
+  async setInvertPDFs(invert: boolean) {
+    localStorage.setItem(INVERT, String(invert));
+    emit(INVERT, invert);
+  },
+  on(channel: string, listener: Listener) {
+    (listeners[channel] ??= new Set()).add(listener);
+    if (channel === "libraryChanged" && !following) {
+      following = true;
+      follow();
+    }
+    return () => void listeners[channel].delete(listener);
+  },
 };
 
 // `window.smrt` on the web: the same calls as in the app, made over HTTP. Imported before anything that reads it.
-// Only the calls the server offers work; the others reject, and the views report it.
 window.smrt = new Proxy(base as unknown as SmrtApi, {
   get: (target, name: string) => (name in target ? target[name as keyof SmrtApi] : (...args: unknown[]) => call(name, args)),
 });

@@ -30,6 +30,9 @@ const icons = {
   ),
   // Solar has no bare plus, so this is Add Circle's cross without the circle, enlarged.
   add: <path d="M12 5V19M5 12H19" />,
+  command: (
+    <path d="M9 9H15V15H9ZM9 9H5.5A3.5 3.5 0 1 1 9 5.5V9M15 9V5.5A3.5 3.5 0 1 1 18.5 9H15M15 15H18.5A3.5 3.5 0 1 1 15 18.5V15M9 15V18.5A3.5 3.5 0 1 1 5.5 15H9" />
+  ),
   // Essentional, UI/Minus Circle.svg
   minus: (
     <>

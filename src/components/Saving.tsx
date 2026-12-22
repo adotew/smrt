@@ -4,16 +4,17 @@ import { Button } from "./ui/button.tsx";
 
 /**
  * Says when changes aren't being saved, and asks which version to keep when a file changed elsewhere while it was edited
- * here. `warn` asks before the page closes with unsaved changes; Electron would refuse to close without asking anything.
+ * here. Browsers also ask before the page closes with unsaved changes.
  */
-export default function Saving({ warn = false }: { warn?: boolean }) {
+export default function Saving() {
   const { problem, conflict } = useSaving();
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     function onbeforeunload(event: BeforeUnloadEvent) {
       flushAll();
-      if (warn && hasUnsaved()) event.preventDefault();
+      // Electron would refuse to close without asking anything.
+      if (!window.smrt.desktop && hasUnsaved()) event.preventDefault();
     }
     // Phones close pages in the background without asking.
     const onvisibilitychange = () => flushAll();
@@ -25,7 +26,7 @@ export default function Saving({ warn = false }: { warn?: boolean }) {
       window.removeEventListener("online", flushAll);
       document.removeEventListener("visibilitychange", onvisibilitychange);
     };
-  }, [warn]);
+  }, []);
 
   useEffect(() => {
     if (conflict) dialog.current!.showModal();

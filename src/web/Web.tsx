@@ -1,27 +1,24 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { Folder } from "../../electron/library.ts";
 import EmptyState from "../components/EmptyState.tsx";
 import FileIcon from "../components/FileIcon.tsx";
 import Icon from "../components/Icon.tsx";
 import MarkdownEditor from "../components/MarkdownEditor.tsx";
 import Saving from "../components/Saving.tsx";
-import { allFiles, announceChanges, fileType, filesOf, store, useLibrary } from "../lib/library.ts";
+import SettingsDialog from "../components/SettingsDialog.tsx";
+import { announceChanges, fileType, filesOf, followInvertPDFs, store, useLibrary } from "../lib/library.ts";
 import Deck from "../views/Deck.tsx";
 import Html from "../views/Html.tsx";
 import QuizFile from "../views/QuizFile.tsx";
+
+// pdf.js is large, so it loads with the first PDF.
+const Reader = lazy(() => import("../views/Reader.tsx"));
 
 const api = window.smrt;
 
 /** The library path the hash names; empty for the library itself. */
 const routeOf = () => decodeURIComponent(location.hash.slice(1));
 const extension = /\.(md|cards|quiz|html|pdf)$/i;
-
-/** Rereads the library, and tells open files that `paths` changed; all of them when it may have missed changes. */
-async function refresh(paths?: string[]) {
-  const library = await api.listLibrary();
-  store.set({ library });
-  announceChanges(paths ?? allFiles(library).map((file) => file.path));
-}
 
 function folderMap(folders: Folder[], map = new Map<string, Folder>()) {
   for (const folder of folders) {
@@ -33,29 +30,29 @@ function folderMap(folders: Folder[], map = new Map<string, Folder>()) {
 
 const showError = (error: unknown) => alert(error instanceof Error ? error.message : String(error));
 
-/** The phone app: the library's folders as lists, and decks, quizzes, markdown files and HTML pages opened from them. */
+/** The web app on phones: the library's folders as lists, and the files opened from them, for reading and studying. */
 export default function Web() {
   const { library } = useLibrary();
   const [loaded, setLoaded] = useState(false);
   const [route, setRoute] = useState(routeOf);
+  const [showingSettings, setShowingSettings] = useState(false);
 
   useEffect(() => {
-    const load = (paths?: string[]) =>
-      refresh(paths)
-        .then(() => setLoaded(true))
-        .catch(showError);
-    // Changes come as server-sent events. Phones drop the connection in the background, so on reconnecting or
-    // returning, everything is checked again.
-    const events = new EventSource("api/events");
-    events.onopen = () => load();
-    events.onmessage = (event) => load(JSON.parse(event.data));
-    const onvisible = () => document.visibilityState === "visible" && load();
+    async function load() {
+      store.set({ library: await api.listLibrary() });
+      setLoaded(true);
+    }
+    load().catch(showError);
+    const stopInverting = followInvertPDFs();
+    const stopListening = api.on("libraryChanged", (paths) => {
+      load().catch(() => {});
+      announceChanges(paths);
+    });
     const onpopstate = () => setRoute(routeOf());
-    document.addEventListener("visibilitychange", onvisible);
     window.addEventListener("popstate", onpopstate);
     return () => {
-      events.close();
-      document.removeEventListener("visibilitychange", onvisible);
+      stopInverting();
+      stopListening();
       window.removeEventListener("popstate", onpopstate);
     };
   }, []);
@@ -94,6 +91,11 @@ export default function Web() {
           </button>
         )}
         <h1>{title}</h1>
+        {!route && (
+          <button className="web-settings" onClick={() => setShowingSettings(true)}>
+            Settings
+          </button>
+        )}
       </header>
       <main className="web-main">
         {isFile ? (
@@ -104,7 +106,8 @@ export default function Web() {
           <FolderList folders={folder ? folder.folders : library} files={folder ? filesOf(folder) : []} onOpen={open} />
         )}
       </main>
-      <Saving warn />
+      <Saving />
+      <SettingsDialog open={showingSettings} onClose={() => setShowingSettings(false)} />
     </div>
   );
 }
@@ -115,16 +118,18 @@ function View({ path, onOpenFile }: { path: string; onOpenFile: (path: string) =
   if (type === "quiz") return <QuizFile path={path} onerror={showError} />;
   if (type === "md") return <MarkdownEditor path={path} editable={false} onOpenFile={onOpenFile} onerror={showError} />;
   if (type === "html") return <Html path={path} />;
-  return <EmptyState icon="document" title="PDFs open in the Smrt app" description="Read and annotate them on your computer." />;
+  return (
+    <Suspense>
+      <Reader path={path} readOnly showingNotes={false} onerror={showError} />
+    </Suspense>
+  );
 }
 
 function FolderList({ folders, files, onOpen }: { folders: Folder[]; files: { name: string; path: string }[]; onOpen: (path: string) => void }) {
-  // PDFs need the desktop app, so they aren't listed.
-  const shown = files.filter((file) => fileType(file.path) !== "pdf");
-  if (!folders.length && !shown.length) return <EmptyState icon="folder" title="Nothing to study here" />;
+  if (!folders.length && !files.length) return <EmptyState icon="folder" title="This folder is empty" />;
   return (
     <div className="web-list">
-      {[...folders, ...shown].map((item) => (
+      {[...folders, ...files].map((item) => (
         <button key={item.path} className="web-row" onClick={() => onOpen(item.path)}>
           {"folders" in item ? <Icon name="folder" size={22} /> : <FileIcon type={fileType(item.path)} size={22} />}
           <span className="web-row-name">{item.name.replace(extension, "")}</span>

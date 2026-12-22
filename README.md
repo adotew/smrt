@@ -80,11 +80,15 @@ git --git-dir ~/Library/Application\ Support/Smrt/History.git log --stat
 A revert stops without changing anything if a file has been edited since. Open files and the sidebar
 update as an agent changes them.
 
-## On your phone
+## In the browser
 
-Smrt has a web app for phones: browse the library, study decks, take quizzes, and read markdown files
-and HTML pages. PDFs and editing stay in the desktop app. It runs on a server of your own, such as a
-home server, which keeps a copy of the library; agents can work there too.
+Smrt also runs as a web app, on a server of your own, such as a home server, which keeps a copy of the
+library; agents can work there too. On computers and tablets it does what the desktop app does. On phones
+you can browse the library, read PDFs, markdown files and HTML pages, study decks and take quizzes.
+
+Browsers keep some shortcuts for themselves, so a few have another one there: ⌃⌘M makes a markdown file, ⌃⌘W closes
+a tab and ⇧⌃⌘T reopens it, ⌃⌘[ and ⌃⌘] switch tabs, and ⇧⌃⌘N shows the notes. The ⌘ button above the sidebar lists
+every command. The web app follows the device's light or dark mode, and each browser keeps its own settings.
 
 1. Install it on a Linux server with Node 24 or later, over SSH:
 
@@ -97,7 +101,7 @@ home server, which keeps a copy of the library; agents can work there too.
    MCP server looks too, so for agents on the server use `"command": "node", "args":
    ["/home/<you>/.local/share/smrt/build/mcp.cjs"]`. Run the same command again to update it.
 
-2. Reach it from your phone over a private network. There is no login: anyone who can reach the web app can
+2. Reach it from your other devices over a private network. There is no login: anyone who can reach the web app can
    read, change and delete everything in your library, so don't expose it to the internet. With
    [Tailscale](https://tailscale.com):
 
@@ -105,7 +109,8 @@ home server, which keeps a copy of the library; agents can work there too.
    sudo tailscale serve --bg --https=8444 http://127.0.0.1:4310
    ```
 
-   Open `https://<server>.<tailnet>.ts.net:8444` on your phone and add it to the Home Screen.
+   Open `https://<server>.<tailnet>.ts.net:8444` in a browser. Add it to the Home Screen on a phone, or install it
+   as an app on a computer.
 
    To keep other websites out, the server only answers to `localhost`, IP addresses and Tailscale's names.
    To reach it by another name, run `systemctl --user edit smrt-web` on the server and add

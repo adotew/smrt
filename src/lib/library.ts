@@ -53,6 +53,13 @@ export const store = {
 
 export const useLibrary = () => useSyncExternalStore(store.subscribe, store.get);
 
+/** Whether PDFs are inverted in dark mode, as a class for app.css, kept up with the setting. Returns a function that stops. */
+export function followInvertPDFs() {
+  const apply = (invert: boolean) => document.documentElement.classList.toggle("invert-pdfs", invert);
+  window.smrt.readInvertPDFs().then(apply);
+  return window.smrt.on("invertPDFs", apply);
+}
+
 const changeListeners = new Set<(paths: string[]) => void>();
 
 /** Tells open files that these files changed on disk, as the app's file watcher reports. */

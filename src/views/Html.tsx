@@ -14,7 +14,8 @@ export default function Html({ path }: { path: string }) {
         key={version}
         className="html-page"
         title={path.split(/[\\/]/).pop()}
-        sandbox="allow-scripts allow-forms allow-popups allow-modals"
+        // Sites it opens in a new tab aren't sandboxed; the library's own pages still are, by the server.
+        sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
         src={src}
       ></iframe>
     </div>
