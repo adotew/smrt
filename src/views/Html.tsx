@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useFileChange } from "../lib/library.ts";
 
 export default function Html({ path }: { path: string }) {
-  // Served by the smrt-file protocol in main.ts, or by server.ts, so the page's relative links resolve within the library.
+  // Served by the smrt-file protocol in main.ts, or by webServer.ts, so the page's relative links resolve within the library.
   const src = `${window.smrt.fileBase}library/${path.split(/[\\/]/).filter(Boolean).map(encodeURIComponent).join("/")}`;
   // The app never writes pages, so any change is an agent's and the page reloads.
   const [version, setVersion] = useState(0);

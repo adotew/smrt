@@ -11,13 +11,15 @@ and quizzes, and opening HTML pages. See README.md for what it does from the use
   - `preload.ts`: exposes the handlers as `window.smrt`.
   - `mcp.ts`: the MCP server agents use, run without the app; its tools are in `agent.ts`, which records every
     change in the git history in `history.ts`. `pdfText.ts` reads PDFs' text for it.
-  - `server.ts`: the web app's server, also run without the app. It offers a few handlers over HTTP and
-    reports library changes as server-sent events.
+  - `webServer.ts`: the web app's server, also run without the app, by `server.ts`. It offers the library's
+    handlers over HTTP and reports library changes as server-sent events. PDFs' bytes go around the JSON calls:
+    they are read from `/files/` and uploaded to `/api/importPDF`.
+  - `trash.ts`: the web server's trash, as servers have none, and the clearing of old undo versions.
 - `src/` is the React renderer.
   - `App.tsx`: the dockview layout, sidebars, dialogs and menu commands.
   - `views/`: one view per file type.
-  - `web/`: the phone web app (`web.html`). `bridge.ts` makes `window.smrt` call `electron/server.ts`, so the
-    views work unchanged; only the handlers the server lists work there.
+  - `web/`: the phone web app (`web.html`). `bridge.ts` makes `window.smrt` call `electron/webServer.ts`, so
+    the views work unchanged; settings and other calls that aren't the library's don't work there yet.
   - `components/`: shared UI; `components/ui/` holds shadcn components.
   - `lib/`: logic without UI, tested beside it.
   - `styles/`: `app.css` for the app, `tailwind.css` for Tailwind and shadcn.

@@ -91,7 +91,7 @@ export interface Folder {
 
 /**
  * Puts the app's page stylesheet first in an HTML page's head, so the page's own styles come after and win. The web
- * server (server.ts) serves the stylesheet at its own address.
+ * server (webServer.ts) serves the stylesheet at its own address.
  */
 export function withPageStyle(html: string, href = "smrt-file://app/page.css") {
   const pageStyleLink = `<link rel="stylesheet" href="${href}">`;

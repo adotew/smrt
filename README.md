@@ -97,8 +97,9 @@ home server, which keeps a copy of the library; agents can work there too.
    MCP server looks too, so for agents on the server use `"command": "node", "args":
    ["/home/<you>/.local/share/smrt/build/mcp.cjs"]`. Run the same command again to update it.
 
-2. Reach it from your phone over a private network. Anyone who can reach the web app can read your library
-   and study its decks, so don't expose it to the internet. With [Tailscale](https://tailscale.com):
+2. Reach it from your phone over a private network. There is no login: anyone who can reach the web app can
+   read, change and delete everything in your library, so don't expose it to the internet. With
+   [Tailscale](https://tailscale.com):
 
    ```sh
    sudo tailscale serve --bg --https=8444 http://127.0.0.1:4310
@@ -106,10 +107,18 @@ home server, which keeps a copy of the library; agents can work there too.
 
    Open `https://<server>.<tailnet>.ts.net:8444` on your phone and add it to the Home Screen.
 
+   To keep other websites out, the server only answers to `localhost`, IP addresses and Tailscale's names.
+   To reach it by another name, run `systemctl --user edit smrt-web` on the server and add
+   `Environment=SMRT_HOST=<name>` under `[Service]`.
+
 3. Keep the library the same on your computer and the server with [Syncthing](https://syncthing.net):
    share the `Library` folder only, never `History.git`, and ignore `/.manifest` and `*.tmp`. Each
    computer keeps its own history. If you study a deck on your phone while you edit it on your computer,
    Syncthing keeps both versions and marks one as a conflict.
+
+Files deleted through the web app move to `~/.config/Smrt/Trash` on the server, in a folder named after when they
+were deleted (in UTC), and are removed for good after 30 days. To put one back, move it to the same place in
+`Library`. Undo for page edits reaches back 7 days at most.
 
 To work on the web app, run `npm run dev:web`. It serves the sample library at
 http://localhost:5174/web.html, and on your network for a phone.
