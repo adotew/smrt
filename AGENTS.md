@@ -56,13 +56,17 @@ Run `npm run check` and `npm test` before you call something done. For UI change
      open file go through `PaneHandle` in `src/components/Pane.tsx`.
 - Edits are saved as they happen; there is no Save command.
   - Before a file is renamed, moved or trashed, `flushEditors()` lets its pending saves land first.
-  - The Reader queues its saves through `enqueue`, so an older save never lands last.
+  - Editors save through `createSaver` in `src/lib/saver.ts`. It runs saves in order, retries ones that can't reach the
+    web server, and sends each with the revision (`electron/revision.ts`) the edit started from. The library answers
+    "conflict" when the file has changed since, and `components/Saving.tsx` asks which version to keep.
+  - Tell the saver what's on disk with `loaded` whenever an editor starts showing it; otherwise the next save looks like
+    a conflict, or hides one. Agents save without a revision, which overwrites.
 - `Reader.tsx` keeps its state in the mutable `s` object and redraws with `update()`, because drags
   and typing change it many times a second. Follow that pattern inside it.
 - Undo history for page edits lasts one session; earlier PDF versions are moved to the Trash.
 - Agents change files from another process, so `main.ts` watches the library and the renderer reloads what changed
   (`useFileChange` in `src/lib/library.ts`). Views compare with what they show, because the app's own saves are
-  reported too. Agents never change a PDF's contents.
+  reported too. Agents never change a PDF's contents, but another device can, so the Reader reloads it.
 
 ## Style
 

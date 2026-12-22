@@ -29,6 +29,7 @@ import { allFiles, announceChanges, fileType, store, useLibrary } from "./lib/li
 import Pane, { type PaneHandle } from "./components/Pane.tsx";
 import PaneEdges from "./components/PaneEdges.tsx";
 import QuickOpen from "./components/QuickOpen.tsx";
+import Saving from "./components/Saving.tsx";
 
 const api = window.smrt;
 
@@ -766,6 +767,7 @@ export default function App() {
       </main>
 
       <ContextMenu />
+      <Saving />
       <QuickOpen
         open={quickOpening}
         commands={paletteCommands}

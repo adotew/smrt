@@ -2311,6 +2311,17 @@ dialog.quick-open {
   box-shadow: none;
 }
 
+/* Shown while changes can't be saved (components/Saving.tsx), above everything but dialogs. */
+.not-saved {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 100;
+  padding: 7px 14px;
+  font-size: 13px;
+  color: var(--foreground);
+}
+
 /* Web app (src/web/Web.tsx): the library as lists, after iOS's inset grouped lists, on a phone's whole screen. */
 
 .web {

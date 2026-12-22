@@ -1,5 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useFileChange } from "../lib/library.ts";
+import { createSaver } from "../lib/saver.ts";
+import { linkLabel } from "../lib/links.ts";
 import Markdown, { type MarkdownHandle } from "./Markdown.tsx";
 
 const api = window.smrt;
@@ -31,47 +33,43 @@ export default function MarkdownEditor({
   const [loaded, setLoaded] = useState(0);
   const text = useRef<string | null>(null);
   const editor = useRef<MarkdownHandle>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  /** Saves run one after another so an older one never lands last. */
-  const saving = useRef<Promise<void>>(Promise.resolve());
+  // The editor remounts for another path, so its first render's values stay right.
+  const [saver] = useState(() =>
+    createSaver({
+      name: linkLabel(path),
+      current: () => text.current,
+      write: (value, base) => api.saveMarkdown(path, value, base),
+      read: () => api.readMarkdown(path),
+      show,
+      onerror,
+    }),
+  );
 
-  function save() {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-    if (text.current == null) return;
-    const latest = text.current;
-    saving.current = saving.current.then(() => api.saveMarkdown(path, latest)).catch(onerror);
-  }
-
-  function flush() {
-    if (timer.current) save();
-    return saving.current;
+  /** Shows what is on disk. */
+  function show(content: string) {
+    text.current = content;
+    setInitial(content);
+    setLoaded((n) => n + 1);
   }
 
   useImperativeHandle(ref, () => ({
-    flush,
+    flush: saver.flush,
     undo: () => editor.current?.undo(),
     redo: () => editor.current?.redo(),
   }));
 
-  useEffect(() => {
-    const onbeforeunload = () => void flush();
-    window.addEventListener("beforeunload", onbeforeunload);
-    return () => {
-      window.removeEventListener("beforeunload", onbeforeunload);
-      flush();
-    };
-  }, []);
+  useEffect(() => saver.close, []);
 
-  // Shows the file as an agent changed it, unless edits here are still waiting to be saved; those win.
+  // Shows the file as an agent or another device changed it. Edits here that aren't saved yet go first; saving them
+  // finds the change and asks.
   useFileChange([path], async () => {
-    await saving.current;
-    if (timer.current || text.current == null) return;
+    await saver.idle();
+    if (text.current == null) return;
+    const edits = saver.edits();
     const content = await api.readMarkdown(path).catch(() => null);
-    if (content == null || content === text.current || timer.current) return;
-    text.current = content;
-    setInitial(content);
-    setLoaded((n) => n + 1);
+    if (content == null || edits !== saver.edits()) return;
+    saver.loaded(content);
+    if (content !== text.current) show(content);
   });
 
   useEffect(() => {
@@ -80,9 +78,8 @@ export default function MarkdownEditor({
       try {
         const content = await api.readMarkdown(path);
         if (cancelled) return;
-        text.current = content;
-        setInitial(content);
-        setLoaded((n) => n + 1);
+        saver.loaded(content);
+        show(content);
       } catch (error) {
         if (!cancelled) onerror(error);
       }
@@ -106,8 +103,7 @@ export default function MarkdownEditor({
           value={initial}
           onchange={(markdown) => {
             text.current = markdown;
-            clearTimeout(timer.current);
-            timer.current = setTimeout(save, 400);
+            saver.save(400);
           }}
           onerror={onerror}
         />

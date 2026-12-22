@@ -6,6 +6,7 @@ import test from "node:test";
 import { PDFDocument } from "pdf-lib";
 import { createLibrary, withPageStyle } from "./library.ts";
 import type { Annotations } from "./library.ts";
+import { annotationsRevision, notesRevision, revisionOf } from "./revision.ts";
 
 function setup() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "smrt-"));
@@ -362,4 +363,47 @@ test("nested folders and moving files or folders", async () => {
   const backAtRoot = library.move(movedSub, null);
   assert.equal(path.dirname(backAtRoot), path.dirname(rootA));
   assert.deepEqual(library.listLibrary().map((f) => f.name), ["Analysis", "Math", "Physics"]);
+});
+
+test("saves refuse to replace changes made since the edit started", async () => {
+  const { library, source } = setup();
+  const folder = library.createFolder("Math");
+  const md = library.createMarkdown(folder, "Note");
+  const deck = library.createDeck(folder, "Deck");
+  const pdf = library.importPDF(source, folder);
+  const card = (front: string) => ({ id: "1", front, back: "" });
+  const annotations = (color: string): Annotations => ({ highlights: [{ id: "h", page: 1, color, rects: [] }], pageNotes: [] });
+
+  const kinds = [
+    { save: (v: string, base?: string) => library.saveMarkdown(md, v, base), read: () => library.readMarkdown(md), start: revisionOf(""), rev: revisionOf },
+    {
+      save: (v: string, base?: string) => library.saveDeck(deck, { cards: [card(v)] }, base),
+      read: () => library.readDeck(deck).cards[0].front,
+      start: revisionOf([]),
+      rev: (v: string) => revisionOf([card(v)]),
+    },
+    {
+      save: (v: string, base?: string) => library.saveNotes(pdf, { 1: v, 2: "" }, base),
+      read: () => library.readNotes(pdf)[1],
+      start: notesRevision({}),
+      rev: (v: string) => notesRevision({ 1: v }),
+    },
+    {
+      save: (v: string, base?: string) => library.saveAnnotations(pdf, annotations(v), base),
+      read: () => library.readAnnotations(pdf).highlights[0].color,
+      start: annotationsRevision({ highlights: [] }),
+      rev: (v: string) => annotationsRevision(annotations(v)),
+    },
+  ];
+  for (const { save, read, start, rev } of kinds) {
+    assert.equal(await save("a", start), "saved");
+    assert.equal(await save("b", start), "conflict");
+    assert.equal(await read(), "a");
+    // The same save again, as after an answer that got lost.
+    assert.equal(await save("a", start), "saved");
+    assert.equal(await save("b", rev("a")), "saved");
+    // Agents save without a base.
+    assert.equal(await save("c"), "saved");
+    assert.equal(await read(), "c");
+  }
 });

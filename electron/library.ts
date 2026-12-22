@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { PDFDocument, degrees } from "pdf-lib";
+import { annotationsRevision, notesRevision, revisionOf } from "./revision.ts";
 
 /** A rect as fractions of its page. */
 export type Rect = [x: number, y: number, width: number, height: number];
@@ -88,6 +89,9 @@ export interface Folder {
   quizzes: { name: string; path: string }[];
   html: { name: string; path: string }[];
 }
+
+/** "conflict" means nothing was saved, because the file has changed since the edit started. */
+export type SaveResult = "saved" | "conflict";
 
 /**
  * Puts the app's page stylesheet first in an HTML page's head, so the page's own styles come after and win. The web
@@ -369,10 +373,18 @@ export function createLibrary(
     }
   }
 
-  async function saveMarkdown(file: string, text: string) {
+  /**
+   * Whether a file changed since the edit being saved started from `base`. Without one, as when agents save, it's
+   * overwritten. A file that already holds what is being saved is no conflict: an earlier try's answer may have got lost.
+   */
+  const changedSince = (base: string, onDisk: string, saving: string) => onDisk !== base && onDisk !== saving;
+
+  async function saveMarkdown(file: string, text: string, base?: string): Promise<SaveResult> {
     file = stillThere(markdownFile(file));
     if (typeof text !== "string") throw new Error("Markdown must be text.");
+    if (base != null && changedSince(base, revisionOf(await fs.promises.readFile(file, "utf8")), revisionOf(text))) return "conflict";
     await writeAtomically(file, text);
+    return "saved";
   }
 
   function readDeck(file: string) {
@@ -390,10 +402,12 @@ export function createLibrary(
     return deck;
   }
 
-  async function saveDeck(file: string, deck: Deck) {
+  async function saveDeck(file: string, deck: Deck, base?: string): Promise<SaveResult> {
     file = stillThere(deckFile(file));
     if (!Array.isArray(deck?.cards)) throw new Error("A deck must hold a list of cards.");
+    if (base != null && changedSince(base, revisionOf(readDeck(file).cards), revisionOf(deck.cards))) return "conflict";
     await writeAtomically(file, JSON.stringify(deck, null, 2));
+    return "saved";
   }
 
   /** Unreadable sidecars throw so the renderer never overwrites them. */
@@ -418,18 +432,24 @@ export function createLibrary(
 
   const readNotes = (pdf: string) => readSidecar<Notes>(notesPath(pdfFile(pdf)), "notes") ?? {};
 
-  function saveNotes(pdf: string, notes: Notes) {
+  function saveNotes(pdf: string, notes: Notes, base?: string): SaveResult {
     const kept = Object.fromEntries(Object.entries(notes).filter(([, text]) => text));
-    writeSidecar(notesPath(stillThere(pdfFile(pdf))), Object.keys(kept).length ? kept : null);
+    const file = notesPath(stillThere(pdfFile(pdf)));
+    if (base != null && changedSince(base, notesRevision(readNotes(pdf)), notesRevision(kept))) return "conflict";
+    writeSidecar(file, Object.keys(kept).length ? kept : null);
+    return "saved";
   }
 
   const readAnnotations = (pdf: string) =>
     readSidecar<Annotations>(annotationsPath(pdfFile(pdf)), "annotations") ?? { highlights: [], pageNotes: [] };
 
-  function saveAnnotations(pdf: string, annotations: Annotations) {
+  function saveAnnotations(pdf: string, annotations: Annotations, base?: string): SaveResult {
     if (!Array.isArray(annotations?.highlights)) throw new Error("Annotations must hold a list of highlights.");
     const empty = !annotations.highlights.length && !annotations.pageNotes?.length && !annotations.pageImages?.length;
-    writeSidecar(annotationsPath(stillThere(pdfFile(pdf))), empty ? null : annotations);
+    const file = annotationsPath(stillThere(pdfFile(pdf)));
+    if (base != null && changedSince(base, annotationsRevision(readAnnotations(pdf)), annotationsRevision(annotations))) return "conflict";
+    writeSidecar(file, empty ? null : annotations);
+    return "saved";
   }
 
   async function readPosition(pdf: string): Promise<Position | null> {

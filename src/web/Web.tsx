@@ -4,6 +4,7 @@ import EmptyState from "../components/EmptyState.tsx";
 import FileIcon from "../components/FileIcon.tsx";
 import Icon from "../components/Icon.tsx";
 import MarkdownEditor from "../components/MarkdownEditor.tsx";
+import Saving from "../components/Saving.tsx";
 import { allFiles, announceChanges, fileType, filesOf, store, useLibrary } from "../lib/library.ts";
 import Deck from "../views/Deck.tsx";
 import Html from "../views/Html.tsx";
@@ -103,6 +104,7 @@ export default function Web() {
           <FolderList folders={folder ? folder.folders : library} files={folder ? filesOf(folder) : []} onOpen={open} />
         )}
       </main>
+      <Saving warn />
     </div>
   );
 }

@@ -21,6 +21,9 @@ import { Scrollbars } from "../components/Scrollbars.tsx";
 import TextFormatBar, { TEXT_COLORS, TEXT_SIZES, TEXT_STYLES } from "../components/TextFormatBar.tsx";
 import { findMatches, matchRange, pageText, type Match, type PageText } from "../lib/find.ts";
 import { useFileChange } from "../lib/library.ts";
+import { linkLabel } from "../lib/links.ts";
+import { createSaver, type Saver } from "../lib/saver.ts";
+import { annotationsRevision, notesRevision } from "../../electron/revision.ts";
 import { pickImage, shrinkImage } from "../lib/image.ts";
 import { openPDF, pdfjs } from "../lib/pdf.ts";
 
@@ -95,7 +98,14 @@ function debounce(fn: (pdf: string) => void, ms: number) {
     pending = pdf;
     timer = setTimeout(() => flush(pdf), ms);
   };
-  return Object.assign(debounced, { flush, cancel, pending: () => pending !== null });
+  return Object.assign(debounced, { flush, cancel });
+}
+
+/** Tells two versions of a PDF apart. */
+function digest(bytes: Uint8Array) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i], 0x01000193);
+  return `${bytes.length}-${hash >>> 0}`;
 }
 
 /** One registry serves every reader, so each removes only the ranges it added. */
@@ -147,12 +157,8 @@ export default function Reader(props: Props) {
   const onerror = (error: unknown) => latest.current.onerror(error);
   const [, update] = useReducer((n: number) => n + 1, 0);
   const container = useRef<HTMLDivElement>(null);
-  /** Saves run one after another so an older one never lands last and flush() can await them. */
+  /** Reading positions are saved one after another, so an older one never lands last and flush() can await them. */
   const saving = useRef<Promise<void>>(Promise.resolve());
-  const enqueue = (run: () => Promise<void>, handleError: (error: unknown) => void = onerror) => {
-    saving.current = saving.current.then(run).catch(handleError);
-    return saving.current;
-  };
   /** Changed in place by loads, drags and typing, many times a second; `update()` shows the changes. */
   const [s] = useState(() => ({
     doc: null as PDFDocumentProxy | null,
@@ -183,6 +189,10 @@ export default function Reader(props: Props) {
     /** The scale the pages were last laid out at. */
     laidOut: 0,
     editingPages: false,
+    /** Saves the open PDF's notes and annotations; made anew for each PDF. */
+    savers: null as { pdf: string; notes: Saver<Notes>; annotations: Saver<Annotations> } | null,
+    /** Tells the open PDF's contents from an edited version's. */
+    contents: "",
     /** Each page's text, loaded the first time a search needs it. */
     texts: [] as Promise<PageText>[],
     find: null as { query: string; texts: PageText[]; matches: Match[]; current: number } | null,
@@ -228,38 +238,55 @@ export default function Reader(props: Props) {
       ),
   );
 
-  function writeAnnotations(pdf: string) {
-    if (!s.annotations) return;
-    const snapshot = structuredClone(s.annotations);
-    enqueue(() => api.saveAnnotations(pdf, snapshot));
-  }
-
-  function writeNotes(pdf: string) {
-    if (!s.notes) return;
-    const snapshot = structuredClone(s.notes);
-    enqueue(() => api.saveNotes(pdf, snapshot));
+  function saversFor(pdf: string) {
+    if (s.savers?.pdf === pdf) return s.savers;
+    const name = linkLabel(pdf);
+    /** Shows the version chosen over the one here; Undo takes it back. */
+    const show = (change: () => void) => {
+      if (pdf !== latest.current.path || !s.notes || !s.annotations) return;
+      record();
+      s.editingNote = null;
+      change();
+      update();
+    };
+    s.savers = {
+      pdf,
+      notes: createSaver<Notes>({
+        name: `${name} (Notes)`,
+        current: () => structuredClone(s.notes),
+        write: (notes, base) => api.saveNotes(pdf, notes, base),
+        read: () => api.readNotes(pdf),
+        show: (notes) => show(() => (s.notes = notes)),
+        onerror,
+        revision: notesRevision,
+      }),
+      annotations: createSaver<Annotations>({
+        name: `${name} (Highlights)`,
+        current: () => structuredClone(s.annotations),
+        write: (annotations, base) => api.saveAnnotations(pdf, annotations, base),
+        read: () => api.readAnnotations(pdf),
+        show: (annotations) => show(() => (s.annotations = annotations)),
+        onerror,
+        revision: annotationsRevision,
+      }),
+    };
+    return s.savers;
   }
 
   function writePosition(pdf: string) {
     const position = { page: s.currentPage, scale: s.scale ?? undefined };
     // Losing a reading position is harmless, so failures are ignored.
-    enqueue(
-      () => api.savePosition(pdf, position),
-      () => {},
-    );
+    saving.current = saving.current.then(() => api.savePosition(pdf, position)).catch(() => {});
   }
 
   // Saving rewrites every image in the file, so typing is saved once it pauses.
-  const [saveTyped] = useState(() => debounce(writeAnnotations, 300));
-  const [saveNotes] = useState(() => debounce(writeNotes, 300));
+  const saveTyped = () => saversFor(latest.current.path).annotations.save(300);
+  const saveNotes = () => saversFor(latest.current.path).notes.save(300);
   const [savePosition] = useState(() => debounce(writePosition, 400));
 
-  function flush() {
-    const pdf = latest.current.path;
-    saveTyped.flush(pdf);
-    saveNotes.flush(pdf);
-    savePosition.flush(pdf);
-    return saving.current;
+  async function flush() {
+    savePosition.flush(latest.current.path);
+    await Promise.all([s.savers?.notes.flush(), s.savers?.annotations.flush(), saving.current]);
   }
 
   useEffect(() => {
@@ -280,7 +307,8 @@ export default function Reader(props: Props) {
     resize.observe(element);
     // React registers wheel listeners as passive, which would ignore preventDefault.
     element.addEventListener("wheel", onwheel, { passive: false });
-    const onbeforeunload = () => void flush();
+    // components/Saving.tsx sees to the notes and annotations.
+    const onbeforeunload = () => savePosition.flush(latest.current.path);
     window.addEventListener("keydown", onkeydown);
     window.addEventListener("beforeunload", onbeforeunload);
     return () => {
@@ -296,8 +324,11 @@ export default function Reader(props: Props) {
   async function load(pdf: string) {
     try {
       let opened;
+      const bytes = await api.readPDF(pdf);
+      // Before opening it, which hands the bytes over to pdf.js.
+      const contents = digest(bytes);
       try {
-        opened = await openPDF(await api.readPDF(pdf));
+        opened = await openPDF(bytes);
       } catch {
         throw new Error("This file could not be opened as a PDF.");
       }
@@ -308,6 +339,7 @@ export default function Reader(props: Props) {
       ]);
       if (pdf !== latest.current.path) return opened.loadingTask.destroy();
       s.doc = opened;
+      s.contents = contents;
       s.sheets = pdfPages.map((pdfPage) => ({ pdfPage, element: null, drawnScale: 0, visible: false, task: null, textDivs: null }));
       s.scale = position?.scale ?? null;
       s.currentPage = Math.min(position?.page ?? 0, pdfPages.length - 1);
@@ -316,6 +348,9 @@ export default function Reader(props: Props) {
       update();
       const [notes, annotations] = await Promise.all([api.readNotes(pdf), api.readAnnotations(pdf)]);
       if (pdf !== latest.current.path || s.doc !== opened) return;
+      const savers = saversFor(pdf);
+      savers.notes.loaded(notes);
+      savers.annotations.loaded(annotations);
       s.notes = notes;
       s.annotations = annotations;
       update();
@@ -324,25 +359,26 @@ export default function Reader(props: Props) {
     }
   }
 
-  /** Notes and annotations without empty entries, as they're saved, for comparing what's shown with what's on disk. */
-  const saved = (notes: Notes, annotations: Annotations) =>
-    JSON.stringify([
-      Object.fromEntries(Object.entries(notes).filter(([, text]) => text)),
-      Object.fromEntries(Object.entries(annotations).filter(([, list]) => !Array.isArray(list) || list.length)),
-    ]);
-
-  /** Shows notes and highlights an agent changed, once this reader's own edits have been saved; Undo takes them back. */
+  /** Shows notes and highlights changed elsewhere, once this reader's own edits have been saved; Undo takes them back. */
   async function reloadSidecars(pdf: string) {
-    await saving.current;
-    if (pdf !== latest.current.path || !s.notes || !s.annotations) return;
-    if (s.editingNote || s.editingPages || saveTyped.pending() || saveNotes.pending()) {
+    const savers = s.savers;
+    if (savers?.pdf !== pdf) return;
+    await Promise.all([savers.notes.idle(), savers.annotations.idle()]);
+    // Reopening the PDF makes new savers, and reads what's on disk anyway.
+    if (s.savers !== savers || !s.notes || !s.annotations) return;
+    if (s.editingNote || s.editingPages) {
       setTimeout(() => reloadSidecars(pdf), 1000);
       return;
     }
+    const edits = () => savers.notes.edits() + savers.annotations.edits();
+    const before = edits();
     const loaded = await Promise.all([api.readNotes(pdf), api.readAnnotations(pdf)]).catch(() => null);
-    if (!loaded || pdf !== latest.current.path || !s.notes || !s.annotations || s.editingNote || saveTyped.pending() || saveNotes.pending()) return;
+    if (!loaded || s.savers !== savers || !s.notes || !s.annotations) return;
+    if (s.editingNote || s.editingPages || edits() !== before) return void setTimeout(() => reloadSidecars(pdf), 1000);
     const [notes, annotations] = loaded;
-    if (saved(notes, annotations) === saved(s.notes, s.annotations)) return;
+    savers.notes.loaded(notes);
+    savers.annotations.loaded(annotations);
+    if (notesRevision(notes) === notesRevision(s.notes) && annotationsRevision(annotations) === annotationsRevision(s.annotations)) return;
     record();
     s.notes = notes;
     s.annotations = annotations;
@@ -351,9 +387,22 @@ export default function Reader(props: Props) {
 
   useFileChange([path.replace(/\.pdf$/i, ".notes.json"), path.replace(/\.pdf$/i, ".annotations.json")], () => reloadSidecars(path));
 
+  // Another device may edit the pages; notes and highlights made on the old ones would land in the wrong place.
+  useFileChange([path], async () => {
+    const pdf = path;
+    if (!s.doc || s.editingPages) return;
+    const contents = await api.readPDF(pdf).then(digest).catch(() => null);
+    if (!contents || contents === s.contents || pdf !== latest.current.path || !s.doc || s.editingPages) return;
+    // Undoing an earlier page edit would also undo the other device's.
+    s.undoStack = [];
+    s.redoStack = [];
+    await changePDF(async () => {});
+  });
+
   function close(pdf: string) {
-    saveTyped.flush(pdf);
-    saveNotes.flush(pdf);
+    s.savers?.notes.close();
+    s.savers?.annotations.close();
+    s.savers = null;
     savePosition.flush(pdf);
     clearTimeout(redrawTimer.current);
     observer.disconnect();
@@ -661,8 +710,7 @@ export default function Reader(props: Props) {
       s.notes = state.notes;
       s.annotations = state.annotations;
       s.editingNote = null;
-      saveNotes.cancel();
-      writeNotes(path);
+      saversFor(path).notes.save();
       saveAnnotations();
       return;
     }
@@ -737,11 +785,9 @@ export default function Reader(props: Props) {
     s.editingPages = true;
     try {
       // The library moves the saved position, notes and annotations along with the pages, so every pending save must land first.
-      saveTyped.flush(pdf);
-      saveNotes.flush(pdf);
       savePosition.cancel();
       writePosition(pdf);
-      await saving.current;
+      await flush();
       // An edit made while the file changes would be saved afterwards with the old page numbers, over the moved ones.
       // Unloaded notes and annotations can be neither edited nor saved, and the reload below brings them back.
       s.notes = null;
@@ -798,7 +844,7 @@ export default function Reader(props: Props) {
   function editPageNote(note: PageNote, text: string) {
     record(note.id);
     note.text = text;
-    saveTyped(latest.current.path);
+    saveTyped();
     update();
   }
 
@@ -941,7 +987,7 @@ export default function Reader(props: Props) {
 
   // A note left empty is discarded, so a stray click leaves nothing behind.
   function dropEmptyNote(note: PageNote) {
-    saveTyped.flush(latest.current.path);
+    s.savers?.annotations.flush().catch(() => {});
     if (s.editingNote === note.id) setEditingNote(null);
     update();
     if (note.text || !s.annotations) return;
@@ -956,15 +1002,14 @@ export default function Reader(props: Props) {
   /** Saves the annotations and shows the change. */
   function saveAnnotations() {
     update();
-    saveTyped.cancel();
-    writeAnnotations(latest.current.path);
+    saversFor(latest.current.path).annotations.save();
   }
 
   function editNote(page: number, text: string) {
     if (!s.notes) return;
     record(`note ${page}`);
     s.notes[page] = text;
-    saveNotes(latest.current.path);
+    saveNotes();
     update();
   }
 

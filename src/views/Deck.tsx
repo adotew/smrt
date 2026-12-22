@@ -7,6 +7,7 @@ import FlipCard from "../components/FlipCard.tsx";
 import Icon from "../components/Icon.tsx";
 import Markdown from "../components/Markdown.tsx";
 import { useFileChange } from "../lib/library.ts";
+import { createSaver } from "../lib/saver.ts";
 import { isDue, ratings, schedule, type Rating } from "../lib/review.ts";
 
 const api = window.smrt;
@@ -58,40 +59,31 @@ export default function Deck({
   const [added, setAdded] = useState<string | null>(null);
   /** The side each card shows while editing; missing means the front. */
   const [sides, setSides] = useState<Record<string, "front" | "back">>({});
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  /** Saves run one after another so an older one never lands last. */
-  const saving = useRef<Promise<void>>(Promise.resolve());
 
-  const name = path.split(/[\\/]/).pop()?.replace(/\.cards$/i, "");
+  const name = path.split(/[\\/]/).pop()!.replace(/\.cards$/i, "");
+  // Savers outlive a render, so they show another version through this.
+  const showRef = useRef(show);
+  showRef.current = show;
+  // The deck remounts for another path, so its first render's path stays right.
+  const [saver] = useState(() =>
+    createSaver<Card[]>({
+      name,
+      current: () => cardsRef.current,
+      write: (cards, base) => api.saveDeck(path, { cards }, base),
+      read: () => api.readDeck(path).then((deck) => deck.cards),
+      show: (cards) => showRef.current(cards),
+      onerror,
+    }),
+  );
   const studyableOf = (cards: Card[] | null) => cards?.filter((card) => card.front.trim() || card.back.trim()) ?? [];
   const studyable = studyableOf(cards);
   const studying = cards?.find((card) => card.id === queue[0]);
   const nextDue = Math.min(...studyable.map((card) => (card.review ? Date.parse(card.review.due) : Infinity)));
   const daysToNext = Math.max(1, Math.ceil((nextDue - Date.now()) / (24 * 60 * 60 * 1000)));
 
-  function save() {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-    const cards = cardsRef.current;
-    if (!cards) return;
-    saving.current = saving.current.then(() => api.saveDeck(path, { cards })).catch(onerror);
-  }
+  useImperativeHandle(ref, () => ({ flush: saver.flush, startEditing: () => setEditing(true) }));
 
-  function flush() {
-    if (timer.current) save();
-    return saving.current;
-  }
-
-  useImperativeHandle(ref, () => ({ flush, startEditing: () => setEditing(true) }));
-
-  useEffect(() => {
-    const onbeforeunload = () => void flush();
-    window.addEventListener("beforeunload", onbeforeunload);
-    return () => {
-      window.removeEventListener("beforeunload", onbeforeunload);
-      flush();
-    };
-  }, []);
+  useEffect(() => saver.close, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,6 +91,7 @@ export default function Deck({
       try {
         const next = (await api.readDeck(path)).cards;
         if (cancelled) return;
+        saver.loaded(next);
         setCards(next);
         setLoaded((n) => n + 1);
         // The sidebar's Edit Cards may have asked for editing before the deck loaded.
@@ -112,24 +105,31 @@ export default function Deck({
     };
   }, []);
 
-  // Shows the deck as an agent changed it, unless edits here are still waiting to be saved; those win.
+  // Shows the deck as an agent or another device changed it. Edits here that aren't saved yet go first; saving them finds
+  // the change and asks.
   useFileChange([path], async () => {
-    await saving.current;
-    if (timer.current || !cardsRef.current) return;
+    await saver.idle();
+    if (!cardsRef.current) return;
+    const edits = saver.edits();
     const next = await api.readDeck(path).then((deck) => deck.cards).catch(() => null);
-    if (!next || timer.current || JSON.stringify(next) === JSON.stringify(cardsRef.current)) return;
+    if (!next || edits !== saver.edits()) return;
+    saver.loaded(next);
+    if (JSON.stringify(next) !== JSON.stringify(cardsRef.current)) showRef.current(next);
+  });
+
+  /** Shows the cards on disk in place of these. */
+  function show(next: Card[]) {
     setCards(next);
     setLoaded((n) => n + 1);
     if (editingRef.current) return;
     // A study session under way carries on without the cards that went; otherwise the new cards are studied.
     if (queue.length) setQueue(queue.filter((id) => next.some((card) => card.id === id)));
     else study(false, next);
-  });
+  }
 
   function edit(id: string, side: "front" | "back", text: string) {
     setCards(cardsRef.current!.map((card) => (card.id === id ? { ...card, [side]: text } : card)));
-    clearTimeout(timer.current);
-    timer.current = setTimeout(save, 400);
+    saver.save(400);
   }
 
   function addCard() {
@@ -138,13 +138,13 @@ export default function Deck({
     setCards([...cards, { id, front: "", back: "" }]);
     setAdded(id);
     setEditing(true);
-    save();
+    saver.save();
   }
 
   function removeCard(id: string) {
     if (!cards) return;
     setCards(cards.filter((card) => card.id !== id));
-    save();
+    saver.save();
   }
 
   /** Studies the cards that are due, or every card when asked. */
@@ -165,7 +165,7 @@ export default function Deck({
     // Cards answered Again come back at the end of this session.
     setQueue(rating === "again" ? [...queue.slice(1), queue[0]] : queue.slice(1));
     setRevealed(false);
-    save();
+    saver.save();
   }
 
   useEffect(() => {
