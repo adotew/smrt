@@ -16,29 +16,15 @@ import { pathToFileURL } from "node:url";
 import { commandList, type Command } from "./commands.ts";
 import { createLibrary, withPageStyle } from "./library.ts";
 import pageStyle from "./page.css";
+import visualShell from "./visual.html";
 import monoFont from "../src/styles/fonts/jetbrains-mono-variable.ttf";
 import { checkForUpdates, startUpdates } from "./updates.ts";
+import { watchLibrary } from "./watch.ts";
 
 export type { Command } from "./commands.ts";
 export type Theme = "system" | "light" | "dark";
 
 const isMac = process.platform === "darwin";
-
-/**
- * The page a visual in a note runs in (src/components/visualView.ts), which writes in the HTML the note posts it. A
- * srcdoc or blob frame would take on the app's Content Security Policy and block the visual's scripts; this page, served
- * from its own scheme, has none.
- */
-const visualShell = `<!doctype html><meta charset="utf-8"><script>
-addEventListener("message", function write(event) {
-  if (event.source !== parent || typeof event.data?.smrtVisual !== "string") return;
-  removeEventListener("message", write);
-  document.open();
-  document.write(event.data.smrtVisual);
-  document.close();
-});
-addEventListener("load", () => parent.postMessage({ smrtVisualReady: true }, "*"));
-</script>`;
 
 // Dev runs show "Electron" otherwise.
 app.setName("Smrt");
@@ -278,31 +264,6 @@ function createHandlers(window: BrowserWindow) {
 
 export type Handlers = ReturnType<typeof createHandlers>;
 
-/**
- * Tells the renderer which library files changed on disk, so the sidebar and open files show changes agents make
- * through the MCP server (mcp.ts). The app's own saves are reported too; the renderer compares contents.
- */
-function watchLibrary(window: BrowserWindow) {
-  const root = fs.realpathSync(libraryPath);
-  let changed = new Set<string>();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  // shortcut: recursive fs.watch needs Node 20 on Linux, which Electron has; revisit if events are missed on a platform.
-  const watcher = fs.watch(root, { recursive: true }, (_event, filename) => {
-    if (!filename) return;
-    const relative = filename.toString();
-    // Temporary files from atomic writes, the history's manifest, hidden files and reading positions aren't news.
-    if (/\.tmp$|\.position\.json$/i.test(relative) || relative.split(path.sep).some((part) => part.startsWith("."))) return;
-    changed.add(path.join(root, relative));
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (!window.isDestroyed()) window.webContents.send("libraryChanged", [...changed]);
-      changed = new Set();
-    }, 150);
-  });
-  watcher.on("error", (error) => console.error("Watching the library failed:", error));
-  window.on("closed", () => watcher.close());
-}
-
 app.whenReady().then(() => {
   protocol.handle("smrt-file", async (request) => {
     if (request.url === "smrt-file://app/page.css") return new Response(pageStyle, { headers: { "content-type": "text/css" } });
@@ -335,7 +296,10 @@ app.whenReady().then(() => {
     webPreferences: { preload: path.join(__dirname, "preload.cjs") },
   });
   buildMenu(window);
-  watchLibrary(window);
+  const unwatch = watchLibrary(libraryPath, (paths) => {
+    if (!window.isDestroyed()) window.webContents.send("libraryChanged", paths);
+  });
+  window.on("closed", unwatch);
   app.on("second-instance", () => {
     if (!window.isDestroyed()) window.show();
     else settingsWindow?.show();

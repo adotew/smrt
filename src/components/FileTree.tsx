@@ -12,12 +12,11 @@ import {
 } from "@headless-tree/core";
 import { useTree } from "@headless-tree/react";
 import type { Folder } from "../../electron/library.ts";
-import { filesOf } from "../lib/library.ts";
+import { fileType, filesOf } from "../lib/library.ts";
 import { contextMenu, type MenuItem } from "./ContextMenu.tsx";
 import EmptyState from "./EmptyState.tsx";
 import FileIcon from "./FileIcon.tsx";
 import Icon from "./Icon.tsx";
-import { fileType } from "./Pane.tsx";
 
 const api = window.smrt;
 const ROOT_ID = "__root__";

@@ -25,8 +25,8 @@ import FileIcon from "./components/FileIcon.tsx";
 import FileTree, { addToFolder, addToFolderItems, type FileTreeHandle } from "./components/FileTree.tsx";
 import Icon, { IconButton } from "./components/Icon.tsx";
 import Logo from "./components/Logo.tsx";
-import { allFiles, announceChanges, store, useLibrary } from "./lib/library.ts";
-import Pane, { fileType, type PaneHandle } from "./components/Pane.tsx";
+import { allFiles, announceChanges, fileType, store, useLibrary } from "./lib/library.ts";
+import Pane, { type PaneHandle } from "./components/Pane.tsx";
 import PaneEdges from "./components/PaneEdges.tsx";
 import QuickOpen from "./components/QuickOpen.tsx";
 

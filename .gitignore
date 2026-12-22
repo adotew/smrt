@@ -4,3 +4,4 @@ release/
 build/
 .DS_Store
 .dev-data/
+dist-web/

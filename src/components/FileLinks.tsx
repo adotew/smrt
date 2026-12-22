@@ -4,8 +4,7 @@ import { Extension } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/suggestion";
 import FileIcon from "./FileIcon.tsx";
-import { fileType } from "./Pane.tsx";
-import { allFiles, store } from "../lib/library.ts";
+import { allFiles, fileType, store } from "../lib/library.ts";
 import { linkLabel, relativeLink } from "../lib/links.ts";
 
 type File = ReturnType<typeof allFiles>[number];

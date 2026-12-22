@@ -7,6 +7,7 @@ import { WarmTooltipGroup } from "@/components/ui/warm-tooltip";
 import MarkdownEditor, { type MarkdownEditorHandle } from "./MarkdownEditor.tsx";
 import QuizFile from "../views/QuizFile.tsx";
 import Reader, { type ReaderHandle } from "../views/Reader.tsx";
+import { fileType } from "../lib/library.ts";
 import { ease, grow } from "../lib/transitions.ts";
 
 export interface PaneHandle {
@@ -28,11 +29,6 @@ export interface PaneHandle {
   addNote: () => void;
   addImage: () => void;
 }
-
-const FILE_TYPES = ["md", "cards", "quiz", "html"] as const;
-
-export const fileType = (path: string) =>
-  FILE_TYPES.find((type) => path.toLowerCase().endsWith(`.${type}`)) ?? "pdf";
 
 export default function Pane({
   ref,

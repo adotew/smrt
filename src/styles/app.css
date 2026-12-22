@@ -2310,3 +2310,113 @@ dialog.quick-open {
   background: none;
   box-shadow: none;
 }
+
+/* Web app (src/web/Web.tsx): the library as lists, after iOS's inset grouped lists, on a phone's whole screen. */
+
+.web {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--sidebar);
+  font-size: 17px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.web-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex: none;
+  height: calc(44px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 52px 0;
+  border-bottom: 1px solid var(--separator);
+}
+
+.web-bar h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.web-back {
+  position: absolute;
+  left: max(4px, env(safe-area-inset-left));
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--tint);
+}
+
+.web-main {
+  position: relative;
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
+.web-list {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 20px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
+}
+
+.web-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--background);
+  text-align: left;
+}
+
+.web-row + .web-row {
+  box-shadow: inset 0 1px 0 var(--separator);
+}
+
+.web-row:first-child {
+  border-radius: 10px 10px 0 0;
+}
+
+.web-row:last-child {
+  border-radius: 0 0 10px 10px;
+}
+
+.web-row:only-child {
+  border-radius: 10px;
+}
+
+.web-row:active {
+  background: var(--hover);
+}
+
+.web-row-name {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.web-row > .icon:first-child {
+  color: var(--tint);
+}
+
+.web-row > .icon:last-child {
+  color: var(--tertiary);
+}
+
+@media (max-width: 600px) {
+  .markdown-content .ProseMirror {
+    padding: 24px 20px 64px;
+  }
+}

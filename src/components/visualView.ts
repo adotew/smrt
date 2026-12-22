@@ -7,15 +7,15 @@ const INITIAL_HEIGHT = 150;
 const MAX_HEIGHT = 2000;
 /** How far outside the window a visual starts loading, so it is ready by the time it scrolls into view. */
 const PRELOAD = "1000px";
-/** Served by main.ts; it writes in the HTML posted to it. */
-const SHELL = "smrt-file://app/visual.html";
+/** Served by main.ts or server.ts; it writes in the HTML posted to it. */
+const SHELL = `${window.smrt.fileBase}app/visual.html`;
 
 /**
  * Comes before the visual's own HTML: the app's page stylesheet, as HTML pages get, and a script that marks the page as
  * a visual, so page.css drops its reading column, and tells the note its height, so the frame fits it. In a block, so
  * its names can't clash with the visual's own globals.
  */
-const head = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="smrt-file://app/page.css"><script>{
+const head = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${window.smrt.fileBase}app/page.css"><script>{
   document.documentElement.setAttribute("data-smrt-visual", "");
   const post = () => parent.postMessage({ smrtVisualHeight: Math.ceil(document.body.getBoundingClientRect().height) }, "*");
   addEventListener("DOMContentLoaded", () => { new ResizeObserver(post).observe(document.body); post(); });

@@ -8,10 +8,13 @@
   "scripts": {
     "start": "npm run build && electron .",
     "dev": "node scripts/dev.ts",
+    "dev:web": "node scripts/dev-web.ts",
     "seed": "node scripts/seed.ts",
     "test": "node --test",
     "check": "tsc -p .",
     "build": "node scripts/electron.ts && vite build",
+    "build:web": "node scripts/electron.ts && vite build --mode web",
+    "deploy": "node scripts/deploy.ts",
     "package": "npm run build && electron-packager . Smrt --out=release --overwrite --icon=assets/Smrt --ignore=\"^/(?!build($|/)|dist($|/)|node_modules($|/)|package\\.json$)|^/node_modules/\\.vite($|/)\" --asar.unpack=\"**/{.**,**}/**/*.node\"",
     "dmg": "npm run package -- --arch=arm64 --osx-sign && node scripts/dmg.ts"
   },

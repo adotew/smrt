@@ -1,23 +1,15 @@
 // An MCP server that lets agents such as Claude read and change the library over stdio. It runs without the app,
 // through the app's own binary with ELECTRON_RUN_AS_NODE=1 (or with Node), so it can't use Electron's APIs.
-import os from "node:os";
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import htmlGuide from "../docs/html-pages.md";
 import { createAgent, HIGHLIGHT_COLORS } from "./agent.ts";
+import { userData } from "./userData.ts";
 
 // stdout carries the protocol, so anything a library logs goes to stderr instead.
 console.log = console.info = console.warn = console.error;
-
-/** Where Electron keeps Smrt's data, as `app.getPath("userData")` gives it in main.ts. */
-function userData() {
-  if (process.env.SMRT_USER_DATA) return path.resolve(process.env.SMRT_USER_DATA);
-  if (process.platform === "darwin") return path.join(os.homedir(), "Library", "Application Support", "Smrt");
-  if (process.platform === "win32") return path.join(process.env.APPDATA ?? path.join(os.homedir(), "AppData", "Roaming"), "Smrt");
-  return path.join(process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"), "Smrt");
-}
 
 const agent = createAgent(path.join(userData(), "Library"), path.join(userData(), "History.git"));
 

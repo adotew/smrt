@@ -187,7 +187,7 @@ export default function Deck({
       {cards?.length === 0 ? (
         <EmptyState icon="cards" title="Add your first card" action={{ label: "Add Card", run: addCard }} />
       ) : cards && !editing ? (
-        <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center gap-6 px-10 py-14">
+        <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center gap-6 px-5 py-8 sm:px-10 sm:py-14">
           {studying ? (
             <>
               <div
@@ -205,7 +205,7 @@ export default function Deck({
               </div>
               <FlipCard
                 key={`${studying.id}-${loaded}`}
-                className="aspect-[3/2] w-full"
+                className="aspect-[4/5] w-full sm:aspect-[3/2]"
                 flipped={revealed}
                 onFlippedChange={setRevealed}
                 front={
@@ -249,7 +249,7 @@ export default function Deck({
         </div>
       ) : (
         cards && (
-          <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-10 pt-14 pb-24">
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 pt-8 pb-24 sm:px-10 sm:pt-14">
             <header className="mb-2 flex items-center gap-3">
               <h1 className="m-0 flex-1 text-2xl font-semibold">{name}</h1>
               <span className="text-muted-foreground text-sm">

@@ -6,6 +6,8 @@ export type SmrtApi = {
   [K in Exclude<keyof Handlers, "importPDFFile">]: (...args: Parameters<Handlers[K]>) => Promise<Awaited<ReturnType<Handlers[K]>>>;
 } & {
   platform: NodeJS.Platform;
+  /** Where app and library files load from: `${fileBase}app/page.css`, `${fileBase}library/<absolute path>`. */
+  fileBase: string;
   /** Imports a PDF dropped from outside, so the renderer can only name files the person actually dropped. */
   importDroppedPDF(file: File, folder: string): Promise<string>;
   on(channel: "fullscreen" | "invertPDFs", listener: (value: boolean) => void): void;
@@ -49,6 +51,8 @@ const channels: Record<Exclude<keyof Handlers, "importPDFFile">, true> = {
 
 contextBridge.exposeInMainWorld("smrt", {
   platform: process.platform,
+  // Served by the smrt-file protocol in main.ts.
+  fileBase: "smrt-file://",
   importDroppedPDF: (file: File, folder: string) => ipcRenderer.invoke("importPDFFile", webUtils.getPathForFile(file), folder),
   ...Object.fromEntries(
     Object.keys(channels).map((channel) => [channel, (...args: unknown[]) => ipcRenderer.invoke(channel, ...args)]),

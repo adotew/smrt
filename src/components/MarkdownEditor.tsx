@@ -14,11 +14,14 @@ export interface MarkdownEditorHandle {
 export default function MarkdownEditor({
   ref,
   path,
+  editable = true,
   onOpenFile,
   onerror,
 }: {
   ref?: Ref<MarkdownEditorHandle>;
   path: string;
+  /** False shows the file read-only, as the web app does. */
+  editable?: boolean;
   /** Opens a file a link leads to. */
   onOpenFile: (path: string) => void;
   onerror: (error: unknown) => void;
@@ -96,7 +99,8 @@ export default function MarkdownEditor({
           key={loaded}
           ref={editor}
           className="markdown-content"
-          blockHandles
+          editable={editable}
+          blockHandles={editable}
           filePath={path}
           onOpenFile={onOpenFile}
           value={initial}

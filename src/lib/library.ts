@@ -16,6 +16,11 @@ function readRecent(): string[] {
   }
 }
 
+const FILE_TYPES = ["md", "cards", "quiz", "html"] as const;
+
+export const fileType = (path: string) =>
+  FILE_TYPES.find((type) => path.toLowerCase().endsWith(`.${type}`)) ?? "pdf";
+
 export function filesOf(folder: Folder) {
   return [...folder.pdfs, ...folder.markdown, ...folder.decks, ...folder.quizzes, ...folder.html];
 }

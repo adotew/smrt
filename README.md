@@ -80,6 +80,40 @@ git --git-dir ~/Library/Application\ Support/Smrt/History.git log --stat
 A revert stops without changing anything if a file has been edited since. Open files and the sidebar
 update as an agent changes them.
 
+## On your phone
+
+Smrt has a web app for phones: browse the library, study decks, take quizzes, and read markdown files
+and HTML pages. PDFs and editing stay in the desktop app. It runs on a server of your own, such as a
+home server, which keeps a copy of the library; agents can work there too.
+
+1. Install it on a Linux server with Node 24 or later, over SSH:
+
+   ```sh
+   npm run deploy -- <ssh host>
+   ```
+
+   This puts the web app and the MCP server in `~/.local/share/smrt` and runs the web app as the systemd
+   user service `smrt-web`, on `127.0.0.1:4310`. Its library is in `~/.config/Smrt/Library`, where the
+   MCP server looks too, so for agents on the server use `"command": "node", "args":
+   ["/home/<you>/.local/share/smrt/build/mcp.cjs"]`. Run the same command again to update it.
+
+2. Reach it from your phone over a private network. Anyone who can reach the web app can read your library
+   and study its decks, so don't expose it to the internet. With [Tailscale](https://tailscale.com):
+
+   ```sh
+   sudo tailscale serve --bg --https=8444 http://127.0.0.1:4310
+   ```
+
+   Open `https://<server>.<tailnet>.ts.net:8444` on your phone and add it to the Home Screen.
+
+3. Keep the library the same on your computer and the server with [Syncthing](https://syncthing.net):
+   share the `Library` folder only, never `History.git`, and ignore `/.manifest` and `*.tmp`. Each
+   computer keeps its own history. If you study a deck on your phone while you edit it on your computer,
+   Syncthing keeps both versions and marks one as a conflict.
+
+To work on the web app, run `npm run dev:web`. It serves the sample library at
+http://localhost:5174/web.html, and on your network for a phone.
+
 ## Install
 
 On an Apple Silicon Mac, download `Smrt-<version>-arm64.dmg` from the

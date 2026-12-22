@@ -11,9 +11,13 @@ and quizzes, and opening HTML pages. See README.md for what it does from the use
   - `preload.ts`: exposes the handlers as `window.smrt`.
   - `mcp.ts`: the MCP server agents use, run without the app; its tools are in `agent.ts`, which records every
     change in the git history in `history.ts`. `pdfText.ts` reads PDFs' text for it.
+  - `server.ts`: the web app's server, also run without the app. It offers a few handlers over HTTP and
+    reports library changes as server-sent events.
 - `src/` is the React renderer.
   - `App.tsx`: the dockview layout, sidebars, dialogs and menu commands.
   - `views/`: one view per file type.
+  - `web/`: the phone web app (`web.html`). `bridge.ts` makes `window.smrt` call `electron/server.ts`, so the
+    views work unchanged; only the handlers the server lists work there.
   - `components/`: shared UI; `components/ui/` holds shadcn components.
   - `lib/`: logic without UI, tested beside it.
   - `styles/`: `app.css` for the app, `tailwind.css` for Tailwind and shadcn.
@@ -29,6 +33,8 @@ Node 24 runs the TypeScript scripts and tests directly.
 - `npm run check`: type-checks everything.
 - `npm test`: runs the `*.test.ts` files with `node:test`.
 - `npm run build`: bundles `electron/` into `build/` and the renderer into `dist/`.
+- `npm run dev:web`: the web app with hot reload, against the sample library. `npm run build:web` builds it
+  into `dist-web/`, and `npm run deploy -- <ssh host>` installs it on a server (see README.md).
 
 Run `npm run check` and `npm test` before you call something done. For UI changes, also try them in
 `npm run dev`.

@@ -89,10 +89,12 @@ export interface Folder {
   html: { name: string; path: string }[];
 }
 
-const pageStyleLink = '<link rel="stylesheet" href="smrt-file://app/page.css">';
-
-/** Puts the app's page stylesheet first in an HTML page's head, so the page's own styles come after and win. */
-export function withPageStyle(html: string) {
+/**
+ * Puts the app's page stylesheet first in an HTML page's head, so the page's own styles come after and win. The web
+ * server (server.ts) serves the stylesheet at its own address.
+ */
+export function withPageStyle(html: string, href = "smrt-file://app/page.css") {
+  const pageStyleLink = `<link rel="stylesheet" href="${href}">`;
   // The space in (\s...) keeps <header> from matching.
   const head = /<head(\s[^>]*)?>/i.exec(html) ?? /^\s*<!doctype[^>]*>/i.exec(html);
   const at = head ? head.index + head[0].length : 0;
