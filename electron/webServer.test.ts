@@ -21,6 +21,7 @@ async function setup(t: TestContext) {
     libraryPath,
     versionsPath: path.join(dir, "Versions"),
     trashPath: path.join(dir, "Trash"),
+    backupPath: path.join(dir, "backup"),
     webPath,
     pdfjsPath: path.resolve(import.meta.dirname, "../node_modules/pdfjs-dist"),
     pageStyle: "",
@@ -170,4 +171,21 @@ test("hosts are localhost, addresses, Tailscale's names and those listed", () =>
   for (const host of [undefined, "", "evil.example", "ts.net.evil.example", "evilts.net", "localhost.evil.example", "127.0.0.1.evil.example"]) {
     assert.ok(!knownHost(host, ["box.local"]), String(host));
   }
+});
+
+test("backups are reported overdue after two nights without one", async (t) => {
+  const { dir, call } = await setup(t);
+  assert.equal(await call("readBackup"), null);
+  const backup = path.join(dir, "backup");
+  fs.mkdirSync(backup);
+  fs.writeFileSync(path.join(backup, "env"), "");
+  assert.deepEqual(await call("readBackup"), { last: null, overdue: true });
+  const worked = async (hoursAgo: number) => {
+    // As `date` writes it in scripts/backup.sh.
+    const last = new Date(Date.now() - hoursAgo * 60 * 60 * 1000).toISOString().replace(/\.\d+Z/, "Z");
+    fs.writeFileSync(path.join(backup, "last-success"), `${last}\n`);
+    return call("readBackup");
+  };
+  assert.equal((await worked(26)).overdue, false);
+  assert.equal((await worked(51)).overdue, true);
 });

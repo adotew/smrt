@@ -131,7 +131,12 @@ every command. The web app follows the device's light or dark mode, and each bro
 
    It asks for the storage's keys, makes the first backup, checks that it restores, and turns on the nightly timer. Keep
    the password it points you to somewhere else too: without it the backups can't be read. `./backup.sh test` restores
-   the latest backup to a temporary folder and compares it with the library.
+   the latest backup to a temporary folder and compares it with the library. The web app says so when two nights have
+   gone by without a backup.
+
+   Backups are never pruned, so the storage can refuse to delete them, which protects them if the server is broken into.
+   On R2, add bucket lock rules without an end for the prefixes `data/`, `index/`, `snapshots/`, `keys/` and `config`,
+   but not `locks/`, which restic has to clear.
 
 Files deleted through the web app move to `~/.config/Smrt/Trash` on the server, in a folder named after when they
 were deleted (in UTC), and are removed for good after 30 days. To put one back, move it to the same place in

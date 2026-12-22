@@ -2322,6 +2322,31 @@ dialog.quick-open {
   color: var(--foreground);
 }
 
+/* On the other side from .not-saved, as both can show at once (components/BackupNotice.tsx). */
+.backup-notice {
+  position: fixed;
+  left: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px 7px 14px;
+  font-size: 13px;
+  color: var(--foreground);
+}
+
+.backup-notice button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--label);
+}
+
 /* Web app (src/web/Web.tsx): the library as lists, after iOS's inset grouped lists, on a phone's whole screen. */
 
 .web {

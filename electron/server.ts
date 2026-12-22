@@ -1,6 +1,7 @@
 // Runs the web app's server (webServer.ts). Like mcp.ts it runs with Node, without Electron, and both default to the
 // same library. Anyone who can reach it can read and change the library, so it listens on localhost only; publish it on
 // a private network, such as with `tailscale serve`.
+import os from "node:os";
 import path from "node:path";
 import monoFont from "../src/styles/fonts/jetbrains-mono-variable.ttf";
 import pageStyle from "./page.css";
@@ -19,6 +20,7 @@ const { server } = createWebServer({
   libraryPath,
   versionsPath,
   trashPath,
+  backupPath: process.env.SMRT_BACKUP_CONFIG ?? path.join(os.homedir(), ".config", "smrt-backup"),
   webPath: path.join(__dirname, "../dist-web"),
   pdfjsPath: path.join(__dirname, "../node_modules/pdfjs-dist"),
   pageStyle,

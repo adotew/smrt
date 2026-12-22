@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { Folder } from "../../electron/library.ts";
+import BackupNotice from "../components/BackupNotice.tsx";
 import EmptyState from "../components/EmptyState.tsx";
 import FileIcon from "../components/FileIcon.tsx";
 import Icon from "../components/Icon.tsx";
@@ -107,6 +108,7 @@ export default function Web() {
         )}
       </main>
       <Saving />
+      <BackupNotice />
       <SettingsDialog open={showingSettings} onClose={() => setShowingSettings(false)} />
     </div>
   );

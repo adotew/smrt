@@ -5,6 +5,7 @@ import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { backupState } from "./backup.ts";
 import { createLibrary, withPageStyle } from "./library.ts";
 import type { Handlers } from "./main.ts";
 import { createTrash } from "./trash.ts";
@@ -90,6 +91,8 @@ export interface WebServerOptions {
   libraryPath: string;
   versionsPath: string;
   trashPath: string;
+  /** The settings of scripts/backup.sh, where it notes when a backup last worked. */
+  backupPath: string;
   /** The built web app, dist-web/. */
   webPath: string;
   /** The pdfjs-dist package, whose fonts and decoders pdf.js loads as it needs them. */
@@ -108,7 +111,7 @@ export function createWebServer(options: WebServerOptions) {
   // PDFs are read from /files/ and imported by `importPDF` below, as JSON can't carry their bytes.
   const { inLibrary, urlFile: _urlFile, importPDF: _importPDF, readPDF: _readPDF, ...exposed } = library;
   /** The calls the web app makes, as main.ts's handlers name them; anything else is refused. */
-  const handlers = exposed satisfies Partial<Handlers>;
+  const handlers = { ...(exposed satisfies Partial<Handlers>), readBackup: () => backupState(options.backupPath) };
 
   /**
    * Changes run one after another, as two devices editing the same PDF's pages at once would mix up its files. Reads

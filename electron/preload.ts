@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
+import type { BackupState } from "./backup.ts";
 import type { Command, Handlers } from "./main.ts";
 
 /** `window.smrt`: each handler in main.ts, invoked over IPC. */
@@ -12,6 +13,8 @@ export type SmrtApi = {
   fileBase: string;
   /** Imports a PDF dropped from outside, so the renderer can only name files the person actually dropped. */
   importDroppedPDF(file: File, folder: string): Promise<string>;
+  /** How the web app's server is doing with its backups; the desktop app has no server. */
+  readBackup?(): Promise<BackupState | null>;
   /** Each returns a function that stops listening. */
   on(channel: "fullscreen" | "invertPDFs", listener: (value: boolean) => void): () => void;
   on(channel: "command", listener: (value: Command) => void): () => void;

@@ -20,6 +20,7 @@ import {
 import { commandFor, commandList, formatAccelerator, type Command, type CommandInfo } from "../electron/commands.ts";
 import type { Folder } from "../electron/library.ts";
 import { Button } from "./components/ui/button.tsx";
+import BackupNotice from "./components/BackupNotice.tsx";
 import ContextMenu, { contextMenu } from "./components/ContextMenu.tsx";
 import FileIcon from "./components/FileIcon.tsx";
 import FileTree, { addToFolder, addToFolderItems, type FileTreeHandle } from "./components/FileTree.tsx";
@@ -802,6 +803,7 @@ export default function App() {
 
       <ContextMenu />
       <Saving />
+      <BackupNotice />
       <SettingsDialog open={showingSettings} onClose={() => setShowingSettings(false)} />
       <QuickOpen
         open={quickOpening}
