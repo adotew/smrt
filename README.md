@@ -85,15 +85,16 @@ update as an agent changes them.
 
 ## Install
 
-1. Install it on a Linux server with Node 24 or later, over SSH:
+1. Install it on a Linux server with Node 24 or later, from a checkout on that server:
 
    ```sh
-   npm run deploy -- <ssh host>
+   npm install
+   npm run deploy
    ```
 
    This puts the web app and the `smrt` command in `~/.local/share/smrt` and runs the web app as the systemd
    user service `smrt-web`, on `127.0.0.1:4310`. Its library is in `~/.config/Smrt/Library`, where
-   `smrt` looks too. Run the same command again to update it.
+   `smrt` looks too. Run the same commands again after `git pull` to update it.
 
 2. Reach it from your other devices over a private network. There is no login: anyone who can reach the web app can
    read, change and delete everything in your library, so don't expose it to the internet. With

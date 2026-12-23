@@ -1,12 +1,13 @@
-import { execFileSync, execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-const host = process.argv[2];
-if (!host) {
-  console.error("Usage: npm run deploy -- <ssh host>");
-  process.exit(1);
-}
 const dir = ".local/share/smrt";
-const run = (command: string, args: string[]) => execFileSync(command, args, { stdio: "inherit" });
+const target = path.join(os.homedir(), dir);
+const bin = path.join(os.homedir(), ".local/bin");
+const units = path.join(os.homedir(), ".config/systemd/user");
+const run = (command: string, args: string[], cwd?: string) => execFileSync(command, args, { stdio: "inherit", cwd });
 
 const service = `[Unit]
 Description=Smrt web app
@@ -21,13 +22,15 @@ WantedBy=default.target
 `;
 
 run("npm", ["run", "build"]);
-execSync(
-  `COPYFILE_DISABLE=1 tar --no-xattrs -cz build dist package.json package-lock.json | ssh ${host} 'mkdir -p ${dir} && cd ${dir} && rm -rf build dist dist-web && tar -xz'`,
-  { stdio: "inherit" },
-);
-run("ssh", [
-  host,
-  `mkdir -p .config/systemd/user && cd ${dir} && npm ci --omit=dev --no-audit --no-fund --loglevel=error && mkdir -p ~/.local/bin && ln -sfn ../share/smrt/build/cli.cjs ~/.local/bin/smrt && cat > ~/.config/systemd/user/smrt-web.service <<'EOF'
-${service}EOF
-systemctl --user daemon-reload && systemctl --user enable smrt-web && systemctl --user restart smrt-web`,
-]);
+for (const folder of [target, bin, units]) fs.mkdirSync(folder, { recursive: true });
+for (const name of ["build", "dist", "package.json", "package-lock.json"]) {
+  fs.rmSync(path.join(target, name), { recursive: true, force: true });
+  fs.cpSync(name, path.join(target, name), { recursive: true });
+}
+run("npm", ["ci", "--omit=dev", "--no-audit", "--no-fund", "--loglevel=error"], target);
+fs.rmSync(path.join(bin, "smrt"), { force: true });
+fs.symlinkSync("../share/smrt/build/cli.cjs", path.join(bin, "smrt"));
+fs.writeFileSync(path.join(units, "smrt-web.service"), service);
+run("systemctl", ["--user", "daemon-reload"]);
+run("systemctl", ["--user", "enable", "smrt-web"]);
+run("systemctl", ["--user", "restart", "smrt-web"]);
