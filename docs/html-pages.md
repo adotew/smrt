@@ -67,7 +67,7 @@ inside the markdown note, in a fenced block marked `html live`. Smrt runs it in 
 - Keep it self-contained, with inline `<style>` and `<script>`: files beside the note don't load.
 - Visuals load as they scroll into view, so a note can hold many. Still, prefer plain markdown,
   such as a table or a list, where it explains as well.
-- Use `edit_markdown` to change one visual without rewriting the note.
+- Use `smrt edit` to change one visual without rewriting the note.
 
 ## Behaviour
 

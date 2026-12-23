@@ -42,13 +42,13 @@ test("highlights and notes are added beside the PDF, which stays as it was", asy
 
 test("markdown is written and edited, and changes need a message", async () => {
   const { agent, file } = await setup();
-  await assert.rejects(agent.writeMarkdown("Claude", "Biology/Summary.md", "# Cells\n", " "), /message/);
-  await agent.writeMarkdown("Claude", "Biology/Summary.md", "# Cells\n\nDraft.\n", "Summarise cells");
-  await assert.rejects(agent.writeMarkdown("Claude", "Biology/Summary.md", "x", "Again"), /already exists/);
-  await agent.editMarkdown("Claude", "Biology/Summary.md", [{ old_text: "Draft.", new_text: "Final." }, { old_text: "", new_text: "More." }], "Edit");
+  await assert.rejects(agent.writeMarkdown("Claude", "Biology/Summary.md", "# Cells\n", "create", " "), /-m/);
+  await agent.writeMarkdown("Claude", "Biology/Summary.md", "# Cells\n\nDraft.\n", "create", "Summarise cells");
+  await assert.rejects(agent.writeMarkdown("Claude", "Biology/Summary.md", "x", "create", "Again"), /already exists/);
+  await agent.editMarkdown("Claude", "Biology/Summary.md", [{ old: "Draft.", new: "Final." }, { old: "", new: "More." }], "Edit");
   assert.equal(fs.readFileSync(file("Biology", "Summary.md"), "utf8"), "# Cells\n\nFinal.\nMore.");
-  await assert.rejects(agent.writeMarkdown("Claude", "Nowhere/Summary.md", "x", "Write"), /doesn't exist/);
-  await assert.rejects(agent.writeMarkdown("Claude", "../Outside.md", "x", "Write"), /outside the library/);
+  await assert.rejects(agent.writeMarkdown("Claude", "Nowhere/Summary.md", "x", "create", "Write"), /doesn't exist/);
+  await assert.rejects(agent.writeMarkdown("Claude", "../Outside.md", "x", "create", "Write"), /outside the library/);
   assert.match(await agent.historyLog(), /Claude: Edit\n.*Claude: Summarise cells/);
 });
 
@@ -86,7 +86,7 @@ test("hidden files are out of reach, and a hidden PDF still keeps its folder fro
   await assert.rejects(agent.rename("Claude", "Biology/Cells.pdf", ".Cells", "Hide"), /can't start with/);
   await assert.rejects(agent.createFolder("Claude", "Biology/.Hidden", "Hide"), /can't start with/);
   await assert.rejects(agent.move("Claude", "Biology/Cells.pdf", ".Hidden", "Hide"), /can't start with/);
-  await assert.rejects(agent.writeMarkdown("Claude", "Biology/.Notes.md", "x", "Hide"), /can't start with/);
+  await assert.rejects(agent.writeMarkdown("Claude", "Biology/.Notes.md", "x", "create", "Hide"), /can't start with/);
   fs.renameSync(file("Biology", "Cells.pdf"), file("Biology", ".Cells.pdf"));
   await assert.rejects(agent.trash("Claude", "Biology", "Delete"), /can't be deleted/);
   assert.ok(fs.existsSync(file("Biology", ".Cells.pdf")));

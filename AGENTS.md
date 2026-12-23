@@ -3,13 +3,15 @@
 A web app for PDFs with notes, markdown, flashcards, quizzes and HTML pages, served from the user's own server.
 README.md describes its features.
 
-- `server/`: reading and writing the library (`library/`), the web server (`web/`) and the MCP server for agents (`mcp/`).
+- `server/`: reading and writing the library (`library/`), the web server (`web/`) and the `smrt` command for agents (`cli/`).
 - `src/`: the React app. `web/main.tsx` shows `App.tsx` on wide screens and `web/Web.tsx` on phones.
-- `docs/html-pages.md`: how to write HTML pages for the library. The MCP server gives it to agents.
+- `docs/html-pages.md`: how to write HTML pages for the library. `smrt guide` prints it for agents.
 
 ## Commands
 
 - `npm run dev`: hot reload, with a sample library in `.dev-data/`. Changes under `server/` need a restart.
+- `SMRT_USER_DATA=.dev-data node build/cli.cjs`: the `smrt` command on the sample library, after `node scripts/build.ts`.
+  Without `SMRT_USER_DATA` it changes the real library.
 - `npm run check` and `npm test`: run both before calling something done, and try UI changes in `npm run dev`.
 
 ## Rules

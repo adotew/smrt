@@ -10,6 +10,12 @@ export const HIGHLIGHT_COLORS = ["yellow", "orange", "red", "pink", "purple", "b
 const TEXT_TYPES = [".md", ".cards", ".quiz", ".html"];
 const PAGES_AT_ONCE = 30;
 
+export type WriteMode = "create" | "append" | "replace";
+export interface Edit {
+  old: string;
+  new: string;
+}
+
 export function createAgent(libraryPath: string, gitdir: string) {
   const library = createLibrary(libraryPath, {
     trash: (file) => fs.promises.rm(file, { recursive: true, force: true }),
@@ -44,12 +50,12 @@ export function createAgent(libraryPath: string, gitdir: string) {
     const folder = path.dirname(resolved);
     if (folder === root) throw new Error("Files must be placed inside a folder.");
     if (!fs.existsSync(folder) || !fs.statSync(folder).isDirectory()) {
-      throw new Error(`The folder “${relative(folder)}” doesn't exist; create it first.`);
+      throw new Error(`The folder “${relative(folder)}” doesn't exist; create it with “smrt mkdir” first.`);
     }
     if (/[\\/:*?"<>|\0]/.test(path.basename(resolved))) {
       throw new Error('Use a name without any of these characters: \\ / : * ? " < > |');
     }
-    if (fs.existsSync(resolved) && !overwrite) throw new Error(`“${file}” already exists; pass overwrite to replace it.`);
+    if (fs.existsSync(resolved) && !overwrite) throw new Error(`“${file}” already exists; pass --overwrite to replace it.`);
     return resolved;
   }
 
@@ -58,7 +64,7 @@ export function createAgent(libraryPath: string, gitdir: string) {
   }
 
   const record = <T>(message: string, author: string, change: () => T | Promise<T>) => {
-    if (typeof message !== "string" || !message.trim()) throw new Error("Describe the change in `message`; it's shown in the history.");
+    if (typeof message !== "string" || !message.trim()) throw new Error("Say what the change does with -m; it's shown in the history.");
     return history.record(message.trim(), author, change);
   };
 
@@ -94,7 +100,7 @@ export function createAgent(libraryPath: string, gitdir: string) {
     if (from > count) throw new Error(`“${file}” has ${count} pages.`);
     const pages: string[] = [];
     for (let page = from; page <= to; page++) pages.push(`--- Page ${page} ---\n${await pageText(resolved, page)}`);
-    const rest = to < count ? `\n\n(Pages ${to + 1}–${count} not shown; pass first_page to read on.)` : "";
+    const rest = to < count ? `\n\n(Pages ${to + 1}–${count} not shown; pass --pages ${to + 1}- to read on.)` : "";
     return `“${file}”, pages ${from}–${to} of ${count}.\n\n${pages.join("\n\n")}${rest}`;
   }
 
@@ -122,7 +128,7 @@ export function createAgent(libraryPath: string, gitdir: string) {
   function readFile(file: string) {
     const resolved = existing(file);
     if (!TEXT_TYPES.some((type) => resolved.toLowerCase().endsWith(type))) {
-      throw new Error("Only markdown files, decks, quizzes and HTML pages can be read this way; use read_pdf for PDFs.");
+      throw new Error("Only PDFs, markdown files, decks, quizzes and HTML pages can be read.");
     }
     return fs.readFileSync(resolved, "utf8");
   }
@@ -168,28 +174,35 @@ export function createAgent(libraryPath: string, gitdir: string) {
     return results.join("\n") + (results.length >= limit ? `\n(First ${limit} matches only.)` : "");
   }
 
-  async function writeMarkdown(author: string, file: string, content: string, message: string, overwrite = false) {
-    const resolved = writable(file, ".md", overwrite);
-    const { commit } = await record(message, author, () => writeText(resolved, content));
+  const append = (text: string, added: string) => text + (text && !text.endsWith("\n") ? "\n" : "") + added;
+
+  async function writeMarkdown(author: string, file: string, content: string, mode: WriteMode, message: string) {
+    const resolved = writable(file, ".md", mode !== "create");
+    const { commit } = await record(message, author, () => {
+      const before = mode === "append" && fs.existsSync(resolved) ? fs.readFileSync(resolved, "utf8") : "";
+      writeText(resolved, append(before, content));
+    });
     return describeCommit(commit, `Wrote “${file}”.`);
   }
 
-  async function editMarkdown(author: string, file: string, edits: { old_text: string; new_text: string }[], message: string) {
+  async function editMarkdown(author: string, file: string, edits: Edit[], message: string) {
     const resolved = existing(withExtension(file, ".md"));
-    let text = fs.readFileSync(resolved, "utf8");
-    for (const { old_text, new_text } of edits) {
-      if (!old_text) {
-        text += (text && !text.endsWith("\n") ? "\n" : "") + new_text;
-        continue;
+    const { commit } = await record(message, author, () => {
+      let text = fs.readFileSync(resolved, "utf8");
+      for (const { old, new: replacement } of edits) {
+        if (!old) {
+          text = append(text, replacement);
+          continue;
+        }
+        const first = text.indexOf(old);
+        if (first === -1) throw new Error(`“${old.slice(0, 80)}” isn't in “${file}”; nothing was changed.`);
+        if (text.indexOf(old, first + 1) !== -1) {
+          throw new Error(`“${old.slice(0, 80)}” appears more than once in “${file}”; include more of the text around it.`);
+        }
+        text = text.slice(0, first) + replacement + text.slice(first + old.length);
       }
-      const first = text.indexOf(old_text);
-      if (first === -1) throw new Error(`“${old_text.slice(0, 80)}” isn't in “${file}”; nothing was changed.`);
-      if (text.indexOf(old_text, first + 1) !== -1) {
-        throw new Error(`“${old_text.slice(0, 80)}” appears more than once in “${file}”; include more of the text around it.`);
-      }
-      text = text.slice(0, first) + new_text + text.slice(first + old_text.length);
-    }
-    const { commit } = await record(message, author, () => writeText(resolved, text));
+      writeText(resolved, text);
+    });
     return describeCommit(commit, `Edited “${file}”.`);
   }
 
@@ -197,27 +210,30 @@ export function createAgent(libraryPath: string, gitdir: string) {
     author: string,
     file: string,
     cards: { front: string; back: string }[],
-    mode: "create" | "append" | "replace",
+    mode: WriteMode,
     message: string,
   ) {
     if (!cards.length) throw new Error("Give at least one card.");
     const resolved = writable(file, ".cards", mode !== "create");
-    const existingCards = fs.existsSync(resolved) ? library.readDeck(resolved).cards : [];
-    const progress = new Map(mode === "replace" ? existingCards.map((card) => [card.front.trim(), card]) : []);
-    const fresh = cards.map(({ front, back }): Card => {
-      const kept = progress.get(front.trim());
-      progress.delete(front.trim());
-      return { id: kept?.id ?? crypto.randomUUID(), front, back, ...(kept?.review && { review: kept.review }) };
+    const { result: count, commit } = await record(message, author, () => {
+      const existingCards = fs.existsSync(resolved) ? library.readDeck(resolved).cards : [];
+      const progress = new Map(mode === "replace" ? existingCards.map((card) => [card.front.trim(), card]) : []);
+      const fresh = cards.map(({ front, back }): Card => {
+        const kept = progress.get(front.trim());
+        progress.delete(front.trim());
+        return { id: kept?.id ?? crypto.randomUUID(), front, back, ...(kept?.review && { review: kept.review }) };
+      });
+      const deck: Deck = { cards: mode === "append" ? [...existingCards, ...fresh] : fresh };
+      writeText(resolved, JSON.stringify(deck, null, 2));
+      return deck.cards.length;
     });
-    const deck: Deck = { cards: mode === "append" ? [...existingCards, ...fresh] : fresh };
-    const { commit } = await record(message, author, () => writeText(resolved, JSON.stringify(deck, null, 2)));
-    return describeCommit(commit, `“${file}” holds ${deck.cards.length} card${deck.cards.length === 1 ? "" : "s"}.`);
+    return describeCommit(commit, `“${file}” holds ${count} card${count === 1 ? "" : "s"}.`);
   }
 
   async function writeQuiz(author: string, file: string, quiz: unknown, message: string, overwrite = false) {
     const text = JSON.stringify(quiz, null, 2);
     if (!parseQuiz(text)) {
-      throw new Error("That quiz isn't valid: every question needs a prompt and a correct answer of the right kind; see the tool's description.");
+      throw new Error("That quiz isn't valid: every question needs a prompt and a correct answer of the right kind; see “smrt help write”.");
     }
     const resolved = writable(file, ".quiz", overwrite);
     const { commit } = await record(message, author, () => writeText(resolved, text));
@@ -248,7 +264,7 @@ export function createAgent(libraryPath: string, gitdir: string) {
       throw new Error(`Pick one of these colours: ${HIGHLIGHT_COLORS.join(", ")}.`);
     }
     const rects = await findText(resolved, page, text);
-    if (!rects) throw new Error(`“${text.slice(0, 80)}” isn't on page ${page}; quote the text exactly as read_pdf shows it.`);
+    if (!rects) throw new Error(`“${text.slice(0, 80)}” isn't on page ${page}; quote the text exactly as “smrt read” shows it.`);
     const { commit } = await record(message, author, () => {
       const annotations: Annotations = library.readAnnotations(resolved);
       annotations.highlights.push({ id: crypto.randomUUID(), page, color, rects });
@@ -279,7 +295,7 @@ export function createAgent(libraryPath: string, gitdir: string) {
 
   async function move(author: string, file: string, folder: string, message: string) {
     const resolved = existing(file);
-    const target = folder.trim() ? existing(folder) : null;
+    const target = folder.trim() === "/" ? null : existing(folder);
     const { result, commit } = await record(message, author, () => library.move(resolved, target));
     return describeCommit(commit, `Moved “${file}” to “${relative(result)}”.`);
   }
@@ -344,3 +360,5 @@ export function createAgent(libraryPath: string, gitdir: string) {
     historyRevert,
   };
 }
+
+export type Agent = ReturnType<typeof createAgent>;

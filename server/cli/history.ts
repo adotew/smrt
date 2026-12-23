@@ -36,6 +36,8 @@ export function tracked(file: string) {
   return !/\.(pdf|tmp)$/i.test(file) && !/\.position\.json$/i.test(file);
 }
 
+type Hashes = Record<string, { size: number; mtimeMs: number; hash: string }>;
+
 interface Manifest {
   folders: Set<string>;
   pdfs: Map<string, string>;
@@ -57,7 +59,7 @@ export function createHistory(libraryPath: string, gitdir: string) {
   const dir = fs.realpathSync(libraryPath);
   const cache = {};
   const repo = { fs, dir, gitdir, cache };
-  const hashes = new Map<string, { size: number; mtimeMs: number; hash: string }>();
+  const hashesPath = path.join(gitdir, "pdf-hashes.json");
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(run: () => Promise<T>): Promise<T> => {
     const result = queue.then(run);
@@ -69,17 +71,24 @@ export function createHistory(libraryPath: string, gitdir: string) {
     if (!fs.existsSync(path.join(gitdir, "HEAD"))) await git.init({ ...repo, defaultBranch: "main" });
   }
 
-  function hashPDF(file: string) {
-    const stat = fs.statSync(file);
-    const known = hashes.get(file);
-    if (known && known.size === stat.size && known.mtimeMs === stat.mtimeMs) return known.hash;
-    const hash = crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 16);
-    hashes.set(file, { size: stat.size, mtimeMs: stat.mtimeMs, hash });
-    return hash;
+  function readHashes(): Hashes {
+    try {
+      return JSON.parse(fs.readFileSync(hashesPath, "utf8")) ?? {};
+    } catch {
+      return {};
+    }
+  }
+
+  function hashPDF(file: string, known?: Hashes[string]) {
+    const { size, mtimeMs } = fs.statSync(file);
+    if (known?.hash && known.size === size && known.mtimeMs === mtimeMs) return known;
+    return { size, mtimeMs, hash: crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 16) };
   }
 
   function writeManifest() {
     const lines: string[] = [];
+    const known = readHashes();
+    const hashes: Hashes = {};
     const visit = (folder: string) => {
       const entries = fs.readdirSync(path.join(dir, folder), { withFileTypes: true });
       entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
@@ -90,7 +99,8 @@ export function createHistory(libraryPath: string, gitdir: string) {
           lines.push(`folder ${relative}`);
           visit(relative);
         } else if (entry.isFile() && /\.pdf$/i.test(entry.name)) {
-          lines.push(`pdf ${hashPDF(path.join(dir, relative))} ${relative}`);
+          hashes[relative] = hashPDF(path.join(dir, relative), known[relative]);
+          lines.push(`pdf ${hashes[relative].hash} ${relative}`);
         }
       }
     };
@@ -98,6 +108,10 @@ export function createHistory(libraryPath: string, gitdir: string) {
     const text = lines.join("\n") + "\n";
     const file = path.join(dir, MANIFEST);
     if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== text) fs.writeFileSync(file, text);
+    if (JSON.stringify(hashes) !== JSON.stringify(known)) {
+      fs.writeFileSync(`${hashesPath}.tmp`, JSON.stringify(hashes));
+      fs.renameSync(`${hashesPath}.tmp`, hashesPath);
+    }
   }
 
   async function head() {

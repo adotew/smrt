@@ -2,7 +2,7 @@ import { build } from "esbuild";
 
 export const buildServer = () =>
   build({
-    entryPoints: { mcp: "server/mcp/mcp.ts", server: "server/web/server.ts" },
+    entryPoints: { cli: "server/cli/cli.ts", server: "server/web/server.ts" },
     outdir: "build",
     outExtension: { ".js": ".cjs" },
     bundle: true,

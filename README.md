@@ -41,26 +41,28 @@ a new window go to your browser. Pages take on Smrt's fonts and colours, in ligh
 unless they style themselves; [docs/html-pages.md](docs/html-pages.md) explains how to write pages,
 for people and AI agents alike.
 
-## Agents (MCP)
+## Agents
 
-Smrt includes an [MCP](https://modelcontextprotocol.io) server, so agents such as Claude can read your
-library and add to it: summarise PDFs into markdown, explain them, and make flashcard decks, quizzes
-and HTML pages. The web app doesn't need to be running. Run `npm run build` in a checkout and add it to your MCP
-client's configuration:
+The `smrt` command lets agents with a shell, such as Claude Code, read your library and add to it: summarise PDFs into
+markdown, explain them, and make flashcard decks, quizzes and HTML pages. The web app doesn't need to be running.
 
-```json
-{
-  "mcpServers": {
-    "smrt": {
-      "command": "node",
-      "args": ["<checkout>/build/mcp.cjs"]
-    }
-  }
-}
+[Installing](#install) Smrt on a server puts `smrt` in `~/.local/bin` there. To use it from a checkout, run
+`npm run build`, then `ln -s "$PWD/build/cli.cjs" ~/.local/bin/smrt`. Then add this to your agents' instructions, such as
+`CLAUDE.md` or `AGENTS.md`:
+
+```
+My study library is in Smrt. Read and change it with the `smrt` command (start with `smrt help`), and never change the library's files directly.
 ```
 
-On a server that Smrt is [installed](#install) on, the path is `/home/<you>/.local/share/smrt/build/mcp.cjs`. Set
-`SMRT_USER_DATA` in `env` to point it at another data folder, such as `<checkout>/.dev-data`.
+`smrt help` lists the commands, and `smrt help <command>` explains one. For example:
+
+```sh
+smrt read "Biology/Cells.pdf" --pages 3-10
+smrt write "Biology/Summary.md" -m "Summarise cells" < summary.md
+```
+
+Changes are recorded under the name in `--author` or `SMRT_AUTHOR`. Set `SMRT_USER_DATA` to use another data folder, such
+as `<checkout>/.dev-data`. Over SSH, `~/.local/bin` may not be in the PATH; use `ssh <host> '~/.local/bin/smrt list'`.
 
 Agents can read everything, including your notes and the text you highlighted. They can write
 markdown files, decks, quizzes and HTML pages, add notes and highlights to PDFs, create folders, and
@@ -69,8 +71,8 @@ rename, move or delete files. They never change a PDF's contents and can't delet
 Every change an agent makes is a commit in a git repository at `History.git` in Smrt's data
 folder, with the library as its work tree, so the library itself has no `.git` folder. Your own edits
 are committed first, as "Edits in Smrt". Text files are tracked in full; PDFs are tracked by path and a
-hash of their contents in `.manifest` at the library's root. Ask the agent to show its history or revert
-a change (the `history_log`, `history_show` and `history_revert` tools), or use git yourself:
+hash of their contents in `.manifest` at the library's root. Use `smrt log`,
+`smrt show <id>` and `smrt revert <id>` to look through the history and undo a change, or git itself:
 
 ```sh
 git --git-dir ~/.config/Smrt/History.git log --stat
@@ -89,9 +91,9 @@ update as an agent changes them.
    npm run deploy -- <ssh host>
    ```
 
-   This puts the web app and the MCP server in `~/.local/share/smrt` and runs the web app as the systemd
-   user service `smrt-web`, on `127.0.0.1:4310`. Its library is in `~/.config/Smrt/Library`, where the
-   MCP server looks too. Run the same command again to update it.
+   This puts the web app and the `smrt` command in `~/.local/share/smrt` and runs the web app as the systemd
+   user service `smrt-web`, on `127.0.0.1:4310`. Its library is in `~/.config/Smrt/Library`, where
+   `smrt` looks too. Run the same command again to update it.
 
 2. Reach it from your other devices over a private network. There is no login: anyone who can reach the web app can
    read, change and delete everything in your library, so don't expose it to the internet. With
@@ -213,6 +215,6 @@ npm test
 `window.smrt` is typed from the handlers in `server/web/webServer.ts`.
 
 Tests cover folder and name validation, PDF importing and renaming, markdown files, notes,
-reading positions, page edits, and duplicate-file protection in `server/library/library.ts`, the agent
-tools and their history in `server/mcp/agent.ts` and `server/mcp/history.ts`, and quiz
+reading positions, page edits, and duplicate-file protection in `server/library/library.ts`, the `smrt`
+command, its history and its lock in `server/cli/`, and quiz
 parsing, card scheduling, toggles and PDF search in `src/lib/`.

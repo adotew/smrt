@@ -27,7 +27,7 @@ execSync(
 );
 run("ssh", [
   host,
-  `mkdir -p .config/systemd/user && cd ${dir} && npm ci --omit=dev --no-audit --no-fund --loglevel=error && cat > ~/.config/systemd/user/smrt-web.service <<'EOF'
+  `mkdir -p .config/systemd/user && cd ${dir} && npm ci --omit=dev --no-audit --no-fund --loglevel=error && mkdir -p ~/.local/bin && ln -sfn ../share/smrt/build/cli.cjs ~/.local/bin/smrt && cat > ~/.config/systemd/user/smrt-web.service <<'EOF'
 ${service}EOF
 systemctl --user daemon-reload && systemctl --user enable smrt-web && systemctl --user restart smrt-web`,
 ]);

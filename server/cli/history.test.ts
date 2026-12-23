@@ -108,3 +108,22 @@ test("the first entry can't be reverted and unknown ones are reported", async ()
   await assert.rejects(history.revert(first!, "Claude"), /can't be undone/);
   await assert.rejects(history.revert("abcdef0", "Claude"), /no change/);
 });
+
+test("PDFs are hashed again only when they change, even by another process", async () => {
+  const { history, file } = setup();
+  const manifest = () => fs.readFileSync(file(".manifest"), "utf8");
+  const hashes = path.join(path.dirname(file()), "History.git", "pdf-hashes.json");
+  await history.snapshot();
+  const original = manifest();
+  const known = JSON.parse(fs.readFileSync(hashes, "utf8"));
+  known["Biology/Cells.pdf"].hash = "abc123";
+  fs.writeFileSync(hashes, JSON.stringify(known));
+  await history.snapshot();
+  assert.match(manifest(), /^pdf abc123 Biology\/Cells\.pdf$/m);
+  fs.writeFileSync(hashes, "{");
+  await history.snapshot();
+  assert.equal(manifest(), original);
+  fs.writeFileSync(file("Biology", "Cells.pdf"), "%PDF-1.4 other cells");
+  await history.snapshot();
+  assert.notEqual(manifest(), original);
+});
