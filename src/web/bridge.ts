@@ -1,7 +1,27 @@
-import type { Folder } from "../../electron/library.ts";
-import type { SmrtApi } from "../../electron/preload.ts";
+import type { Folder } from "../../server/library.ts";
+import type { Handlers } from "../../server/webServer.ts";
 import { allFiles } from "../lib/library.ts";
 import { Unreachable } from "../lib/saver.ts";
+
+/** `window.smrt`: the server's handlers, called over HTTP, and what the browser does itself. */
+export type SmrtApi = {
+  [K in keyof Handlers]: (...args: Parameters<Handlers[K]>) => Promise<Awaited<ReturnType<Handlers[K]>>>;
+} & {
+  platform: "darwin" | "linux";
+  /** Where app and library files load from: `${fileBase}app/page.css`, `${fileBase}library/<absolute path>`. */
+  fileBase: string;
+  readPDF(pdf: string): Promise<Uint8Array<ArrayBuffer>>;
+  /** Asks for a PDF and imports it; null when none is chosen. */
+  importPDF(folder: string): Promise<string | null>;
+  /** Imports a PDF dropped from outside. */
+  importDroppedPDF(file: File, folder: string): Promise<string>;
+  readInvertPDFs(): Promise<boolean>;
+  setInvertPDFs(invert: boolean): Promise<void>;
+  /** Each returns a function that stops listening. */
+  on(channel: "invertPDFs", listener: (value: boolean) => void): () => void;
+  /** Library files that changed on disk, as absolute paths. */
+  on(channel: "libraryChanged", listener: (value: string[]) => void): () => void;
+};
 
 async function request(url: string, options?: RequestInit) {
   const response = await fetch(url, options).catch(() => null);
@@ -23,7 +43,7 @@ async function post(url: string, type: string, body: BodyInit, options?: Request
   return result.value;
 }
 
-/** Calls the handler of the same name in electron/webServer.ts. */
+/** Calls the handler of the same name in server/webServer.ts. */
 function call(name: string, args: unknown[]) {
   const body = JSON.stringify(args);
   return post(`api/${name}`, "application/json", body, {
@@ -94,7 +114,6 @@ window.addEventListener("storage", (event) => event.key === INVERT && emit(INVER
 const base = {
   // iPads say they are Macs, which suits their keyboards.
   platform: /^Mac/.test(navigator.platform) ? "darwin" : "linux",
-  desktop: false,
   fileBase,
   // JSON can't carry a PDF's bytes, so these go around `call`.
   async readPDF(pdf: string) {
@@ -123,7 +142,7 @@ const base = {
   },
 };
 
-// `window.smrt` on the web: the same calls as in the app, made over HTTP. Imported before anything that reads it.
+// Imported before anything that reads it.
 window.smrt = new Proxy(base as unknown as SmrtApi, {
   get: (target, name: string) => (name in target ? target[name as keyof SmrtApi] : (...args: unknown[]) => call(name, args)),
 });

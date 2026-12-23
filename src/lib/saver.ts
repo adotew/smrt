@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { SaveResult } from "../../electron/library.ts";
-import { revisionOf } from "../../electron/revision.ts";
+import type { SaveResult } from "../../server/library.ts";
+import { revisionOf } from "../../server/revision.ts";
 
 /** A call that never reached the web app's server, or got no answer; it's worth trying again. */
 export class Unreachable extends Error {}

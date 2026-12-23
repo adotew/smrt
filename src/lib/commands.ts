@@ -1,15 +1,12 @@
-/** A command's name and shortcut, in Electron's accelerator syntax. */
+/** A command's name and shortcut, written like "Shift+CmdOrCtrl+P". */
 export interface CommandInfo {
   label: string;
   accelerator?: string;
-  /** Another shortcut for the web app, as browsers keep the usual one for their own tabs and windows. */
+  /** Another shortcut, for when browsers keep the usual one for their own tabs and windows. The palette shows this one. */
   inBrowser?: string;
 }
 
-/**
- * Every command the menus and the command palette offer. main.ts builds the menus from these and the palette lists them,
- * so a label or shortcut changes in one place.
- */
+/** Every command, for the command palette and the shortcuts, so a label or shortcut changes in one place. */
 export function commandList(mac: boolean) {
   // Preview's annotation shortcuts; Control+Command doesn't exist elsewhere.
   const annotate = (key: string) => (mac ? `Ctrl+Cmd+${key}` : `Ctrl+Alt+${key}`);
@@ -77,7 +74,7 @@ type Keys = Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "altKey
 
 const punctuation: Record<string, string> = { BracketLeft: "[", BracketRight: "]", Backslash: "\\", Comma: ",", Equal: "=", Minus: "-" };
 
-/** The command a key press runs in the web app, which has no menu bar to handle shortcuts. */
+/** The command a key press runs. */
 export function commandFor(event: Keys, mac: boolean): Command | null {
   const typed = event.key.replace(/^Arrow/, "").toUpperCase();
   // Option turns letters into symbols, and other layouts keep brackets elsewhere, so the key's place counts too. A
@@ -105,7 +102,7 @@ export function commandFor(event: Keys, mac: boolean): Command | null {
   return null;
 }
 
-/** Writes an accelerator as the menus show it: "⇧⌘P" on macOS, "Ctrl+Shift+P" elsewhere. */
+/** Writes an accelerator as macOS menus show it: "⇧⌘P" on macOS, "Ctrl+Shift+P" elsewhere. */
 export function formatAccelerator(accelerator: string, mac: boolean) {
   const parts = accelerator.split(/\+(?!$)/).map((part) => (part === "CmdOrCtrl" ? (mac ? "Cmd" : "Ctrl") : part));
   const key = parts.pop()!;

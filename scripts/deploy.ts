@@ -23,10 +23,11 @@ Restart=always
 WantedBy=default.target
 `;
 
-run("npm", ["run", "build:web"]);
-// tar rather than rsync, which servers often lack; COPYFILE_DISABLE keeps macOS from adding ._ files.
+run("npm", ["run", "build"]);
+// tar rather than rsync, which servers often lack; COPYFILE_DISABLE keeps macOS from adding ._ files. Earlier versions
+// put the web app in dist-web/, so that goes too.
 execSync(
-  `COPYFILE_DISABLE=1 tar --no-xattrs -cz build dist-web package.json package-lock.json | ssh ${host} 'mkdir -p ${dir} && cd ${dir} && rm -rf build dist-web && tar -xz'`,
+  `COPYFILE_DISABLE=1 tar --no-xattrs -cz build dist package.json package-lock.json | ssh ${host} 'mkdir -p ${dir} && cd ${dir} && rm -rf build dist dist-web && tar -xz'`,
   { stdio: "inherit" },
 );
 run("ssh", [

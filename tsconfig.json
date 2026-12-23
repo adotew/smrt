@@ -15,5 +15,5 @@
     "allowImportingTsExtensions": true,
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["electron", "src", "scripts", "vite.config.ts"]
+  "include": ["server", "src", "scripts", "vite.config.ts"]
 }

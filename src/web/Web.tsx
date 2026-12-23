@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import type { Folder } from "../../electron/library.ts";
+import type { Folder } from "../../server/library.ts";
 import BackupNotice from "../components/BackupNotice.tsx";
 import EmptyState from "../components/EmptyState.tsx";
 import FileIcon from "../components/FileIcon.tsx";

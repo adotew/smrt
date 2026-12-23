@@ -17,7 +17,7 @@
   accent-color: var(--tint);
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
   --background: #fff;
-  /* Panes share it, set apart by their lit edge. Matches windowBackground() in main.ts and --smrt-bg in page.css. */
+  /* Panes share it, set apart by their lit edge. Matches theme-color in index.html and --smrt-bg in page.css. */
   --sidebar: #ebebee;
   --separator: rgb(0 0 0 / 0.1);
   --label: rgb(0 0 0 / 0.5);
@@ -79,7 +79,7 @@
   :root {
     --tint: #0a84ff;
     --background: #1e1e1e;
-    /* Panes share it, set apart by their lit edge. Matches windowBackground() in main.ts and --smrt-bg in page.css. */
+    /* Panes share it, set apart by their lit edge. Matches theme-color in index.html and --smrt-bg in page.css. */
     --sidebar: #121212;
     --separator: rgb(240 240 240 / 0.075);
     --label: rgb(255 255 255 / 0.55);
@@ -287,7 +287,7 @@ main {
     0 2px 8px rgb(0 0 0 / 0.15);
 }
 
-/* Tabs and the library buttons share the top row, which drags the window where it's empty. */
+/* Tabs and the library buttons share the top row. */
 main {
   position: relative;
 }
@@ -300,25 +300,12 @@ main {
   display: flex;
   align-items: center;
   gap: 2px;
-}
-
-#window-controls {
   left: 0;
   padding-left: 8px;
-  -webkit-app-region: drag;
-}
-
-/* Traffic lights span x 18–78. */
-.windowed #window-controls {
-  padding-left: 86px;
 }
 
 main:not(.sidebar-hidden) #window-controls {
   width: var(--sidebar-width, 240px);
-}
-
-#window-controls button {
-  -webkit-app-region: no-drag;
 }
 
 /* Softer than other icon buttons, since their heavier strokes would otherwise stand out against the window's edge. */
@@ -338,32 +325,9 @@ main:not(.sidebar-hidden) #window-controls {
   stroke-width: 2.25;
 }
 
-.drag-strip,
-.dv-void-container {
-  -webkit-app-region: drag;
-}
-
-.drag-strip {
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--dv-tabs-and-actions-container-height);
-}
-
-.sidebar-hidden .drag-strip {
-  left: 36px;
-}
-
-.sidebar-hidden.windowed .drag-strip {
-  left: 114px;
-}
-
 /* Room for the controls over the top-left group's tabs (the one first in every split), while the sidebar is hidden. */
 .sidebar-hidden .dv-groupview:not(.dv-view:not(:first-child) *) > .dv-tabs-and-actions-container {
   padding-left: 44px;
-}
-
-.sidebar-hidden.windowed .dv-groupview:not(.dv-view:not(:first-child) *) > .dv-tabs-and-actions-container {
-  padding-left: 122px;
 }
 
 /* Shown while no file is open, after Cursor's: the logo faintly in the middle, in the same neutral tone as the chrome. */
@@ -437,7 +401,6 @@ main {
   margin: 0 -4px;
   z-index: 3;
   cursor: col-resize;
-  -webkit-app-region: no-drag;
 }
 
 .resize-sash::after {
@@ -538,14 +501,6 @@ main.resizing iframe {
 
 .pane-light[data-active] {
   opacity: 1;
-}
-
-.windowed .pane-edge[data-edges~="right"] {
-  --right: var(--short);
-}
-
-.windowed.sidebar-hidden .pane-edge[data-edges~="left"] {
-  --left: var(--short);
 }
 
 .dock-theme .dv-groupview > .dv-tabs-and-actions-container {

@@ -1,4 +1,4 @@
-import type { SmrtApi } from "../electron/preload.ts";
+import type { SmrtApi } from "./web/bridge.ts";
 
 declare global {
   interface Window {

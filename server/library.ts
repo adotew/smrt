@@ -94,11 +94,11 @@ export interface Folder {
 export type SaveResult = "saved" | "conflict";
 
 /**
- * Puts the app's page stylesheet first in an HTML page's head, so the page's own styles come after and win. The web
- * server (webServer.ts) serves the stylesheet at its own address.
+ * Puts the app's page stylesheet, which webServer.ts serves, first in an HTML page's head, so the page's own styles come
+ * after and win.
  */
-export function withPageStyle(html: string, href = "smrt-file://app/page.css") {
-  const pageStyleLink = `<link rel="stylesheet" href="${href}">`;
+export function withPageStyle(html: string) {
+  const pageStyleLink = '<link rel="stylesheet" href="/files/app/page.css">';
   // The space in (\s...) keeps <header> from matching.
   const head = /<head(\s[^>]*)?>/i.exec(html) ?? /^\s*<!doctype[^>]*>/i.exec(html);
   const at = head ? head.index + head[0].length : 0;
@@ -152,13 +152,6 @@ export function createLibrary(
       throw new Error('Enter a name without any of these characters: \\ / : * ? " < > |');
     }
     return name;
-  }
-
-  /** The library file a `smrt-file://library/<path>` URL names; HTML pages and their assets load through these. */
-  function urlFile(url: string) {
-    const file = decodeURIComponent(new URL(url).pathname);
-    // Windows paths arrive as /C:/...
-    return inLibrary(process.platform === "win32" ? file.slice(1) : file);
   }
 
   const notesPath = (pdf: string) => pdf.replace(/\.pdf$/i, ".notes.json");
@@ -573,7 +566,6 @@ export function createLibrary(
 
   return {
     inLibrary,
-    urlFile,
     listLibrary,
     createFolder,
     renameFolder,
@@ -590,7 +582,6 @@ export function createLibrary(
     saveDeck,
     /** The text as written; the renderer checks it with `parseQuiz`. */
     readQuiz: (file: string) => fs.promises.readFile(quizFile(file), "utf8"),
-    readPDF: (pdf: string) => fs.promises.readFile(pdfFile(pdf)),
     readNotes,
     saveNotes,
     readAnnotations,
@@ -601,3 +592,5 @@ export function createLibrary(
     restoreVersion,
   };
 }
+
+export type Library = ReturnType<typeof createLibrary>;

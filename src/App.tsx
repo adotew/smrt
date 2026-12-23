@@ -17,8 +17,8 @@ import {
   type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
 } from "dockview-react";
-import { commandFor, commandList, formatAccelerator, type Command, type CommandInfo } from "../electron/commands.ts";
-import type { Folder } from "../electron/library.ts";
+import { commandFor, commandList, formatAccelerator, type Command, type CommandInfo } from "./lib/commands.ts";
+import type { Folder } from "../server/library.ts";
 import { Button } from "./components/ui/button.tsx";
 import BackupNotice from "./components/BackupNotice.tsx";
 import ContextMenu, { contextMenu } from "./components/ContextMenu.tsx";
@@ -205,12 +205,9 @@ function FileTab({ api: panel, params }: IDockviewPanelHeaderProps<{ path: strin
   );
 }
 const Watermark = () => (
-  <>
-    <div className="drag-strip"></div>
-    <div className="watermark">
-      <Logo className="watermark-logo" />
-    </div>
-  </>
+  <div className="watermark">
+    <Logo className="watermark-logo" />
+  </div>
 );
 
 export default function App() {
@@ -227,7 +224,6 @@ export default function App() {
   const [showingSidebar, setShowingSidebar] = useState(true);
   const [sidebarWidth, setSidebarWidth] = useState(() => readWidth(SIDEBAR));
   const [resizing, setResizing] = useState(false);
-  const [fullscreen, setFullscreen] = useState(false);
   const [showingSettings, setShowingSettings] = useState(false);
   const [quickOpening, setQuickOpening] = useState<"files" | "commands" | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -239,8 +235,6 @@ export default function App() {
   const alertDialog = useRef<HTMLDialogElement>(null);
   const [alertMessage, setAlertMessage] = useState("");
 
-  // Leaves room for the traffic lights outside fullscreen.
-  const windowed = api.desktop && mac && !fullscreen;
   const filePath = active?.path ?? null;
   const panels = () => dock.current?.panels ?? [];
   const view = () => {
@@ -288,7 +282,7 @@ export default function App() {
         if (panel) closeTab(panel.api, pathOf(panel));
       },
       reopenTab,
-      settings: () => (api.desktop ? void api.openSettings() : setShowingSettings(true)),
+      settings: () => setShowingSettings(true),
       undo: () => pane?.undo(),
       redo: () => pane?.redo(),
       find: () => pane?.find(),
@@ -321,7 +315,7 @@ export default function App() {
     commands[command]();
   };
 
-  /** Runs the shortcuts the menu bar handles in the desktop app. Those that do nothing right now are left to the browser. */
+  /** Runs the commands' shortcuts. Those that do nothing right now are left to the browser. */
   const onShortcut = useRef<(event: KeyboardEvent) => void>(null);
   onShortcut.current = (event) => {
     const command = commandFor(event, mac);
@@ -419,12 +413,12 @@ export default function App() {
 
   const paletteCommands = (Object.keys(commandInfo) as Command[]).filter(applies).map((id) => {
     const { label, accelerator, inBrowser }: CommandInfo = commandInfo[id];
-    const shortcut = (!api.desktop && inBrowser) || accelerator;
+    const shortcut = inBrowser ?? accelerator;
     return { id, label, shortcut: shortcut && formatAccelerator(shortcut, mac) };
   });
 
   useEffect(() => {
-    // The web app's first load can fail, and its server then reports changes once it's back.
+    // The first load can fail, and the server then reports changes once it's back.
     let restored = false;
     async function load() {
       await reload();
@@ -434,9 +428,7 @@ export default function App() {
     }
     perform(load);
     const listening = [
-      api.on("fullscreen", setFullscreen),
       followInvertPDFs(),
-      api.on("command", (command) => onCommand.current?.(command)),
       api.on("libraryChanged", (paths) => {
         // Tabs follow the app's own renames and moves, so a file missing now went another way, such as by an agent.
         // Files may still be mid-move; the next change brings the sidebar up to date.
@@ -450,15 +442,15 @@ export default function App() {
         event.preventDefault();
         toggleSidebar();
       } else if (event.ctrlKey && !event.metaKey && !event.altKey && event.key === "Tab") {
-        // Control+Tab switches tabs as in browsers, alongside the Go menu's shortcuts.
+        // Control+Tab switches tabs as in browsers, alongside the commands' own shortcuts.
         event.preventDefault();
         onCommand.current?.(event.shiftKey ? "previousTab" : "nextTab");
       }
     }
     window.addEventListener("keydown", onkeydown);
-    // Before the page, as a menu bar would: the sidebar takes any letter as the start of a filter.
+    // Before the page: the sidebar takes any letter as the start of a filter.
     const onshortcut = (event: KeyboardEvent) => onShortcut.current?.(event);
-    if (!api.desktop) window.addEventListener("keydown", onshortcut, true);
+    window.addEventListener("keydown", onshortcut, true);
     return () => {
       window.removeEventListener("keydown", onkeydown);
       window.removeEventListener("keydown", onshortcut, true);
@@ -734,7 +726,7 @@ export default function App() {
     <>
       <main
         ref={main}
-        className={`${windowed ? "windowed" : ""} ${showingSidebar ? "" : "sidebar-hidden"} ${resizing ? "resizing" : ""}`}
+        className={`${showingSidebar ? "" : "sidebar-hidden"} ${resizing ? "resizing" : ""}`}
         style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
       >
         {/* Kept in place while hidden, so it can slide out; `inert` keeps it out of reach meanwhile. */}
@@ -787,15 +779,14 @@ export default function App() {
           </Panes.Provider>
           <PaneEdges api={dockApi} />
         </section>
-        {/* Rendered after #dock so Electron's DOM-order app-region hit test keeps these buttons clickable over drag regions. */}
         <div id="window-controls">
           <IconButton name="sidebar" size={16} title={showingSidebar ? "Hide Sidebar" : "Show Sidebar"} onClick={toggleSidebar} />
           {showingSidebar && (
             <>
               <IconButton name="newFolder" size={16} title="New Folder" onClick={() => newFolder()} />
               <IconButton name="newFile" size={16} title="Add to Folder" onClick={() => folderPath && addMenu(folderPath)} disabled={!folderPath} />
-              {/* In place of the menu bar, and for tablets without a keyboard. */}
-              {!api.desktop && <IconButton name="command" size={16} title="Commands" onClick={() => setQuickOpening("commands")} />}
+              {/* For tablets without a keyboard. */}
+              <IconButton name="command" size={16} title="Commands" onClick={() => setQuickOpening("commands")} />
             </>
           )}
         </div>

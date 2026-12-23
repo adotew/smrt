@@ -1,27 +1,20 @@
 {
   "name": "smrt",
-  "productName": "Smrt",
   "version": "1.0.14",
   "private": true,
   "description": "A small PDF library and reader with per-page notes.",
-  "main": "build/main.cjs",
   "scripts": {
-    "start": "npm run build && electron .",
+    "start": "npm run build && node build/server.cjs",
     "dev": "node scripts/dev.ts",
-    "dev:web": "node scripts/dev-web.ts",
     "seed": "node scripts/seed.ts",
     "test": "node --test",
     "check": "tsc -p .",
-    "build": "node scripts/electron.ts && vite build",
-    "build:web": "node scripts/electron.ts && vite build --mode web",
-    "deploy": "node scripts/deploy.ts",
-    "package": "npm run build && electron-packager . Smrt --out=release --overwrite --icon=assets/Smrt --ignore=\"^/(?!build($|/)|dist($|/)|node_modules($|/)|package\\.json$)|^/node_modules/\\.vite($|/)\" --asar.unpack=\"**/{.**,**}/**/*.node\"",
-    "dmg": "npm run package -- --arch=arm64 --osx-sign && node scripts/dmg.ts"
+    "build": "node scripts/build.ts && vite build",
+    "deploy": "node scripts/deploy.ts"
   },
   "license": "ISC",
   "type": "module",
   "devDependencies": {
-    "@electron/packager": "^20.3.0",
     "@headless-tree/core": "^1.8.0",
     "@headless-tree/react": "^1.8.0",
     "@shadcn/react": "^0.3.1",
@@ -46,7 +39,6 @@
     "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "dockview-react": "^8.9.1",
-    "electron": "^45.2.2",
     "esbuild": "^0.28.2",
     "lowlight": "^3.3.0",
     "motion": "^14.14.0",

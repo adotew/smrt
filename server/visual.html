@@ -2,7 +2,7 @@
 <!--
   The page a visual in a note runs in (src/components/visualView.ts), which writes in the HTML the note posts it. A
   srcdoc or blob frame would take on the app's Content Security Policy and block the visual's scripts; this page, served
-  from its own scheme (main.ts) or with its own headers (server.ts), has none.
+  with its own headers (webServer.ts), has none.
 -->
 <script>
 addEventListener("message", function write(event) {

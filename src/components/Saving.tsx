@@ -4,7 +4,7 @@ import { Button } from "./ui/button.tsx";
 
 /**
  * Says when changes aren't being saved, and asks which version to keep when a file changed elsewhere while it was edited
- * here. Browsers also ask before the page closes with unsaved changes.
+ * here. The browser also asks before the page closes with unsaved changes.
  */
 export default function Saving() {
   const { problem, conflict } = useSaving();
@@ -13,8 +13,7 @@ export default function Saving() {
   useEffect(() => {
     function onbeforeunload(event: BeforeUnloadEvent) {
       flushAll();
-      // Electron would refuse to close without asking anything.
-      if (!window.smrt.desktop && hasUnsaved()) event.preventDefault();
+      if (hasUnsaved()) event.preventDefault();
     }
     // Phones close pages in the background without asking.
     const onvisibilitychange = () => flushAll();

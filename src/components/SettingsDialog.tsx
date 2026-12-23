@@ -1,8 +1,30 @@
-import { useEffect, useRef } from "react";
-import { SettingsFields } from "../views/Settings.tsx";
+import { useEffect, useRef, useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "./ui/button.tsx";
 
-/** Settings on the web, where they can't have a window of their own. */
+const api = window.smrt;
+
+function SettingsFields() {
+  const [invertPDFs, setInvertPDFs] = useState<boolean | null>(null);
+  useEffect(() => {
+    api.readInvertPDFs().then(setInvertPDFs);
+  }, []);
+  return (
+    <label className="flex items-center justify-between gap-6">
+      <span>Invert PDFs in Dark Mode</span>
+      {invertPDFs !== null && (
+        <Switch
+          checked={invertPDFs}
+          onCheckedChange={(checked) => {
+            setInvertPDFs(checked);
+            api.setInvertPDFs(checked);
+          }}
+        />
+      )}
+    </label>
+  );
+}
+
 export default function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {

@@ -1,13 +1,12 @@
-// The web app's server: serves the web app (web.html, built into dist-web/), the library's files, and the calls
-// `window.smrt` makes in the desktop app (src/web/bridge.ts). server.ts runs it; tests make their own.
+// The web app's server: serves the web app (index.html, built into dist/), the library's files, and the calls
+// `window.smrt` makes (src/web/bridge.ts). server.ts runs it; tests make their own.
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { backupState } from "./backup.ts";
-import { createLibrary, withPageStyle } from "./library.ts";
-import type { Handlers } from "./main.ts";
+import { createLibrary, withPageStyle, type Library } from "./library.ts";
 import { createTrash } from "./trash.ts";
 import { watchLibrary } from "./watch.ts";
 
@@ -93,7 +92,7 @@ export interface WebServerOptions {
   trashPath: string;
   /** The settings of scripts/backup.sh, where it notes when a backup last worked. */
   backupPath: string;
-  /** The built web app, dist-web/. */
+  /** The built web app, dist/. */
   webPath: string;
   /** The pdfjs-dist package, whose fonts and decoders pdf.js loads as it needs them. */
   pdfjsPath: string;
@@ -104,14 +103,19 @@ export interface WebServerOptions {
   hosts: string[];
 }
 
+/** The calls the web app makes, which src/web/bridge.ts offers as `window.smrt`; anything else is refused. */
+function createHandlers(library: Library, backupPath: string) {
+  // PDFs are read from /files/ and imported by `importPDF` below, as JSON can't carry their bytes.
+  const { inLibrary: _inLibrary, importPDF: _importPDF, ...exposed } = library;
+  return { ...exposed, readBackup: () => backupState(backupPath) };
+}
+
+export type Handlers = ReturnType<typeof createHandlers>;
+
 export function createWebServer(options: WebServerOptions) {
   const { libraryPath, versionsPath, webPath, pdfjsPath, hosts } = options;
   const library = createLibrary(libraryPath, { trash: createTrash(libraryPath, options.trashPath), versionsPath });
-
-  // PDFs are read from /files/ and imported by `importPDF` below, as JSON can't carry their bytes.
-  const { inLibrary, urlFile: _urlFile, importPDF: _importPDF, readPDF: _readPDF, ...exposed } = library;
-  /** The calls the web app makes, as main.ts's handlers name them; anything else is refused. */
-  const handlers = { ...(exposed satisfies Partial<Handlers>), readBackup: () => backupState(options.backupPath) };
+  const handlers = createHandlers(library, options.backupPath);
 
   /**
    * Changes run one after another, as two devices editing the same PDF's pages at once would mix up its files. Reads
@@ -156,7 +160,7 @@ export function createWebServer(options: WebServerOptions) {
     const type = name === "importPDF" ? "application/pdf" : "application/json";
     if (request.headers["content-type"]?.split(";")[0] !== type) return send(response, 415, "");
     if (name !== "importPDF" && !Object.hasOwn(handlers, name)) {
-      return sendJSON(response, 404, { error: "That can only be done in the Smrt app." });
+      return sendJSON(response, 404, { error: "Smrt’s server doesn’t know how to do that." });
     }
     try {
       const value = await (name === "importPDF" ? importPDF(request, query) : invoke(name, request));
@@ -177,7 +181,7 @@ export function createWebServer(options: WebServerOptions) {
     for (const listener of listeners) listener.write(": still here\n\n");
   }, 30_000).unref();
 
-  /** Library files that changed on disk, as main.ts sends them to the app, as server-sent events. */
+  /** Library files that changed on disk, as server-sent events. */
   function events(request: Request, response: Response) {
     response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
     response.write(": connected\n\n");
@@ -185,7 +189,7 @@ export function createWebServer(options: WebServerOptions) {
     request.on("close", () => listeners.delete(response));
   }
 
-  /** What the smrt-file protocol serves in main.ts: `app/` for the app's own files, `library/<absolute path>` for the library's. */
+  /** What /files/ serves: `app/` for the app's own files, `library/<absolute path>` for the library's. */
   async function file(name: string, request: Request, response: Response) {
     if (name === "app/page.css") return send(response, 200, options.pageStyle, { "content-type": "text/css" });
     if (name === "app/visual.html") return send(response, 200, options.visualShell, { "content-type": types[".html"], ...sandbox });
@@ -193,13 +197,13 @@ export function createWebServer(options: WebServerOptions) {
     if (!name.startsWith("library/")) return send(response, 404, "");
     let target: string;
     try {
-      target = inLibrary("/" + decodeURIComponent(name.slice("library/".length)));
+      target = library.inLibrary("/" + decodeURIComponent(name.slice("library/".length)));
     } catch {
       return send(response, 404, "");
     }
     if (/\.html$/i.test(target)) {
       // shortcut: assumes UTF-8, as nearly all generated pages are; sniff the charset if others turn up.
-      const html = withPageStyle(await fs.promises.readFile(target, "utf8"), "/files/app/page.css");
+      const html = withPageStyle(await fs.promises.readFile(target, "utf8"));
       return send(response, 200, html, { "content-type": types[".html"], ...sandbox });
     }
     // Browsers keep the file and ask whether it changed, so a PDF is only downloaded again after an edit.
@@ -222,7 +226,7 @@ export function createWebServer(options: WebServerOptions) {
         return send(response, 421, "Smrt doesn't know this address. Add its name to SMRT_HOST on the server.");
       }
       const { pathname, searchParams } = new URL(request.url ?? "/", "http://localhost");
-      // Where src/lib/pdf.ts looks for them, as in the desktop app.
+      // Where src/lib/pdf.ts looks for them.
       const pdfjs = /^\/node_modules\/pdfjs-dist\/((?:cmaps|standard_fonts|wasm)\/[\w.-]+)$/.exec(pathname);
       if (pathname === "/api/events") events(request, response);
       else if (pathname.startsWith("/api/")) await call(pathname.slice("/api/".length), request, searchParams, response);
@@ -231,7 +235,7 @@ export function createWebServer(options: WebServerOptions) {
       else {
         // The built app's hashed assets never change, so browsers may keep them.
         const immutable = pathname.startsWith("/assets/") && { "cache-control": "public, max-age=31536000, immutable" };
-        await fileIn(webPath, pathname === "/" ? "web.html" : decodeURIComponent(pathname), response, immutable || {});
+        await fileIn(webPath, pathname === "/" ? "index.html" : decodeURIComponent(pathname), response, immutable || {});
       }
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;

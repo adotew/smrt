@@ -1,5 +1,5 @@
-// An MCP server that lets agents such as Claude read and change the library over stdio. It runs without the app,
-// through the app's own binary with ELECTRON_RUN_AS_NODE=1 (or with Node), so it can't use Electron's APIs.
+// An MCP server that lets agents such as Claude read and change the library over stdio. It runs on its
+// own, whether or not the web server (server.ts) does, and both default to the same library.
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";

@@ -231,21 +231,20 @@ test("page edits keep versions that can be restored", async () => {
   }
 });
 
-test("smrt-file URLs resolve only to files in the library", () => {
+test("paths resolve only to files in the library", () => {
   const { library } = setup();
   const folder = library.createFolder("Web");
   const page = path.join(folder, "Page Ünï.html");
   fs.writeFileSync(page, "<p>hi</p>");
-  const url = (file: string) => `smrt-file://library/${file.split(/[\\/]/).filter(Boolean).map(encodeURIComponent).join("/")}`;
-  assert.equal(library.urlFile(url(page)), page);
+  assert.equal(library.inLibrary(page), page);
   assert.deepEqual(library.listLibrary()[0].html.map((f) => f.name), ["Page Ünï.html"]);
-  assert.throws(() => library.urlFile(url(path.join(folder, "../../outside.html"))), /outside the library/);
-  assert.throws(() => library.urlFile(`${url(folder)}/..%2F..%2F..%2Foutside.html`), /outside the library/);
-  assert.throws(() => library.urlFile("smrt-file://library/etc/passwd"), /outside the library/);
+  assert.throws(() => library.inLibrary(path.join(folder, "../../outside.html")), /outside the library/);
+  assert.throws(() => library.inLibrary(`${folder}/../../../outside.html`), /outside the library/);
+  assert.throws(() => library.inLibrary("/etc/passwd"), /outside the library/);
 });
 
 test("HTML pages get the app's stylesheet first in their head", () => {
-  const link = '<link rel="stylesheet" href="smrt-file://app/page.css">';
+  const link = '<link rel="stylesheet" href="/files/app/page.css">';
   assert.equal(withPageStyle('<!doctype html><html><head lang="en"><style>p{}</style>'), `<!doctype html><html><head lang="en">${link}<style>p{}</style>`);
   assert.equal(withPageStyle("<!DOCTYPE html>\n<header>Hi</header>"), `<!DOCTYPE html>${link}\n<header>Hi</header>`);
   assert.equal(withPageStyle("<p>Bare</p>"), `${link}<p>Bare</p>`);
@@ -306,8 +305,6 @@ test("symlinks pointing outside the library are rejected", () => {
 
   assert.throws(() => library.inLibrary(link), /outside the library/);
   assert.throws(() => library.inLibrary(dangling), /outside the library/);
-  const url = (file: string) => `smrt-file://library/${file.split(/[\\/]/).filter(Boolean).map(encodeURIComponent).join("/")}`;
-  assert.throws(() => library.urlFile(url(link)), /outside the library/);
 });
 
 test("malformed cards inside a deck are refused and concurrent saves don't collide", async () => {

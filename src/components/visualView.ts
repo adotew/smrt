@@ -7,7 +7,7 @@ const INITIAL_HEIGHT = 150;
 const MAX_HEIGHT = 2000;
 /** How far outside the window a visual starts loading, so it is ready by the time it scrolls into view. */
 const PRELOAD = "1000px";
-/** Served by main.ts or server.ts; it writes in the HTML posted to it. */
+/** Served by server/webServer.ts; it writes in the HTML posted to it. */
 const SHELL = `${window.smrt.fileBase}app/visual.html`;
 
 /**

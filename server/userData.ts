@@ -2,8 +2,8 @@ import os from "node:os";
 import path from "node:path";
 
 /**
- * Where Electron keeps Smrt's data, as `app.getPath("userData")` gives it in main.ts, for the processes that run
- * without Electron: the MCP server (mcp.ts) and the web server (server.ts).
+ * Where the web server (server.ts) and the MCP server (mcp.ts) keep Smrt's data. The former desktop app kept it in the
+ * same place, so its libraries carry over.
  */
 export function userData() {
   if (process.env.SMRT_USER_DATA) return path.resolve(process.env.SMRT_USER_DATA);

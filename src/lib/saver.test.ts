@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { revisionOf } from "../../electron/revision.ts";
+import { revisionOf } from "../../server/revision.ts";
 import { createSaver, hasUnsaved, Unreachable, type SaverOptions } from "./saver.ts";
 
 /** A file on a server that can go offline, lose its answers or refuse, and an editor showing it. */

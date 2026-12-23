@@ -13,9 +13,9 @@ const json = { "content-type": "application/json" };
 async function setup(t: TestContext) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "smrt-web-")));
   const libraryPath = path.join(dir, "Library");
-  const webPath = path.join(dir, "dist-web");
+  const webPath = path.join(dir, "dist");
   fs.mkdirSync(webPath);
-  fs.writeFileSync(path.join(webPath, "web.html"), "the app");
+  fs.writeFileSync(path.join(webPath, "index.html"), "the app");
   fs.writeFileSync(path.join(dir, "secret.txt"), "secret");
   const { server } = createWebServer({
     libraryPath,
@@ -159,7 +159,7 @@ test("other websites can't reach the library", async (t) => {
   // Forms on other sites can send this type without asking first.
   assert.equal((await list({ "content-type": "text/plain" })).status, 415);
   assert.equal((await fetch(`${base}api/listLibrary`)).status, 403);
-  for (const name of ["inLibrary", "urlFile", "constructor", "openSettings"]) {
+  for (const name of ["inLibrary", "constructor", "readPDF"]) {
     assert.equal((await fetch(`${base}api/${name}`, { method: "POST", headers: json, body: "[]" })).status, 404, name);
   }
 });

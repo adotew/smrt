@@ -11,7 +11,7 @@ import {
   type ItemInstance,
 } from "@headless-tree/core";
 import { useTree } from "@headless-tree/react";
-import type { Folder } from "../../electron/library.ts";
+import type { Folder } from "../../server/library.ts";
 import { fileType, filesOf } from "../lib/library.ts";
 import { contextMenu, type MenuItem } from "./ContextMenu.tsx";
 import EmptyState from "./EmptyState.tsx";

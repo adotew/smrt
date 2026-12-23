@@ -6,7 +6,7 @@ import "../styles/tailwind.css";
 import { lazy, Suspense, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 
-// Loaded as needed, so phones don't wait for the desktop's interface.
+// Loaded as needed, so phones don't wait for the full interface.
 const App = lazy(() => import("../App.tsx"));
 const Phone = lazy(() => import("./Web.tsx"));
 
