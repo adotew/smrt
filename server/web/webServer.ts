@@ -4,9 +4,9 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { backupState } from "./backup.ts";
-import { createLibrary, withPageStyle, type Library } from "./library.ts";
-import { createTrash } from "./trash.ts";
-import { watchLibrary } from "./watch.ts";
+import { createLibrary, withPageStyle, type Library } from "../library/library.ts";
+import { createTrash } from "../library/trash.ts";
+import { watchLibrary } from "../library/watch.ts";
 
 const MB = 1024 * 1024;
 

@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
-import type { Card } from "../../server/library.ts";
+import type { Card } from "../../server/library/library.ts";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import EmptyState from "../components/EmptyState.tsx";

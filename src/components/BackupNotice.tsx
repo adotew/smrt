@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { BackupState } from "../../server/backup.ts";
+import type { BackupState } from "../../server/web/backup.ts";
 import Icon from "./Icon.tsx";
 
 const day = (date: string) => new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long" });

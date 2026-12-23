@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import type { Rect } from "./library.ts";
+import type { Rect } from "../library/library.ts";
 
 interface Run {
   text: string;

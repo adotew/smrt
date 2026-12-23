@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { SaveResult } from "../../server/library.ts";
-import { revisionOf } from "../../server/revision.ts";
+import type { SaveResult } from "../../server/library/library.ts";
+import { revisionOf } from "../../server/library/revision.ts";
 
 export class Unreachable extends Error {}
 

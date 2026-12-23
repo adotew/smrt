@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import type { PageNote } from "../../server/library.ts";
+import type { PageNote } from "../../server/library/library.ts";
 import Icon from "./Icon.tsx";
 import { grow, slide } from "../lib/transitions.ts";
 

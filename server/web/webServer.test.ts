@@ -23,7 +23,7 @@ async function setup(t: TestContext) {
     trashPath: path.join(dir, "Trash"),
     backupPath: path.join(dir, "backup"),
     webPath,
-    pdfjsPath: path.resolve(import.meta.dirname, "../node_modules/pdfjs-dist"),
+    pdfjsPath: path.resolve(import.meta.dirname, "../../node_modules/pdfjs-dist"),
     pageStyle: "",
     visualShell: "",
     monoFont: new Uint8Array(),

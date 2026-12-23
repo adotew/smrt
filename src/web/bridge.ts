@@ -1,5 +1,5 @@
-import type { Folder } from "../../server/library.ts";
-import type { Handlers } from "../../server/webServer.ts";
+import type { Folder } from "../../server/library/library.ts";
+import type { Handlers } from "../../server/web/webServer.ts";
 import { allFiles } from "../lib/library.ts";
 import { Unreachable } from "../lib/saver.ts";
 

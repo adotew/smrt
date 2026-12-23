@@ -18,7 +18,7 @@ import {
   type IDockviewPanelProps,
 } from "dockview-react";
 import { commandFor, commandList, formatAccelerator, type Command, type CommandInfo } from "./lib/commands.ts";
-import type { Folder } from "../server/library.ts";
+import type { Folder } from "../server/library/library.ts";
 import { Button } from "./components/ui/button.tsx";
 import BackupNotice from "./components/BackupNotice.tsx";
 import ContextMenu, { contextMenu } from "./components/ContextMenu.tsx";

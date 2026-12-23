@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { parseQuiz } from "../src/lib/quiz.ts";
+import { parseQuiz } from "../../src/lib/quiz.ts";
 import { createHistory, type Changes } from "./history.ts";
-import { createLibrary, type Annotations, type Card, type Deck, type Folder, type Notes } from "./library.ts";
+import { createLibrary, type Annotations, type Card, type Deck, type Folder, type Notes } from "../library/library.ts";
 import { findText, pageCount, pageText, textInRects } from "./pdfText.ts";
 
 export const HIGHLIGHT_COLORS = ["yellow", "orange", "red", "pink", "purple", "blue", "green"] as const;

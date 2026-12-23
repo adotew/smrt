@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import type { Folder } from "../../server/library.ts";
+import type { Folder } from "../../server/library/library.ts";
 
 interface LibraryState {
   library: Folder[];

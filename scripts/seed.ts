@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import type { Annotations, Deck, Notes, Position } from "../server/library.ts";
+import type { Annotations, Deck, Notes, Position } from "../server/library/library.ts";
 
 export const devLibrary = path.resolve(import.meta.dirname, "../.dev-data/Library");
 

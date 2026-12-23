@@ -1,9 +1,9 @@
 import os from "node:os";
 import path from "node:path";
-import monoFont from "../src/styles/fonts/jetbrains-mono-variable.ttf";
+import monoFont from "../../src/styles/fonts/jetbrains-mono-variable.ttf";
 import pageStyle from "./page.css";
-import { clearVersions, emptyTrash } from "./trash.ts";
-import { userData } from "./userData.ts";
+import { clearVersions, emptyTrash } from "../library/trash.ts";
+import { userData } from "../userData.ts";
 import visualShell from "./visual.html";
 import { createWebServer } from "./webServer.ts";
 

@@ -2,9 +2,9 @@ import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import htmlGuide from "../docs/html-pages.md";
+import htmlGuide from "../../docs/html-pages.md";
 import { createAgent, HIGHLIGHT_COLORS } from "./agent.ts";
-import { userData } from "./userData.ts";
+import { userData } from "../userData.ts";
 
 console.log = console.info = console.warn = console.error;
 

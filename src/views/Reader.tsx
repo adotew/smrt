@@ -14,7 +14,7 @@ import { flushSync } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { ease, grow } from "../lib/transitions.ts";
 import type { PageViewport, PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
-import type { Annotations, Notes, PageEdit, PageImage, PageNote, Rect, Versions } from "../../server/library.ts";
+import type { Annotations, Notes, PageEdit, PageImage, PageNote, Rect, Versions } from "../../server/library/library.ts";
 import { contextMenu, type MenuItem } from "../components/ContextMenu.tsx";
 import FindBar from "../components/FindBar.tsx";
 import { Scrollbars } from "../components/Scrollbars.tsx";
@@ -23,7 +23,7 @@ import { findMatches, matchRange, pageText, type Match, type PageText } from "..
 import { useFileChange } from "../lib/library.ts";
 import { linkLabel } from "../lib/links.ts";
 import { createSaver, type Saver } from "../lib/saver.ts";
-import { annotationsRevision, notesRevision } from "../../server/revision.ts";
+import { annotationsRevision, notesRevision } from "../../server/library/revision.ts";
 import { pickImage, shrinkImage } from "../lib/image.ts";
 import { openPDF, pdfjs } from "../lib/pdf.ts";
 

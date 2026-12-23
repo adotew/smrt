@@ -3,7 +3,7 @@
 A web app for PDFs with notes, markdown, flashcards, quizzes and HTML pages, served from the user's own server.
 README.md describes its features.
 
-- `server/`: the library's files (`library.ts`), the web server (`webServer.ts`) and the MCP server (`mcp.ts`, `agent.ts`).
+- `server/`: reading and writing the library (`library/`), the web server (`web/`) and the MCP server for agents (`mcp/`).
 - `src/`: the React app. `web/main.tsx` shows `App.tsx` on wide screens and `web/Web.tsx` on phones.
 - `docs/html-pages.md`: how to write HTML pages for the library. The MCP server gives it to agents.
 
@@ -14,7 +14,7 @@ README.md describes its features.
 
 ## Rules
 
-- The app reaches files only through `window.smrt`, typed from `createHandlers` in `server/webServer.ts`, which includes
+- The app reaches files only through `window.smrt`, typed from `createHandlers` in `server/web/webServer.ts`, which includes
   what `createLibrary` returns. Calls named `list…` or `read…` run at once; all others run one at a time.
 - Paths from the app are untrusted: resolve them through `library.ts`.
 - Commands go in `src/lib/commands.ts`, and in `onCommand` and `applies` in `src/App.tsx`. Give shortcuts that browsers
@@ -30,6 +30,6 @@ README.md describes its features.
 - Don't write comments. Put reasons in commit messages.
 - No formatter: two-space indents, double quotes, semicolons, lines up to about 140 characters.
 - Interface text: Title Case in menus and buttons, "…" when more input follows, British spelling.
-- Take colours from the variables in `src/styles/app.css`. `--sidebar` must match `--smrt-bg` in `server/page.css` and
+- Take colours from the variables in `src/styles/app.css`. `--sidebar` must match `--smrt-bg` in `server/web/page.css` and
   `theme-color` in `index.html`.
 - Icons are Solar Linear, in `src/components/Icon.tsx`.

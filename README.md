@@ -210,9 +210,9 @@ npm test
 ```
 
 `check` type-checks the whole app, including the React components. The API in
-`window.smrt` is typed from the handlers in `server/webServer.ts`.
+`window.smrt` is typed from the handlers in `server/web/webServer.ts`.
 
 Tests cover folder and name validation, PDF importing and renaming, markdown files, notes,
-reading positions, page edits, and duplicate-file protection in `server/library.ts`, the agent
-tools and their history in `server/agent.ts` and `server/history.ts`, and quiz
+reading positions, page edits, and duplicate-file protection in `server/library/library.ts`, the agent
+tools and their history in `server/mcp/agent.ts` and `server/mcp/history.ts`, and quiz
 parsing, card scheduling, toggles and PDF search in `src/lib/`.
