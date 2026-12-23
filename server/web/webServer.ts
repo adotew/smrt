@@ -3,6 +3,8 @@ import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
 import { backupState } from "./backup.ts";
 import { createLibrary, withPageStyle, type Library } from "../library/library.ts";
 import { createTrash } from "../library/trash.ts";
@@ -31,6 +33,12 @@ const types: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
 };
 const typeOf = (file: string) => types[path.extname(file).toLowerCase()] ?? "application/octet-stream";
+
+const compress = promisify(gzip);
+const compressible = /\.(js|mjs|css|svg|ttf)$/;
+
+const acceptsGzip = (header = "") =>
+  header.split(",").some((coding) => /^\s*gzip\s*(;|$)/i.test(coding) && !/;\s*q=0(\.0*)?\s*$/i.test(coding));
 
 const sandbox = { "content-security-policy": "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals" };
 
@@ -188,6 +196,22 @@ export function createWebServer(options: WebServerOptions) {
     send(response, 200, await fs.promises.readFile(target), { "content-type": typeOf(target), ...headers });
   }
 
+  const compressed = new Map<string, Promise<Buffer>>();
+  async function asset(name: string, request: Request, response: Response) {
+    const headers = { "cache-control": "public, max-age=31536000, immutable" };
+    const target = path.join(webPath, name);
+    if (!compressible.test(name) || !target.startsWith(path.join(webPath, "assets") + path.sep)) return fileIn(webPath, name, response, headers);
+    if (!acceptsGzip(request.headers["accept-encoding"])) return fileIn(webPath, name, response, { ...headers, vary: "accept-encoding" });
+    const file = await fs.promises.readFile(target);
+    let body = compressed.get(target);
+    if (!body) {
+      body = compress(file);
+      compressed.set(target, body);
+      body.catch(() => compressed.delete(target));
+    }
+    send(response, 200, await body, { "content-type": typeOf(target), "content-encoding": "gzip", vary: "accept-encoding", ...headers });
+  }
+
   const server = http.createServer(async (request, response) => {
     try {
       if (!knownHost(request.headers.host, hosts)) {
@@ -199,10 +223,8 @@ export function createWebServer(options: WebServerOptions) {
       else if (pathname.startsWith("/api/")) await call(pathname.slice("/api/".length), request, searchParams, response);
       else if (pathname.startsWith("/files/")) await file(pathname.slice("/files/".length), request, response);
       else if (pdfjs) await fileIn(pdfjsPath, pdfjs[1], response, { "cache-control": "public, max-age=86400" });
-      else {
-        const immutable = pathname.startsWith("/assets/") && { "cache-control": "public, max-age=31536000, immutable" };
-        await fileIn(webPath, pathname === "/" ? "index.html" : decodeURIComponent(pathname), response, immutable || {});
-      }
+      else if (pathname.startsWith("/assets/")) await asset(decodeURIComponent(pathname), request, response);
+      else await fileIn(webPath, pathname === "/" ? "index.html" : decodeURIComponent(pathname), response);
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (!response.headersSent) send(response, code === "ENOENT" || code === "EISDIR" ? 404 : 500, "");

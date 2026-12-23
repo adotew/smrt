@@ -131,6 +131,36 @@ test("unchanged files aren't sent again", async (t) => {
   assert.equal((await fetch(urlOf(base, file), { headers: { "if-none-match": etag } })).status, 200);
 });
 
+test("the app's files are compressed for browsers that accept it", async (t) => {
+  const { dir, base, call } = await setup(t);
+  const script = "console.log('Smrt');\n".repeat(200);
+  fs.mkdirSync(path.join(dir, "dist", "assets"));
+  fs.writeFileSync(path.join(dir, "dist", "assets", "app.js"), script);
+  fs.writeFileSync(path.join(dir, "dist", "assets", "image.png"), script);
+  const get = (target: string, encoding: string) => fetch(`${base}${target}`, { headers: { "accept-encoding": encoding } });
+  for (const [encoding, expected] of [
+    ["gzip, deflate, br", "gzip"],
+    ["gzip;q=0.5", "gzip"],
+    ["gzip, deflate, br", "gzip"],
+    ["identity", null],
+    ["br, gzip;q=0", null],
+  ] as const) {
+    const response = await get("assets/app.js", encoding);
+    assert.equal(response.headers.get("content-encoding"), expected, encoding);
+    assert.equal(response.headers.get("vary"), "accept-encoding");
+    assert.equal(response.headers.get("content-type"), "text/javascript");
+    assert.match(response.headers.get("cache-control")!, /immutable/);
+    assert.equal(await response.text(), script);
+  }
+  assert.equal((await get("assets/image.png", "gzip")).headers.get("content-encoding"), null);
+  assert.equal((await get("", "gzip")).headers.get("content-encoding"), null);
+  const note = await call("createMarkdown", await call("createFolder", "Math", null), "Note");
+  assert.equal((await get(urlOf("", note), "gzip")).headers.get("content-encoding"), null);
+  assert.equal((await get("assets/later.js", "gzip")).status, 404);
+  fs.writeFileSync(path.join(dir, "dist", "assets", "later.js"), script);
+  assert.equal(await (await get("assets/later.js", "gzip")).text(), script);
+});
+
 test("nothing outside the library and the app is served", async (t) => {
   const { dir, raw } = await setup(t);
   assert.deepEqual(await raw("/"), { status: 200, body: "the app" });
@@ -138,6 +168,7 @@ test("nothing outside the library and the app is served", async (t) => {
   for (const target of [
     "/../secret.txt",
     "/%2e%2e%2fsecret.txt",
+    "/assets/..%2f..%2fsecret.txt",
     `/files/library${secret}`,
     `/files/library${dir}/Library/..%2fsecret.txt`,
     "/node_modules/pdfjs-dist/package.json",
