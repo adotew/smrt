@@ -11,14 +11,19 @@ declare module "@tiptap/core" {
   }
 }
 
-export const Callout = Node.create<{ icon: (kind: CalloutKind) => string }>({
+export interface CalloutIcon {
+  show: (kind: CalloutKind) => void;
+  remove: () => void;
+}
+
+export const Callout = Node.create<{ icon: (button: HTMLElement) => CalloutIcon }>({
   name: "callout",
   group: "block",
   content: "block+",
   defining: true,
 
   addOptions() {
-    return { icon: () => "" };
+    return { icon: () => ({ show: () => {}, remove: () => {} }) };
   },
 
   addAttributes() {
@@ -48,12 +53,13 @@ export const Callout = Node.create<{ icon: (kind: CalloutKind) => string }>({
       icon.className = "callout-icon";
       const content = document.createElement("div");
       dom.append(icon, content);
+      const drawing = this.options.icon(icon);
       let kind = "";
       const show = (next: string) => {
         if (next === kind) return;
         kind = next;
         dom.dataset.kind = kind;
-        icon.innerHTML = this.options.icon(kind as CalloutKind);
+        drawing.show(kind as CalloutKind);
         icon.title = `${kind[0].toUpperCase()}${kind.slice(1)}. Click to Change`;
       };
       show(node.attrs.kind);
@@ -72,6 +78,7 @@ export const Callout = Node.create<{ icon: (kind: CalloutKind) => string }>({
           show(updated.attrs.kind);
           return true;
         },
+        destroy: () => drawing.remove(),
         ignoreMutation: (mutation) => !content.contains(mutation.target),
       };
     };

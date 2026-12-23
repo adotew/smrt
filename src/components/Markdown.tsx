@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
-import { renderToStaticMarkup } from "react-dom/server";
+import { createRoot } from "react-dom/client";
 import { Editor, Extension, isTextSelection, wrappingInputRule, type ChainedCommands } from "@tiptap/core";
 import BubbleMenu from "@tiptap/extension-bubble-menu";
 import Image from "@tiptap/extension-image";
@@ -17,7 +17,7 @@ import { useFileLinks } from "./FileLinks.tsx";
 import { visualView } from "./visualView.ts";
 import LinkCard from "./LinkCard.tsx";
 import TableControls, { tableMenu } from "./TableControls.tsx";
-import { Callout } from "../lib/callout.ts";
+import { Callout, type CalloutIcon } from "../lib/callout.ts";
 import { CodeBlock } from "../lib/codeBlock.ts";
 import { BlockShortcuts, selectBlock } from "../lib/blocks.ts";
 import { Details, DetailsContent, DetailsSummary } from "../lib/details.ts";
@@ -37,6 +37,14 @@ interface Block {
   picksImage?: boolean;
   hint?: string;
   linksFile?: boolean;
+}
+
+function calloutIcon(button: HTMLElement): CalloutIcon {
+  const root = createRoot(button);
+  return {
+    show: (kind) => root.render(<Icon name={kind === "note" ? "info" : kind} size={18} />),
+    remove: () => queueMicrotask(() => root.unmount()),
+  };
 }
 
 const blocks: Block[] = [
@@ -179,7 +187,7 @@ export default function Markdown({
         TaskItem.configure({ nested: true }),
         Image.configure({ allowBase64: true }),
         CodeBlock,
-        Callout.configure({ icon: (kind) => renderToStaticMarkup(<Icon name={kind === "note" ? "info" : kind} size={18} />) }),
+        Callout.configure({ icon: calloutIcon }),
         TableKit.configure({ table: { resizable: false } }),
         Details,
         DetailsSummary,
