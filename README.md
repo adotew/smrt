@@ -21,8 +21,8 @@ for the last page and zoom.
 Right-click a page to insert a blank page after it, duplicate, rotate or delete it.
 These edits rewrite the PDF itself; the previous version goes to the Trash each time.
 Undo covers page edits, highlights, notes and text boxes until you open another PDF or close Smrt.
-While you edit a text box, the bar above the PDF toolbar makes its text bold, italic or underlined
-changes its size and colour.
+While you edit a text box, the bar above the PDF toolbar makes its text bold, italic or underlined,
+and changes its size and colour.
 
 Right-click a folder and choose **New Markdown File…** to write notes of your own. They are
 plain `.md` files, saved as you type; images are embedded in them as data URLs. Type `/` to
@@ -73,8 +73,10 @@ hash of their contents in `.manifest` at the library's root. Ask the agent to sh
 a change (the `history_log`, `history_show` and `history_revert` tools), or use git yourself:
 
 ```sh
-git --git-dir ~/Library/Application\ Support/Smrt/History.git log --stat
+git --git-dir ~/.config/Smrt/History.git log --stat
 ```
+
+That is the path on Linux; on macOS it is `~/Library/Application\ Support/Smrt/History.git`.
 
 A revert stops without changing anything if a file has been edited since. Open files and the sidebar
 update as an agent changes them.
@@ -106,8 +108,8 @@ update as an agent changes them.
    To reach it by another name, run `systemctl --user edit smrt-web` on the server and add
    `Environment=SMRT_HOST=<name>` under `[Service]`.
 
-3. If you also want the library on your computer, such as for agents there, keep the two the same with [Syncthing](https://syncthing.net):
-   share the `Library` folder only, never `History.git`, and ignore `/.manifest` and `*.tmp`. Each
+3. If you also want the library on your computer, such as for agents there, keep the two the same with
+   [Syncthing](https://syncthing.net): share the `Library` folder only, never `History.git`, and ignore `/.manifest` and `*.tmp`. Each
    computer keeps its own history. If you study a deck on your phone while you edit it on your computer,
    Syncthing keeps both versions and marks one as a conflict.
 
@@ -128,8 +130,8 @@ update as an agent changes them.
    On R2, add bucket lock rules without an end for the prefixes `data/`, `index/`, `snapshots/`, `keys/` and `config`,
    but not `locks/`, which restic has to clear.
 
-Files deleted in Smrt move to `~/.config/Smrt/Trash` on the server, in a folder named after when they
-were deleted (in UTC), and are removed for good after 30 days. To put one back, move it to the same place in
+Files deleted in Smrt move to the `Trash` folder beside `Library`, such as `~/.config/Smrt/Trash` on a Linux server, in
+a folder named after when they were deleted (in UTC), and are removed for good after 30 days. To put one back, move it to the same place in
 `Library`. Undo for page edits reaches back 7 days at most.
 
 The web app follows the device's light or dark mode, and each browser keeps its own settings.
@@ -193,8 +195,7 @@ You can also pinch to zoom on a trackpad. In the find bar, Enter and Shift + Ent
 matches and Escape closes it.
 
 The command palette, also behind the ⌘ button above the sidebar, lists every command that applies to the open file, with
-its shortcut. Go to File
-switches to it when you type `>`. In the sidebar, the arrow keys move between items, Enter opens a
+its shortcut. Go to File switches to it when you type `>`. In the sidebar, the arrow keys move between items, Enter opens a
 file or a folder, F2 renames, and Command + Backspace (Delete elsewhere) moves to the Trash.
 
 Right-click a file and choose **Open in Split View** to show it beside the current one. Drag the
