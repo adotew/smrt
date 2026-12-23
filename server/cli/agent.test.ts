@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { createAgent } from "./agent.ts";
 
-async function setup() {
+async function setup(t: TestContext) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "smrt-agent-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const library = path.join(dir, "Library");
   fs.mkdirSync(path.join(library, "Biology"), { recursive: true });
   const doc = await PDFDocument.create();
@@ -20,16 +21,16 @@ async function setup() {
   return { agent, file: (...parts: string[]) => path.join(fs.realpathSync(library), ...parts) };
 }
 
-test("PDFs are read page by page", async () => {
-  const { agent } = await setup();
+test("PDFs are read page by page", async (t) => {
+  const { agent } = await setup(t);
   const text = await agent.readPDF("Biology/Cells.pdf", 2);
   assert.match(text, /pages 2–2 of 2/);
   assert.match(text, /--- Page 2 ---\nMitochondria make energy\./);
   assert.match(await agent.search("mitochondria"), /Biology\/Cells\.pdf, page 2/);
 });
 
-test("highlights and notes are added beside the PDF, which stays as it was", async () => {
-  const { agent, file } = await setup();
+test("highlights and notes are added beside the PDF, which stays as it was", async (t) => {
+  const { agent, file } = await setup(t);
   const before = fs.readFileSync(file("Biology", "Cells.pdf"));
   await agent.addHighlight("Claude", "Biology/Cells.pdf", 1, "unit of  life", "green", "Highlight the definition");
   await agent.addNote("Claude", "Biology/Cells.pdf", 2, "Powerhouse.", "Note on energy");
@@ -40,8 +41,8 @@ test("highlights and notes are added beside the PDF, which stays as it was", asy
   assert.deepEqual(fs.readFileSync(file("Biology", "Cells.pdf")), before);
 });
 
-test("markdown is written and edited, and changes need a message", async () => {
-  const { agent, file } = await setup();
+test("markdown is written and edited, and changes need a message", async (t) => {
+  const { agent, file } = await setup(t);
   await assert.rejects(agent.writeMarkdown("Claude", "Biology/Summary.md", "# Cells\n", "create", " "), /-m/);
   await agent.writeMarkdown("Claude", "Biology/Summary.md", "# Cells\n\nDraft.\n", "create", "Summarise cells");
   await assert.rejects(agent.writeMarkdown("Claude", "Biology/Summary.md", "x", "create", "Again"), /already exists/);
@@ -52,8 +53,8 @@ test("markdown is written and edited, and changes need a message", async () => {
   assert.match(await agent.historyLog(), /Claude: Edit\n.*Claude: Summarise cells/);
 });
 
-test("decks keep study progress and quizzes are checked", async () => {
-  const { agent, file } = await setup();
+test("decks keep study progress and quizzes are checked", async (t) => {
+  const { agent, file } = await setup(t);
   await agent.writeDeck("Claude", "Biology/Cells.cards", [{ front: "Unit of life?", back: "The cell." }], "create", "Cards");
   const deck = JSON.parse(fs.readFileSync(file("Biology", "Cells.cards"), "utf8"));
   deck.cards[0].review = { due: "2030-01-01T00:00:00.000Z", interval: 3, ease: 2.5 };
@@ -70,8 +71,8 @@ test("decks keep study progress and quizzes are checked", async () => {
   assert.ok(fs.existsSync(file("Biology", "Cells.quiz")));
 });
 
-test("PDFs can be renamed and moved but not deleted, and a move can be reverted", async () => {
-  const { agent, file } = await setup();
+test("PDFs can be renamed and moved but not deleted, and a move can be reverted", async (t) => {
+  const { agent, file } = await setup(t);
   await agent.createFolder("Claude", "Archive", "Make an archive");
   await agent.rename("Claude", "Biology/Cells.pdf", "Cell Biology", "Rename");
   const moved = await agent.move("Claude", "Biology/Cell Biology.pdf", "Archive", "Archive it");
@@ -81,8 +82,8 @@ test("PDFs can be renamed and moved but not deleted, and a move can be reverted"
   assert.ok(fs.existsSync(file("Biology", "Cell Biology.pdf")));
 });
 
-test("hidden files are out of reach, and a hidden PDF still keeps its folder from being deleted", async () => {
-  const { agent, file } = await setup();
+test("hidden files are out of reach, and a hidden PDF still keeps its folder from being deleted", async (t) => {
+  const { agent, file } = await setup(t);
   await assert.rejects(agent.rename("Claude", "Biology/Cells.pdf", ".Cells", "Hide"), /can't start with/);
   await assert.rejects(agent.createFolder("Claude", "Biology/.Hidden", "Hide"), /can't start with/);
   await assert.rejects(agent.move("Claude", "Biology/Cells.pdf", ".Hidden", "Hide"), /can't start with/);

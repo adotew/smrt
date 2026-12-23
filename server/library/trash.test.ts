@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { clearVersions, createTrash, emptyTrash } from "./trash.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-function setup() {
+function setup(t: TestContext) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "smrt-trash-")));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const library = path.join(dir, "Library");
   const trashPath = path.join(dir, "Trash");
   fs.mkdirSync(path.join(library, "Math"), { recursive: true });
@@ -20,8 +21,8 @@ function setup() {
   return { dir, library, trashPath, write, trash: createTrash(library, trashPath) };
 }
 
-test("deleted files keep their place in the library, and never replace each other", async () => {
-  const { library, trashPath, write, trash } = setup();
+test("deleted files keep their place in the library, and never replace each other", async (t) => {
+  const { library, trashPath, write, trash } = setup(t);
   await trash(write("one"));
   await trash(write("two"));
   assert.deepEqual(fs.readdirSync(path.join(library, "Math")), []);
@@ -29,8 +30,8 @@ test("deleted files keep their place in the library, and never replace each othe
   assert.deepEqual(kept.sort(), ["one", "two"]);
 });
 
-test("only the library's files can be trashed, and not the library itself", async () => {
-  const { dir, library, trash } = setup();
+test("only the library's files can be trashed, and not the library itself", async (t) => {
+  const { dir, library, trash } = setup(t);
   const outside = path.join(dir, "outside.md");
   fs.writeFileSync(outside, "");
   await assert.rejects(trash(outside), /outside the library/);
@@ -38,8 +39,8 @@ test("only the library's files can be trashed, and not the library itself", asyn
   assert.ok(fs.existsSync(outside));
 });
 
-test("the trash is emptied by age, leaving anything else in it alone", async () => {
-  const { trashPath, write, trash } = setup();
+test("the trash is emptied by age, leaving anything else in it alone", async (t) => {
+  const { trashPath, write, trash } = setup(t);
   await trash(write("one"));
   fs.mkdirSync(path.join(trashPath, "Mine"));
   await emptyTrash(trashPath, 30, Date.now() + 29 * DAY);
@@ -49,8 +50,8 @@ test("the trash is emptied by age, leaving anything else in it alone", async () 
   await emptyTrash(path.join(trashPath, "missing"), 30);
 });
 
-test("undo versions are cleared by age", async () => {
-  const { dir } = setup();
+test("undo versions are cleared by age", async (t) => {
+  const { dir } = setup(t);
   const versions = path.join(dir, "Versions");
   fs.mkdirSync(versions);
   fs.writeFileSync(path.join(versions, "a-1.pdf"), "");

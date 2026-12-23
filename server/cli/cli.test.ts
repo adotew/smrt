@@ -4,7 +4,7 @@ import { once } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test, { before } from "node:test";
+import test, { before, type TestContext } from "node:test";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { buildServer } from "../../scripts/build.ts";
 
@@ -13,8 +13,9 @@ const lock = path.resolve(import.meta.dirname, "lock.ts");
 
 before(buildServer);
 
-async function setup() {
+async function setup(t: TestContext) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "smrt-cli-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const biology = path.join(dir, "Library", "Biology");
   fs.mkdirSync(biology, { recursive: true });
   const doc = await PDFDocument.create();
@@ -47,8 +48,8 @@ async function setup() {
   return { dir, ok, fails, file: (name: string) => path.join(biology, name) };
 }
 
-test("the overview, each command's help and the guide are printed", async () => {
-  const { ok, fails } = await setup();
+test("the overview, each command's help and the guide are printed", async (t) => {
+  const { ok, fails } = await setup(t);
   const overview = await ok([]);
   assert.equal(await ok(["help"]), overview);
   const names = [...overview.matchAll(/^ {2}([a-z-]+) {2,}/gm)].map((match) => match[1]);
@@ -61,8 +62,8 @@ test("the overview, each command's help and the guide are printed", async () => 
   await fails(/no command “toString”/, ["toString"]);
 });
 
-test("files are written, read, edited and searched", async () => {
-  const { ok, fails, file } = await setup();
+test("files are written, read, edited and searched", async (t) => {
+  const { ok, fails, file } = await setup(t);
   await ok(["write", "Biology/Summary.md", "-m", "Summarise"], "# Cells\n\nDraft.\n");
   await fails(/--overwrite/, ["write", "Biology/Summary.md", "-m", "Again"], "x");
   await ok(["edit", "Biology/Summary.md", "--old", "Draft.", "--new", "Final.", "-m", "Edit"]);
@@ -75,8 +76,8 @@ test("files are written, read, edited and searched", async () => {
   assert.equal(fs.readFileSync(file("Summary.md"), "utf8"), "New.\n");
 });
 
-test("PDFs are read by range, highlighted and given notes", async () => {
-  const { ok, fails } = await setup();
+test("PDFs are read by range, highlighted and given notes", async (t) => {
+  const { ok, fails } = await setup(t);
   assert.match(await ok(["read", "Biology/Cells.pdf"]), /pages 1–30 of 32[^]*--pages 31- to read on/);
   assert.match(await ok(["read", "Biology/Cells.pdf", "--pages", "31-"]), /pages 31–32 of 32/);
   assert.match(await ok(["read", "Biology/Cells.pdf", "--pages", "4"]), /pages 4–4 of 32/);
@@ -87,8 +88,8 @@ test("PDFs are read by range, highlighted and given notes", async () => {
   await fails(/whole number/, ["highlight", "Biology/Cells.pdf", "two", "part 2", "-m", "x"]);
 });
 
-test("decks, quizzes and edits are checked", async () => {
-  const { ok, fails, file } = await setup();
+test("decks, quizzes and edits are checked", async (t) => {
+  const { ok, fails, file } = await setup(t);
   const write = (name: string, ...options: string[]) => ["write", `Biology/${name}`, "-m", "Write", ...options];
   await ok(write("Cells.cards"), '[{"front": "Unit?", "back": "Cell."}]');
   await ok(write("Cells.cards", "--append"), '[{"front": "Energy?", "back": "ATP."}]');
@@ -107,8 +108,8 @@ test("decks, quizzes and edits are checked", async () => {
   await fails(/both --old and --new/, ["edit", "Biology/Notes.md", "--old", "Text.", "-m", "x"]);
 });
 
-test("empty stdin, missing messages and stray arguments are refused", async () => {
-  const { ok, fails, file } = await setup();
+test("empty stdin, missing messages and stray arguments are refused", async (t) => {
+  const { ok, fails, file } = await setup(t);
   await ok(["write", "Biology/Notes.md", "-m", "Write"], "Text.\n");
   for (const stdin of ["", "\n"]) await fails(/stdin/, ["write", "Biology/Notes.md", "--overwrite", "-m", "Empty"], stdin);
   await fails(/with -m/, ["write", "Biology/Notes.md", "--overwrite"], "x");
@@ -117,8 +118,8 @@ test("empty stdin, missing messages and stray arguments are refused", async () =
   assert.equal(fs.readFileSync(file("Notes.md"), "utf8"), "Text.\n");
 });
 
-test("changes are recorded under their author and can be shown and reverted", async () => {
-  const { ok, fails, file } = await setup();
+test("changes are recorded under their author and can be shown and reverted", async (t) => {
+  const { ok, fails, file } = await setup(t);
   await ok(["mkdir", "Archive", "-m", "Make an archive"], "", { SMRT_AUTHOR: "Codex" });
   await ok(["move", "Biology", "Archive", "-m", "Archive it", "--author", "Claude <x>\nCode"], "", { SMRT_AUTHOR: "Codex" });
   await ok(["move", "Archive/Biology", "/", "-m", "Move it back"]);
@@ -133,8 +134,8 @@ test("changes are recorded under their author and can be shown and reverted", as
   await ok(["delete", "Archive", "-m", "Delete"]);
 });
 
-test("parallel changes are all kept and recorded one by one", async () => {
-  const { ok, file } = await setup();
+test("parallel changes are all kept and recorded one by one", async (t) => {
+  const { ok, file } = await setup(t);
   const numbers = Array.from({ length: 24 }, (_, i) => `${i + 1}`);
   await Promise.all(
     numbers.flatMap((n) => [
@@ -150,8 +151,8 @@ test("parallel changes are all kept and recorded one by one", async () => {
   assert.equal(log.length, 49);
 });
 
-test("the lock is waited for, and is free again after a crash", async () => {
-  const { dir, ok, file } = await setup();
+test("the lock is waited for, and is free again after a crash", async (t) => {
+  const { dir, ok, file } = await setup(t);
   const holder = spawn(
     process.execPath,
     [
@@ -173,8 +174,8 @@ test("the lock is waited for, and is free again after a crash", async () => {
   assert.ok(fs.existsSync(file("Waiting.md")));
 });
 
-test("a reader that stops early causes no error", async () => {
-  const { dir, file } = await setup();
+test("a reader that stops early causes no error", async (t) => {
+  const { dir, file } = await setup(t);
   fs.writeFileSync(file("Long.md"), "A line of text.\n".repeat(200_000));
   const child = spawn(process.execPath, [cli, "read", "Biology/Long.md"], { env: { ...process.env, SMRT_USER_DATA: dir } });
   let err = "";

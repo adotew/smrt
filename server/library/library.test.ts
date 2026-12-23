@@ -2,14 +2,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { PDFDocument } from "pdf-lib";
 import { createLibrary, withPageStyle } from "./library.ts";
 import type { Annotations } from "./library.ts";
 import { annotationsRevision, notesRevision, revisionOf } from "./revision.ts";
 
-function setup() {
+function setup(t: TestContext) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "smrt-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const trashed: string[] = [];
   const library = createLibrary(path.join(dir, "library"), {
     trash: async (file) => trashed.push(file),
@@ -20,8 +21,8 @@ function setup() {
   return { dir, library, source, trashed };
 }
 
-test("folders persist and names are validated", () => {
-  const { library } = setup();
+test("folders persist and names are validated", (t) => {
+  const { library } = setup(t);
   library.createFolder("  Math ");
   assert.deepEqual(library.listLibrary().map((f) => f.name), ["Math"]);
   assert.throws(() => library.createFolder("Math"), /already exists/);
@@ -30,8 +31,8 @@ test("folders persist and names are validated", () => {
   }
 });
 
-test("folders can be renamed and trashed", async () => {
-  const { dir, library, source, trashed } = setup();
+test("folders can be renamed and trashed", async (t) => {
+  const { dir, library, source, trashed } = setup(t);
   const pdf = library.importPDF(source, library.createFolder("Math"));
   library.createFolder("Physics");
   const renamed = library.renameFolder(path.dirname(pdf), " Maths ");
@@ -45,8 +46,8 @@ test("folders can be renamed and trashed", async () => {
   assert.deepEqual(trashed.map((f) => path.basename(f)), ["Physics"]);
 });
 
-test("importing refuses invalid PDFs and duplicates", () => {
-  const { dir, library, source } = setup();
+test("importing refuses invalid PDFs and duplicates", (t) => {
+  const { dir, library, source } = setup(t);
   const folder = library.createFolder("Math");
   const imported = library.importPDF(source, folder);
   assert.equal(fs.readFileSync(imported, "utf8"), fs.readFileSync(source, "utf8"));
@@ -57,8 +58,8 @@ test("importing refuses invalid PDFs and duplicates", () => {
   assert.throws(() => library.importPDF(source, dir), /outside the library/);
 });
 
-test("renaming and trashing keep notes with their PDF", async () => {
-  const { library, source, trashed } = setup();
+test("renaming and trashing keep notes with their PDF", async (t) => {
+  const { library, source, trashed } = setup(t);
   const folder = library.createFolder("Math");
   const pdf = library.importPDF(source, folder);
   library.saveNotes(pdf, { 1: "first", 2: "" });
@@ -74,8 +75,8 @@ test("renaming and trashing keep notes with their PDF", async () => {
   assert.deepEqual(trashed.map((f) => path.basename(f)), ["lecture 1.pdf", "lecture 1.notes.json"]);
 });
 
-test("empty notes remove the file and reading positions round-trip", async () => {
-  const { library, source } = setup();
+test("empty notes remove the file and reading positions round-trip", async (t) => {
+  const { library, source } = setup(t);
   const pdf = library.importPDF(source, library.createFolder("Math"));
   library.saveNotes(pdf, { 1: "x" });
   library.saveNotes(pdf, { 1: "" });
@@ -85,8 +86,8 @@ test("empty notes remove the file and reading positions round-trip", async () =>
   assert.deepEqual(await library.readPosition(pdf), { page: 3, scale: 1.5 });
 });
 
-test("annotations round-trip, follow renames and vanish when empty", () => {
-  const { library, source } = setup();
+test("annotations round-trip, follow renames and vanish when empty", (t) => {
+  const { library, source } = setup(t);
   const pdf = library.importPDF(source, library.createFolder("Math"));
   assert.deepEqual(library.readAnnotations(pdf), { highlights: [], pageNotes: [] });
   const annotations: Annotations = {
@@ -101,8 +102,8 @@ test("annotations round-trip, follow renames and vanish when empty", () => {
   assert.equal(fs.existsSync(renamed.replace(/\.pdf$/, ".annotations.json")), false);
 });
 
-test("PDF calls refuse other files instead of overwriting them", async () => {
-  const { library } = setup();
+test("PDF calls refuse other files instead of overwriting them", async (t) => {
+  const { library } = setup(t);
   const md = library.createMarkdown(library.createFolder("Math"), "Essay");
   await library.saveMarkdown(md, "# Essay\n");
   assert.throws(() => library.saveNotes(md, {}), /isn't a PDF/);
@@ -113,8 +114,8 @@ test("PDF calls refuse other files instead of overwriting them", async () => {
   assert.equal(fs.readFileSync(md, "utf8"), "# Essay\n");
 });
 
-test("saves refuse files that have gone instead of bringing them back", async () => {
-  const { library, source } = setup();
+test("saves refuse files that have gone instead of bringing them back", async (t) => {
+  const { library, source } = setup(t);
   const folder = library.createFolder("Math");
   const md = library.createMarkdown(folder, "Essay");
   const deck = library.createDeck(folder, "Terms");
@@ -130,8 +131,8 @@ test("saves refuse files that have gone instead of bringing them back", async ()
   assert.deepEqual(fs.readdirSync(folder), ["Lecture.pdf"]);
 });
 
-test("positions use a sidecar that follows the PDF", async () => {
-  const { library, source, trashed } = setup();
+test("positions use a sidecar that follows the PDF", async (t) => {
+  const { library, source, trashed } = setup(t);
   const pdf = library.importPDF(source, library.createFolder("Math"));
   assert.equal(await library.readPosition(pdf), null);
   await library.savePosition(pdf, { page: 2 });
@@ -144,8 +145,8 @@ test("positions use a sidecar that follows the PDF", async () => {
   assert.deepEqual(trashed.map((f) => path.basename(f)), ["Lecture.pdf", "Lecture.position.json"]);
 });
 
-test("page edits keep sidecars on their pages and trash the original", async () => {
-  const { dir, library, trashed } = setup();
+test("page edits keep sidecars on their pages and trash the original", async (t) => {
+  const { dir, library, trashed } = setup(t);
   const doc = await PDFDocument.create();
   for (const width of [100, 200, 300]) doc.addPage([width, 400]);
   const source = path.join(dir, "Three.pdf");
@@ -200,8 +201,8 @@ test("page edits keep sidecars on their pages and trash the original", async () 
   await assert.rejects(library.editPage(pdf, { action: "rotate", page: 1, rotate: 45 } as never), /Unknown page edit/);
 });
 
-test("the last page can't be deleted", async () => {
-  const { dir, library } = setup();
+test("the last page can't be deleted", async (t) => {
+  const { dir, library } = setup(t);
   const doc = await PDFDocument.create();
   doc.addPage();
   const source = path.join(dir, "One.pdf");
@@ -210,8 +211,8 @@ test("the last page can't be deleted", async () => {
   await assert.rejects(library.editPage(pdf, { action: "delete", page: 1 }), /at least one page/);
 });
 
-test("page edits keep versions that can be restored", async () => {
-  const { dir, library } = setup();
+test("page edits keep versions that can be restored", async (t) => {
+  const { dir, library } = setup(t);
   const doc = await PDFDocument.create();
   doc.addPage();
   doc.addPage();
@@ -231,8 +232,8 @@ test("page edits keep versions that can be restored", async () => {
   }
 });
 
-test("paths resolve only to files in the library", () => {
-  const { library } = setup();
+test("paths resolve only to files in the library", (t) => {
+  const { library } = setup(t);
   const folder = library.createFolder("Web");
   const page = path.join(folder, "Page Ünï.html");
   fs.writeFileSync(page, "<p>hi</p>");
@@ -250,8 +251,8 @@ test("HTML pages get the app's stylesheet first in their head", () => {
   assert.equal(withPageStyle("<p>Bare</p>"), `${link}<p>Bare</p>`);
 });
 
-test("markdown files are created, saved, listed, renamed and trashed", async () => {
-  const { library, source, trashed } = setup();
+test("markdown files are created, saved, listed, renamed and trashed", async (t) => {
+  const { library, source, trashed } = setup(t);
   const folder = library.createFolder("Math");
   const pdf = library.importPDF(source, folder);
   const file = library.createMarkdown(folder, "Ideas.md");
@@ -268,8 +269,8 @@ test("markdown files are created, saved, listed, renamed and trashed", async () 
   assert.deepEqual(trashed.map((f) => path.basename(f)), ["Plans.md"]);
 });
 
-test("decks are created, saved, listed, renamed and validated", async () => {
-  const { library, source } = setup();
+test("decks are created, saved, listed, renamed and validated", async (t) => {
+  const { library, source } = setup(t);
   const folder = library.createFolder("Math");
   const pdf = library.importPDF(source, folder);
   const deck = library.createDeck(folder, "Terms.cards");
@@ -293,8 +294,8 @@ test("decks are created, saved, listed, renamed and validated", async () => {
   assert.deepEqual(library.listLibrary()[0].quizzes.map((f) => f.name), ["Test.quiz"]);
 });
 
-test("symlinks pointing outside the library are rejected", () => {
-  const { dir, library } = setup();
+test("symlinks pointing outside the library are rejected", (t) => {
+  const { dir, library } = setup(t);
   const folder = library.createFolder("Web");
   const outside = path.join(dir, "secret.html");
   fs.writeFileSync(outside, "<p>secret</p>");
@@ -307,8 +308,8 @@ test("symlinks pointing outside the library are rejected", () => {
   assert.throws(() => library.inLibrary(dangling), /outside the library/);
 });
 
-test("malformed cards inside a deck are refused and concurrent saves don't collide", async () => {
-  const { library } = setup();
+test("malformed cards inside a deck are refused and concurrent saves don't collide", async (t) => {
+  const { library } = setup(t);
   const folder = library.createFolder("Math");
   const deck = library.createDeck(folder, "Bad.cards");
   for (const raw of ['{"cards": [null]}', '{"cards": [{"id": 1, "front": "a", "back": "b"}]}', '{"cards": [{"id": "a", "front": "Q"}]}']) {
@@ -324,8 +325,8 @@ test("malformed cards inside a deck are refused and concurrent saves don't colli
   );
 });
 
-test("nested folders and moving files or folders", async () => {
-  const { dir, library, source } = setup();
+test("nested folders and moving files or folders", async (t) => {
+  const { dir, library, source } = setup(t);
   const rootA = library.createFolder("Math");
   const rootB = library.createFolder("Physics");
   const sub = library.createFolder("Calculus", rootA);
@@ -359,8 +360,8 @@ test("nested folders and moving files or folders", async () => {
   assert.deepEqual(library.listLibrary().map((f) => f.name), ["Analysis", "Math", "Physics"]);
 });
 
-test("saves refuse to replace changes made since the edit started", async () => {
-  const { library, source } = setup();
+test("saves refuse to replace changes made since the edit started", async (t) => {
+  const { library, source } = setup(t);
   const folder = library.createFolder("Math");
   const md = library.createMarkdown(folder, "Note");
   const deck = library.createDeck(folder, "Deck");
