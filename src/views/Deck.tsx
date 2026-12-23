@@ -164,7 +164,7 @@ export default function Deck({
   });
 
   return (
-    <div className="absolute inset-0 overflow-auto bg-background">
+    <div className="absolute inset-0 overflow-auto bg-background pb-[env(safe-area-inset-bottom)]">
       {cards?.length === 0 ? (
         <EmptyState icon="cards" title="Add your first card" action={{ label: "Add Card", run: addCard }} />
       ) : cards && !editing ? (
