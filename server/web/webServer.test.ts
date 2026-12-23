@@ -161,6 +161,18 @@ test("other websites can't reach the library", async (t) => {
   }
 });
 
+test("sandboxed pages can load the app's font, but not read the library", async (t) => {
+  const { base, call } = await setup(t);
+  const note = await call("createMarkdown", await call("createFolder", "Math", null), "Note");
+  const allowed = async (url: string) => {
+    const response = await fetch(url, { headers: { origin: "null" } });
+    assert.equal(response.status, 200, url);
+    return response.headers.get("access-control-allow-origin");
+  };
+  assert.equal(await allowed(`${base}files/app/jetbrains-mono.ttf`), "*");
+  assert.equal(await allowed(urlOf(base, note)), null);
+});
+
 test("hosts are localhost, addresses, Tailscale's names and those listed", () => {
   for (const host of ["localhost:4310", "127.0.0.1:4310", "[::1]:4310", "192.168.1.5:5174", "home.tail1234.ts.net:8444", "Box.local"]) {
     assert.ok(knownHost(host, ["box.local"]), host);

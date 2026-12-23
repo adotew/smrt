@@ -162,7 +162,9 @@ export function createWebServer(options: WebServerOptions) {
   async function file(name: string, request: Request, response: Response) {
     if (name === "app/page.css") return send(response, 200, options.pageStyle, { "content-type": "text/css" });
     if (name === "app/visual.html") return send(response, 200, options.visualShell, { "content-type": types[".html"], ...sandbox });
-    if (name === "app/jetbrains-mono.ttf") return send(response, 200, options.monoFont, { "content-type": "font/ttf" });
+    if (name === "app/jetbrains-mono.ttf") {
+      return send(response, 200, options.monoFont, { "content-type": "font/ttf", "access-control-allow-origin": "*" });
+    }
     if (!name.startsWith("library/")) return send(response, 404, "");
     let target: string;
     try {

@@ -40,11 +40,11 @@
         ["Reach the app's file API (parent.smrt)", "blocked", () => parent.smrt.listLibrary],
         ["Read the app's DOM (parent.document)", "blocked", () => parent.document.title],
         ["Navigate the app (top.location)", "blocked", () => (top.location.href = "about:blank")],
-        ["Fetch a file beside the page", "works", () => fetch("assets/article.css").then((r) => r.ok || Promise.reject(r.status))],
+        ["Fetch a file beside the page", "blocked", () => fetch("assets/article.css").then((r) => r.ok || Promise.reject(r.status))],
         ["Reach the network", "works", () => fetch("https://example.com", { mode: "no-cors" })],
         ["Secure context APIs (crypto.subtle)", "works", () => crypto.subtle.digest("SHA-256", new Uint8Array())],
-        ["localStorage", "works", () => localStorage.setItem("probe", "1")],
-        ["Cookies", "works", () => (document.cookie = "probe=1")],
+        ["localStorage", "blocked", () => localStorage.setItem("probe", "1")],
+        ["Cookies", "blocked", () => (document.cookie = "probe=1")],
       ];
       const table = document.getElementById("results");
       for (const [name, want, check] of checks) {
