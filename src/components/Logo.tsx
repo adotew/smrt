@@ -1,4 +1,3 @@
-// The app icon's three shapes from src/web/public/icon.svg, in one colour taken from the text colour.
 export default function Logo({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 1024 1024" aria-hidden="true">

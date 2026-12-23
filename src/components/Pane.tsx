@@ -11,7 +11,6 @@ import { fileType } from "../lib/library.ts";
 import { ease, grow } from "../lib/transitions.ts";
 
 export interface PaneHandle {
-  /** Lets pending markdown and deck saves land before their file moves. */
   flush: () => Promise<unknown>;
   toggleNotes: () => void;
   zoomIn: () => void;
@@ -23,7 +22,6 @@ export interface PaneHandle {
   find: () => void;
   findStep: (step: 1 | -1) => void;
   highlight: () => void;
-  /** The PDF's current page and page count, or null for other files. */
   page: () => { current: number; count: number } | null;
   goToPage: (page: number) => void;
   addNote: () => void;
@@ -40,11 +38,8 @@ export default function Pane({
 }: {
   ref?: Ref<PaneHandle>;
   path: string;
-  /** The pane the sidebar and menu commands act on. */
   active: boolean;
-  /** Whether the pointer is over the pane; the PDF toolbar shows only then, and only in the active pane. */
   hovering: boolean;
-  /** Opens a file that a link in this one leads to. */
   onOpenFile: (path: string) => void;
   onerror: (error: unknown) => void;
 }) {
@@ -98,7 +93,6 @@ export default function Pane({
       {type === "cards" && <Deck key={path} ref={deck} path={path} active={active} onerror={onerror} />}
       {type === "quiz" && <QuizFile key={path} path={path} onerror={onerror} />}
       {type === "html" && <Html key={path} path={path} />}
-      {/* Swaps in place with the text formatting bar, which grows in the same way. */}
       <AnimatePresence initial={false}>
         {showingToolbar && (
           <motion.div
@@ -106,7 +100,6 @@ export default function Pane({
             className="bottom-toolbar floating"
             style={{ x: "-50%" }}
             {...grow(0.9)}
-            // Fades out more slowly than it appears, so leaving the page feels gentle rather than abrupt.
             exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.35, ease } }}
           >
             <WarmTooltipGroup>

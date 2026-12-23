@@ -3,7 +3,6 @@ import type { Folder } from "../../server/library.ts";
 
 interface LibraryState {
   library: Folder[];
-  /** Recently opened files, newest first; may name files since moved or deleted. */
   recent: string[];
 }
 
@@ -38,7 +37,6 @@ export function allFiles(folders: Folder[], prefix = ""): { name: string; path: 
 let state: LibraryState = { library: [], recent: readRecent() };
 const listeners = new Set<() => void>();
 
-/** The library tree and recent files, shared by the sidebar, Quick Open and the app. */
 export const store = {
   get: () => state,
   set(patch: Partial<LibraryState>) {
@@ -53,7 +51,6 @@ export const store = {
 
 export const useLibrary = () => useSyncExternalStore(store.subscribe, store.get);
 
-/** Whether PDFs are inverted in dark mode, as a class for app.css, kept up with the setting. Returns a function that stops. */
 export function followInvertPDFs() {
   const apply = (invert: boolean) => document.documentElement.classList.toggle("invert-pdfs", invert);
   window.smrt.readInvertPDFs().then(apply);
@@ -62,15 +59,10 @@ export function followInvertPDFs() {
 
 const changeListeners = new Set<(paths: string[]) => void>();
 
-/** Tells open files that these files changed on disk, as the app's file watcher reports. */
 export function announceChanges(paths: string[]) {
   for (const listener of changeListeners) listener(paths);
 }
 
-/**
- * Calls `onChange` when any of `files` changes on disk, such as when an agent edits it. The app's own saves are
- * reported too, so `onChange` should compare what's on disk with what it shows.
- */
 export function useFileChange(files: string[], onChange: () => void) {
   const latest = useRef(onChange);
   latest.current = onChange;

@@ -33,10 +33,8 @@ interface Sheet {
   drawnScale: number;
   visible: boolean;
   task: RenderTask | null;
-  /** The text layer's spans, once it has rendered. */
   textDivs: HTMLElement[] | null;
 }
-/** An undo step; `key` and `at` merge rapid edits, and `pdf` marks a page edit. */
 interface Step {
   notes: Notes;
   annotations: Annotations;
@@ -46,7 +44,6 @@ interface Step {
 }
 
 export interface ReaderHandle {
-  /** Saves pending notes, annotations and position and resolves once every save has finished. */
   flush: () => Promise<void>;
   zoom: (next: number | null) => void;
   zoomIn: () => void;
@@ -55,20 +52,15 @@ export interface ReaderHandle {
   redo: () => void;
   insertImage: () => void;
   find: () => void;
-  /** Steps through the find matches, opening the find bar first if it's closed. */
   findStep: (step: 1 | -1) => void;
-  /** Highlights the selected text in the first colour. */
   highlight: () => void;
-  /** The page being read, counted from 1, and how many there are. */
   page: () => { current: number; count: number };
-  /** Scrolls to a page, counted from 1; out-of-range pages are clamped. */
   goToPage: (page: number) => void;
 }
 
 const api = window.smrt;
 const NOTES_WIDTH = 280;
 const PAGE_GAP = 12;
-/** A note's default text box size at scale 1. */
 const NOTE_SIZE = [180, 90] as const;
 const COLORS = ["yellow", "orange", "red", "pink", "purple", "blue", "green"];
 
@@ -101,21 +93,18 @@ function debounce(fn: (pdf: string) => void, ms: number) {
   return Object.assign(debounced, { flush, cancel });
 }
 
-/** Tells two versions of a PDF apart. */
 function digest(bytes: Uint8Array) {
   let hash = 0x811c9dc5;
   for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i], 0x01000193);
   return `${bytes.length}-${hash >>> 0}`;
 }
 
-/** One registry serves every reader, so each removes only the ranges it added. */
 function highlightNamed(name: string) {
   let highlight = CSS.highlights.get(name);
   if (!highlight) CSS.highlights.set(name, (highlight = new Highlight()));
   return highlight;
 }
 
-// pdf.js splits lines into overlapping spans; joining them stops the overlaps from darkening.
 function mergeLines(rects: Rect[]) {
   const lines: Rect[] = [];
   for (const [x, y, w, h] of rects.toSorted((a, b) => a[1] - b[1] || a[0] - b[0])) {
@@ -137,51 +126,35 @@ function mergeLines(rects: Rect[]) {
 interface Props {
   ref?: Ref<ReaderHandle>;
   path: string;
-  /** Only the active pane's reader handles Delete/Escape for a selected image. */
   active?: boolean;
   showingNotes: boolean;
-  /** Shown and hidden along with the PDF toolbar. */
   showingPageCount?: boolean;
   placingNote?: boolean;
-  /** For phones: shows highlights and text boxes without changing them, and leaves the zoom saved on computers alone. */
   readOnly?: boolean;
   onPlacingNoteChange?: (placing: boolean) => void;
-  /** Called with whether a text box is being edited, so its formatting bar replaces the PDF toolbar. */
   onEditingTextChange?: (editing: boolean) => void;
   onerror: (error: unknown) => void;
 }
 
 export default function Reader(props: Props) {
   const { ref, path, showingNotes, showingPageCount = false, placingNote = false, readOnly = false } = props;
-  // Listeners and async loads outlive a render, so they read props through this.
   const latest = useRef(props);
   latest.current = props;
   const onerror = (error: unknown) => latest.current.onerror(error);
   const [, update] = useReducer((n: number) => n + 1, 0);
   const container = useRef<HTMLDivElement>(null);
-  /** Reading positions are saved one after another, so an older one never lands last and flush() can await them. */
   const saving = useRef<Promise<void>>(Promise.resolve());
-  /** Changed in place by loads, drags and typing, many times a second; `update()` shows the changes. */
   const [s] = useState(() => ({
     doc: null as PDFDocumentProxy | null,
-    /** Each page's size at scale 1. */
     pages: [] as PageViewport[],
-    /** Null means the pages are scaled to fit. */
     scale: null as number | null,
     savedScale: undefined as number | undefined,
-    /** Null while no notes are loaded, so a file that failed to load is never overwritten. */
     notes: null as Notes | null,
-    /** Null while not loaded, like notes. */
     annotations: null as Annotations | null,
-    /** Where the colour picker shows for the current text selection. */
     picker: null as { x: number; y: number } | null,
-    /** The page note whose text is being edited; the others are dragged instead. */
     editingNote: null as string | null,
-    /** The image picked by a double-click, which shows its resize handle and can be deleted. */
     selectedImage: null as string | null,
-    /** Whether the formatting bar shows every text colour instead of just the current one. */
     pickingColor: false,
-    /** See `record`. */
     undoStack: [] as Step[],
     redoStack: [] as Step[],
     containerWidth: 0,
@@ -189,20 +162,14 @@ export default function Reader(props: Props) {
     sheets: [] as Sheet[],
     currentPage: 0,
     anchor: null as { page: number; offset: number } | null,
-    /** The scale the pages were last laid out at. */
     laidOut: 0,
     editingPages: false,
-    /** Saves the open PDF's notes and annotations; made anew for each PDF. */
     savers: null as { pdf: string; notes: Saver<Notes>; annotations: Saver<Annotations> } | null,
-    /** Tells the open PDF's contents from an edited version's. */
     contents: "",
-    /** Each page's text, loaded the first time a search needs it. */
     texts: [] as Promise<PageText>[],
     find: null as { query: string; texts: PageText[]; matches: Match[]; current: number } | null,
-    /** Counts searches, so a slow one can't overwrite a newer one's matches. */
     searches: 0,
     findRanges: [] as Range[],
-    /** Whether the current match should scroll into view once its page's text layer renders. */
     revealing: false,
   }));
   const findInput = useRef<HTMLInputElement>(null);
@@ -244,7 +211,6 @@ export default function Reader(props: Props) {
   function saversFor(pdf: string) {
     if (s.savers?.pdf === pdf) return s.savers;
     const name = linkLabel(pdf);
-    /** Shows the version chosen over the one here; Undo takes it back. */
     const show = (change: () => void) => {
       if (pdf !== latest.current.path || !s.notes || !s.annotations) return;
       record();
@@ -278,11 +244,9 @@ export default function Reader(props: Props) {
 
   function writePosition(pdf: string) {
     const position = { page: s.currentPage, scale: latest.current.readOnly ? s.savedScale : (s.scale ?? undefined) };
-    // Losing a reading position is harmless, so failures are ignored.
     saving.current = saving.current.then(() => api.savePosition(pdf, position)).catch(() => {});
   }
 
-  // Saving rewrites every image in the file, so typing is saved once it pauses.
   const saveTyped = () => saversFor(latest.current.path).annotations.save(300);
   const saveNotes = () => saversFor(latest.current.path).notes.save(300);
   const [savePosition] = useState(() => debounce(writePosition, 400));
@@ -308,10 +272,8 @@ export default function Reader(props: Props) {
       update();
     });
     resize.observe(element);
-    // React registers wheel listeners as passive, which would ignore preventDefault.
     element.addEventListener("wheel", onwheel, { passive: false });
     const stopPinching = followPinches(element);
-    // components/Saving.tsx sees to the notes and annotations.
     const onbeforeunload = () => savePosition.flush(latest.current.path);
     window.addEventListener("keydown", onkeydown);
     window.addEventListener("beforeunload", onbeforeunload);
@@ -330,7 +292,6 @@ export default function Reader(props: Props) {
     try {
       let opened;
       const bytes = await api.readPDF(pdf);
-      // Before opening it, which hands the bytes over to pdf.js.
       const contents = digest(bytes);
       try {
         opened = await openPDF(bytes);
@@ -365,12 +326,10 @@ export default function Reader(props: Props) {
     }
   }
 
-  /** Shows notes and highlights changed elsewhere, once this reader's own edits have been saved; Undo takes them back. */
   async function reloadSidecars(pdf: string) {
     const savers = s.savers;
     if (savers?.pdf !== pdf) return;
     await Promise.all([savers.notes.idle(), savers.annotations.idle()]);
-    // Reopening the PDF makes new savers, and reads what's on disk anyway.
     if (s.savers !== savers || !s.notes || !s.annotations) return;
     if (s.editingNote || s.editingPages) {
       setTimeout(() => reloadSidecars(pdf), 1000);
@@ -393,13 +352,11 @@ export default function Reader(props: Props) {
 
   useFileChange([path.replace(/\.pdf$/i, ".notes.json"), path.replace(/\.pdf$/i, ".annotations.json")], () => reloadSidecars(path));
 
-  // Another device may edit the pages; notes and highlights made on the old ones would land in the wrong place.
   useFileChange([path], async () => {
     const pdf = path;
     if (!s.doc || s.editingPages) return;
     const contents = await api.readPDF(pdf).then(digest).catch(() => null);
     if (!contents || contents === s.contents || pdf !== latest.current.path || !s.doc || s.editingPages) return;
-    // Undoing an earlier page edit would also undo the other device's.
     s.undoStack = [];
     s.redoStack = [];
     await changePDF(async () => {});
@@ -433,8 +390,6 @@ export default function Reader(props: Props) {
     update();
   }
 
-  // Keep the current page and offset in view while the page size changes: the place is read
-  // while rendering, before the pages resize, and scrolled back to once they have.
   const scale = effective();
   if (scale !== s.laidOut) captureAnchor();
   useLayoutEffect(() => {
@@ -466,7 +421,6 @@ export default function Reader(props: Props) {
   const redrawTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   function scheduleRedraw() {
     clearTimeout(redrawTimer.current);
-    // Pinching fires continuously, and the sidebar slides for 0.2s; the stretched old canvas stands in until both settle.
     redrawTimer.current = setTimeout(() => s.sheets.filter((sheet) => sheet.visible).forEach(draw), 250);
   }
 
@@ -477,7 +431,6 @@ export default function Reader(props: Props) {
     sheet.task?.cancel();
     const viewport = sheet.pdfPage.getViewport({ scale });
     const screen = window.devicePixelRatio || 1;
-    // iPhones and iPads draw nothing on a canvas of more than 16 megapixels.
     const ratio = navigator.maxTouchPoints ? Math.min(screen, Math.sqrt(16e6 / (viewport.width * viewport.height))) : screen;
     const canvas = document.createElement("canvas");
     canvas.width = Math.floor(viewport.width * ratio);
@@ -504,7 +457,6 @@ export default function Reader(props: Props) {
     sheet.textDivs = null;
     const layer = new pdfjs.TextLayer({ textContentSource: sheet.pdfPage.streamTextContent(), container: textLayer, viewport });
     await layer.render().catch(() => {});
-    // A later draw or scrolling away may have replaced the layer meanwhile.
     if (!textLayer.isConnected) return;
     sheet.textDivs = layer.textDivs;
     paintFind();
@@ -542,7 +494,6 @@ export default function Reader(props: Props) {
     }
     if (search !== s.searches || !s.find || s.doc !== doc) return;
     const matches = findMatches(texts, query);
-    // Starts from the page being read rather than the first page.
     const current = Math.max(0, matches.findIndex((match) => match.page >= s.currentPage));
     Object.assign(s.find, { texts, matches, current });
     revealMatch();
@@ -560,7 +511,6 @@ export default function Reader(props: Props) {
     revealMatch();
   }
 
-  /** Scrolls to the current match; a page without its text layer is scrolled to first, and the match once the layer renders. */
   function revealMatch() {
     const match = s.find?.matches[s.find.current];
     s.revealing = match != null;
@@ -570,7 +520,6 @@ export default function Reader(props: Props) {
     update();
   }
 
-  /** Marks the matches on pages whose text layer has rendered. */
   function paintFind() {
     const all = highlightNamed("find");
     const current = highlightNamed("find-current");
@@ -599,14 +548,12 @@ export default function Reader(props: Props) {
     const scroller = container.current!;
     const box = range.getBoundingClientRect();
     const view = scroller.getBoundingClientRect();
-    // Clear of the find bar above and the toolbar below.
     if (box.top < view.top + 56 || box.bottom > view.bottom - 64) scroller.scrollTop += box.top - view.top - view.height / 3;
     if (box.left < view.left || box.right > view.right) scroller.scrollLeft += box.left - view.left - view.width / 3;
   }
 
   const pageCount = useRef<HTMLDivElement>(null);
   const pageCountText = () => `${s.currentPage + 1} of ${s.pages.length}`;
-  // React leaves the text to this and onscroll, so neither overwrites the other's text node.
   useLayoutEffect(() => {
     if (pageCount.current) pageCount.current.textContent = pageCountText();
   });
@@ -618,7 +565,6 @@ export default function Reader(props: Props) {
       update();
     }
     const top = scroller.scrollTop + 1;
-    // The last page can't scroll to the top, so reaching the bottom counts as being on it.
     const atEnd = scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
     const index = atEnd ? s.pages.length - 1 : s.rows.findIndex((row) => row && row.offsetTop + row.offsetHeight > top);
     if (index >= 0 && index !== s.currentPage) {
@@ -628,16 +574,13 @@ export default function Reader(props: Props) {
     }
   }
 
-  // Trackpad pinches arrive as ctrl+wheel events.
   function onwheel(event: WheelEvent) {
     if (!event.ctrlKey) return;
     event.preventDefault();
     zoom(effective() * Math.exp(-event.deltaY * 0.01));
   }
 
-  /** Zooms with two fingers on a touchscreen, and with a trackpad in Safari, which has events of its own for it. */
   function followPinches(element: HTMLElement) {
-    /** Where the pinch began: its scale, and what was between the fingers. */
     let start: { scale: number; x: number; y: number; distance: number } | null = null;
     const begin = (clientX: number, clientY: number, distance: number) => {
       const box = element.getBoundingClientRect();
@@ -648,7 +591,6 @@ export default function Reader(props: Props) {
       if (!start) return;
       const next = start.scale * factor;
       flushSync(() => zoom(latest.current.readOnly && next <= fit() ? null : next));
-      // Keeps the same spot between the fingers; the gaps between pages don't grow, so it's off by a little.
       const box = element.getBoundingClientRect();
       element.scrollLeft = start.x * effective() - (clientX - box.left);
       element.scrollTop = start.y * effective() - (clientY - box.top);
@@ -665,7 +607,6 @@ export default function Reader(props: Props) {
     });
     on("touchmove", (event: TouchEvent) => {
       if (event.touches.length !== 2 || !start) return;
-      // The browser would zoom the whole page, toolbars and all, and leave the PDF blurry.
       event.preventDefault();
       const [x, y, distance] = middle(event.touches);
       move(x, y, distance / start.distance);
@@ -693,7 +634,6 @@ export default function Reader(props: Props) {
     update();
   }
 
-  /** The selected text's line boxes on each page, as page fractions. */
   function selectedRects() {
     const selection = getSelection();
     if (!s.annotations || !selection?.rangeCount || selection.isCollapsed) return [];
@@ -709,7 +649,6 @@ export default function Reader(props: Props) {
     for (const node of nodes) {
       const sheet = node.parentElement?.closest(".textLayer")?.closest<HTMLElement>(".sheet");
       if (!sheet) continue;
-      // Measuring each text node skips the layer's own boxes, which span the whole page.
       const part = document.createRange();
       part.selectNodeContents(node);
       if (node === range.startContainer) part.setStart(node, range.startOffset);
@@ -738,16 +677,11 @@ export default function Reader(props: Props) {
     update();
   }
 
-  // Only called once a PDF has loaded, so the fallbacks never apply.
   const current = (): Step => ({
     notes: structuredClone(s.notes) ?? {},
     annotations: structuredClone(s.annotations) ?? { highlights: [] },
   });
 
-  /**
-   * Remembers the notes and annotations before a change. Changes with the same `key` less than
-   * a second apart, like typing, merge into one step.
-   */
   function record(key?: string) {
     const top = s.undoStack.at(-1);
     const at = Date.now();
@@ -756,7 +690,6 @@ export default function Reader(props: Props) {
     else s.undoStack.push({ ...current(), key, at });
   }
 
-  // A PDF step holds both versions: undo restores `before`, redo restores `after`.
   async function step(from: Step[], to: Step[], version: keyof Versions) {
     const state = from.at(-1);
     const path = latest.current.path;
@@ -772,7 +705,6 @@ export default function Reader(props: Props) {
       saveAnnotations();
       return;
     }
-    // Nothing changes until the file is restored; the reload then shows what's on disk.
     const back = { ...current(), pdf: versions };
     await changePDF(async (pdf) => {
       await api.restoreVersion(pdf, versions[version]);
@@ -793,7 +725,6 @@ export default function Reader(props: Props) {
     saveAnnotations();
   }
 
-  // Highlights ignore the pointer so text stays selectable; right-clicks are hit-tested instead.
   async function pageMenu(event: ReactMouseEvent<HTMLElement>, page: number) {
     const box = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
@@ -836,30 +767,23 @@ export default function Reader(props: Props) {
     });
   }
 
-  /** Runs `change` on the file, then reloads it. */
   async function changePDF(change: (pdf: string) => Promise<void>) {
     const pdf = latest.current.path;
     if (s.editingPages) return;
     s.editingPages = true;
     try {
-      // The library moves the saved position, notes and annotations along with the pages, so every pending save must land first.
       savePosition.cancel();
       writePosition(pdf);
       await flush();
-      // An edit made while the file changes would be saved afterwards with the old page numbers, over the moved ones.
-      // Unloaded notes and annotations can be neither edited nor saved, and the reload below brings them back.
       s.notes = null;
       s.annotations = null;
       update();
       try {
         await change(pdf);
       } finally {
-        // Reloads after a failure too, as the notes and annotations were unloaded above.
         if (pdf === latest.current.path) {
-          // A position saved while waiting would hold the old page number.
           savePosition.cancel();
           close(pdf);
-          // The reload sets an anchor, which the layout effect scrolls back to.
           await load(pdf);
         }
       }
@@ -894,7 +818,6 @@ export default function Reader(props: Props) {
 
   function editNoteText(id: string) {
     setEditingNote(id);
-    // Renders the textarea so it can take focus.
     flushSync(update);
     document.getElementById(id)?.focus();
   }
@@ -906,7 +829,6 @@ export default function Reader(props: Props) {
     update();
   }
 
-  // Sizes are kept at scale 1 so they scale with the page.
   function resizeNote(note: PageNote, textarea: HTMLTextAreaElement) {
     const w = Math.round(textarea.offsetWidth / effective());
     const h = Math.round(textarea.offsetHeight / effective());
@@ -940,7 +862,6 @@ export default function Reader(props: Props) {
     saveAnnotations();
   }
 
-  /** Runs `move` until the pointer is released; the whole gesture is one undo step, saved once. */
   function followPointer(move: (e: PointerEvent) => void) {
     let moved = false;
     const onmove = (e: PointerEvent) => {
@@ -970,7 +891,6 @@ export default function Reader(props: Props) {
     });
   }
 
-  // Keeps the image's proportions; sizes are at scale 1, like notes.
   function resizeImage(event: ReactPointerEvent, image: PageImage) {
     event.stopPropagation();
     event.preventDefault();
@@ -1010,7 +930,6 @@ export default function Reader(props: Props) {
     }
   }
 
-  /** Asks for an image and places it in the middle of the visible part of the current page. */
   async function insertImage() {
     const file = await pickImage();
     if (!file || !s.annotations) return;
@@ -1043,13 +962,11 @@ export default function Reader(props: Props) {
     saveAnnotations();
   }
 
-  // A note left empty is discarded, so a stray click leaves nothing behind.
   function dropEmptyNote(note: PageNote) {
     s.savers?.annotations.flush().catch(() => {});
     if (s.editingNote === note.id) setEditingNote(null);
     update();
     if (note.text || !s.annotations) return;
-    // A note placed and left empty never happened, so its step goes too.
     const top = s.undoStack.at(-1);
     if (top?.key === note.id && !top.annotations.pageNotes?.some((n) => n.id === note.id)) s.undoStack.pop();
     else record();
@@ -1057,7 +974,6 @@ export default function Reader(props: Props) {
     saveAnnotations();
   }
 
-  /** Saves the annotations and shows the change. */
   function saveAnnotations() {
     update();
     saversFor(latest.current.path).annotations.save();
@@ -1148,7 +1064,6 @@ export default function Reader(props: Props) {
                 .map((note) => {
                   const size = { width: (note.w ?? NOTE_SIZE[0]) * scale, height: (note.h ?? NOTE_SIZE[1]) * scale };
                   return (
-                    // Drag the note by its text; double-click to edit it.
                     <div
                       key={note.id}
                       className={`page-note ${s.editingNote === note.id ? "editing" : ""}`}
@@ -1181,7 +1096,6 @@ export default function Reader(props: Props) {
                           onBlur={() => dropEmptyNote(note)}
                         ></textarea>
                       ) : (
-                        // Laid out like the textarea; only the span's line boxes take presses.
                         <div className="note-text" style={size}>
                           <span>{note.text}</span>
                         </div>
@@ -1217,8 +1131,6 @@ export default function Reader(props: Props) {
       </div>
       <Scrollbars scroller={container} />
 
-      {/* Timed like the PDF toolbar in Pane.tsx, so the two appear and fade out together. Its text is set by onscroll
-          directly, so changing page doesn't redraw every page. */}
       <AnimatePresence initial={false}>
         {showingPageCount && s.pages.length > 0 && (
           <motion.div
@@ -1266,7 +1178,6 @@ export default function Reader(props: Props) {
       {s.picker && (
         <div className="highlight-picker floating" style={{ left: s.picker.x, top: s.picker.y }}>
           {COLORS.map((color) => (
-            // Keeping focus where it is stops the click from clearing the selection.
             <button
               key={color}
               className="swatch"

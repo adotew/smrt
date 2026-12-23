@@ -14,7 +14,6 @@ const extensions = [StarterKit, TaskList, TaskItem.configure({ nested: true }), 
 const schema = getSchema(extensions);
 const markdown = new MarkdownManager({ extensions });
 
-/** A state from markdown, with the cursor at the "|" inside a word, which is removed. Words are unique in these tests. */
 function stateOf(source: string, select?: (doc: Node) => NodeSelection) {
   const doc = Node.fromJSON(schema, markdown.parse(source.replace("|", "")));
   if (select) return EditorState.create({ doc, selection: select(doc) });

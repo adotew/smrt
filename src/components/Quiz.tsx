@@ -5,11 +5,9 @@ import Icon, { streamdownIcons } from "./Icon.tsx";
 import { isCorrect, type Quiz as QuizData } from "../lib/quiz.ts";
 
 export default function Quiz({ quiz, compact = false }: { quiz: QuizData; compact?: boolean }) {
-  /** The question being answered; past the last one, the score shows. */
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
   const [typed, setTyped] = useState("");
-  /** Whether the answer has been marked, which locks it. */
   const [checked, setChecked] = useState(false);
   const [score, setScore] = useState(0);
 
@@ -79,7 +77,6 @@ export default function Quiz({ quiz, compact = false }: { quiz: QuizData; compac
                   const right = checked && question.correct.includes(i);
                   const wrong = checked && picked && !right;
                   return (
-                    // Not disabled once checked, so the keyboard focus stays where it is.
                     <button
                       key={i}
                       type="button"
@@ -110,7 +107,6 @@ export default function Quiz({ quiz, compact = false }: { quiz: QuizData; compac
               </div>
             </>
           ) : (
-            // Only later questions take focus, so opening a quiz doesn't move focus into it.
             <input
               className="rounded-lg border border-border bg-transparent px-3 py-2 text-inherit outline-none focus-visible:border-primary"
               placeholder="Your answer"

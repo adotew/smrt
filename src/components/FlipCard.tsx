@@ -1,8 +1,6 @@
-// React Bits' Flip Card (reactbits.dev/micro/flip-card): flips in 3D on a click, drag or flick.
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 
-/** A damped spring like Motion's: stiffness, damping and mass in physical units, with optional starting velocity. */
 class Spring {
   current: number;
   #to: number;
@@ -130,7 +128,6 @@ export default function FlipCard({
     lift.set(1);
   }
 
-  // Follows flips made from outside, such as the deck's Space shortcut.
   useEffect(() => {
     if (isBack(target.current) === flipped) return;
     target.current = isBack(target.current) ? target.current - 180 : target.current + 180;

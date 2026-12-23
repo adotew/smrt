@@ -50,7 +50,6 @@ async function setup(t: TestContext) {
     if (error) throw new Error(error);
     return value as string;
   }
-  /** Sends the path and headers as given, which fetch would tidy up. */
   const raw = (target: string, headers: http.OutgoingHttpHeaders = {}) =>
     new Promise<{ status: number; body: string }>((resolve, reject) => {
       http
@@ -74,7 +73,6 @@ const urlOf = (base: string, file: string) => `${base}files/library/${file.split
 
 test("files can be made, edited, renamed, moved and deleted", async (t) => {
   const { dir, call } = await setup(t);
-  // JSON sends a missing argument as null.
   const math = await call("createFolder", "Math", null);
   const physics = await call("createFolder", "Physics", null);
   const note = await call("createMarkdown", math, "Übung 1");
@@ -156,7 +154,6 @@ test("other websites can't reach the library", async (t) => {
   const list = (headers: Record<string, string>) => fetch(`${base}api/listLibrary`, { method: "POST", headers, body: "[]" });
   assert.equal((await list(json)).status, 200);
   assert.equal((await list({ ...json, "sec-fetch-site": "cross-site" })).status, 403);
-  // Forms on other sites can send this type without asking first.
   assert.equal((await list({ "content-type": "text/plain" })).status, 415);
   assert.equal((await fetch(`${base}api/listLibrary`)).status, 403);
   for (const name of ["inLibrary", "constructor", "readPDF"]) {
@@ -181,7 +178,6 @@ test("backups are reported overdue after two nights without one", async (t) => {
   fs.writeFileSync(path.join(backup, "env"), "");
   assert.deepEqual(await call("readBackup"), { last: null, overdue: true });
   const worked = async (hoursAgo: number) => {
-    // As `date` writes it in scripts/backup.sh.
     const last = new Date(Date.now() - hoursAgo * 60 * 60 * 1000).toISOString().replace(/\.\d+Z/, "Z");
     fs.writeFileSync(path.join(backup, "last-success"), `${last}\n`);
     return call("readBackup");

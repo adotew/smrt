@@ -1,8 +1,5 @@
-/* Injected into every HTML page in the library, so pages look like the app unless they style themselves.
-   Unlayered page CSS always beats this layer. Pages can use the --smrt-* variables; docs/html-pages.md lists them. */
 @font-face {
   font-family: "JetBrains Mono";
-  /* Relative, so it loads from beside this stylesheet in the app and on the web server alike. */
   src: url("jetbrains-mono.ttf") format("truetype");
   font-weight: 100 800;
 }
@@ -33,7 +30,6 @@
     }
   }
 
-  /* Matches the markdown editor's reading column. */
   body {
     max-width: 720px;
     margin: 0 auto;
@@ -43,9 +39,6 @@
     font: 15px/1.6 var(--smrt-font);
   }
 
-  /* A visual in a note, which has its own column and background. flow-root keeps the first and last margins inside
-     the body, so its height, which the note sizes the frame to, includes them. */
-  /* The frame grows to fit, so a scrollbar would only flash up before it does, and narrow the content it measures. */
   :root[data-smrt-visual] {
     scrollbar-width: none;
   }
@@ -80,7 +73,6 @@
   p {
     margin: 0.5em 0;
   }
-  /* As in notes: the accent alone, underlined on hover. */
   a {
     color: var(--smrt-accent);
     text-decoration: none;

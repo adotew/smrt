@@ -12,7 +12,6 @@ const setMenu = (next: typeof menu) => {
 let pointer = { x: 0, y: 0 };
 window.addEventListener("pointerdown", (event) => (pointer = { x: event.clientX, y: event.clientY }), true);
 
-/** Shows a menu at the last pointer position; resolves with the chosen item's id, or null if dismissed. */
 export function contextMenu(items: MenuItem[]) {
   menu?.resolve(null);
   return new Promise<string | null>((resolve) => setMenu({ items, ...pointer, resolve }));
@@ -46,7 +45,6 @@ export default function ContextMenu() {
     };
   }, [current]);
 
-  // Keeps the menu inside the window, flipping it to the pointer's other side like native menus.
   useLayoutEffect(() => {
     const node = element.current;
     if (!current || !node) return;

@@ -1,5 +1,3 @@
-// An MCP server that lets agents such as Claude read and change the library over stdio. It runs on its
-// own, whether or not the web server (server.ts) does, and both default to the same library.
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -8,7 +6,6 @@ import htmlGuide from "../docs/html-pages.md";
 import { createAgent, HIGHLIGHT_COLORS } from "./agent.ts";
 import { userData } from "./userData.ts";
 
-// stdout carries the protocol, so anything a library logs goes to stderr instead.
 console.log = console.info = console.warn = console.error;
 
 const agent = createAgent(path.join(userData(), "Library"), path.join(userData(), "History.git"));

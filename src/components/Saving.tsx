@@ -2,10 +2,6 @@ import { useEffect, useRef } from "react";
 import { flushAll, hasUnsaved, useSaving } from "../lib/saver.ts";
 import { Button } from "./ui/button.tsx";
 
-/**
- * Says when changes aren't being saved, and asks which version to keep when a file changed elsewhere while it was edited
- * here. The browser also asks before the page closes with unsaved changes.
- */
 export default function Saving() {
   const { problem, conflict } = useSaving();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -15,7 +11,6 @@ export default function Saving() {
       flushAll();
       if (hasUnsaved()) event.preventDefault();
     }
-    // Phones close pages in the background without asking.
     const onvisibilitychange = () => flushAll();
     window.addEventListener("beforeunload", onbeforeunload);
     window.addEventListener("online", flushAll);
@@ -44,7 +39,6 @@ export default function Saving() {
           const { returnValue } = event.currentTarget;
           event.currentTarget.returnValue = "";
           if (returnValue === "mine" || returnValue === "theirs") conflict?.choose(returnValue);
-          // Escape answers nothing, and the file can't be saved without an answer.
           else if (conflict) event.currentTarget.showModal();
         }}
       >

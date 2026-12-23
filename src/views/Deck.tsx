@@ -13,7 +13,6 @@ import { isDue, ratings, schedule, type Rating } from "../lib/review.ts";
 const api = window.smrt;
 
 export interface DeckHandle {
-  /** Saves pending edits and resolves once every save has finished. */
   flush: () => Promise<void>;
   startEditing: () => void;
 }
@@ -33,38 +32,28 @@ export default function Deck({
 }: {
   ref?: Ref<DeckHandle>;
   path: string;
-  /** Only the active pane's deck answers the keyboard. */
   active?: boolean;
   onerror: (error: unknown) => void;
 }) {
-  /** Null until the deck has loaded, so a deck that failed to load is never overwritten. */
   const [cards, setCardsState] = useState<Card[] | null>(null);
   const [loaded, setLoaded] = useState(0);
-  // Saves and editor callbacks read the latest cards, which may not have rendered yet.
   const cardsRef = useRef(cards);
   const setCards = (next: Card[]) => {
     cardsRef.current = next;
     setCardsState(next);
   };
-  /** Ids of the cards left in this study session, the shown one first. */
   const [queue, setQueue] = useState<string[]>([]);
-  /** How many cards this study session started with, for the progress bar. */
   const [total, setTotal] = useState(0);
   const [revealed, setRevealed] = useState(false);
-  /** Decks open in study mode. */
   const [editing, setEditing] = useState(false);
   const editingRef = useRef(editing);
   editingRef.current = editing;
-  /** The card just added, whose front takes focus. */
   const [added, setAdded] = useState<string | null>(null);
-  /** The side each card shows while editing; missing means the front. */
   const [sides, setSides] = useState<Record<string, "front" | "back">>({});
 
   const name = path.split(/[\\/]/).pop()!.replace(/\.cards$/i, "");
-  // Savers outlive a render, so they show another version through this.
   const showRef = useRef(show);
   showRef.current = show;
-  // The deck remounts for another path, so its first render's path stays right.
   const [saver] = useState(() =>
     createSaver<Card[]>({
       name,
@@ -94,7 +83,6 @@ export default function Deck({
         saver.loaded(next);
         setCards(next);
         setLoaded((n) => n + 1);
-        // The sidebar's Edit Cards may have asked for editing before the deck loaded.
         if (!editingRef.current) study(false, next);
       } catch (error) {
         if (!cancelled) onerror(error);
@@ -105,8 +93,6 @@ export default function Deck({
     };
   }, []);
 
-  // Shows the deck as an agent or another device changed it. Edits here that aren't saved yet go first; saving them finds
-  // the change and asks.
   useFileChange([path], async () => {
     await saver.idle();
     if (!cardsRef.current) return;
@@ -117,12 +103,10 @@ export default function Deck({
     if (JSON.stringify(next) !== JSON.stringify(cardsRef.current)) showRef.current(next);
   });
 
-  /** Shows the cards on disk in place of these. */
   function show(next: Card[]) {
     setCards(next);
     setLoaded((n) => n + 1);
     if (editingRef.current) return;
-    // A study session under way carries on without the cards that went; otherwise the new cards are studied.
     if (queue.length) setQueue(queue.filter((id) => next.some((card) => card.id === id)));
     else study(false, next);
   }
@@ -147,7 +131,6 @@ export default function Deck({
     saver.save();
   }
 
-  /** Studies the cards that are due, or every card when asked. */
   function study(all = false, from = cards) {
     const next = studyableOf(from)
       .filter((card) => all || isDue(card))
@@ -162,7 +145,6 @@ export default function Deck({
     if (!studying || !cards) return;
     const review = schedule(studying.review, rating);
     setCards(cards.map((card) => (card.id === studying.id ? { ...card, review } : card)));
-    // Cards answered Again come back at the end of this session.
     setQueue(rating === "again" ? [...queue.slice(1), queue[0]] : queue.slice(1));
     setRevealed(false);
     saver.save();
@@ -170,7 +152,6 @@ export default function Deck({
 
   useEffect(() => {
     function onkeydown(event: KeyboardEvent) {
-      // The focused card flips itself on Space and prevents the default.
       if (event.defaultPrevented || !active || editing || !studying || event.metaKey || event.ctrlKey || event.altKey) return;
       if ((event.target as Element).closest("input, textarea, dialog, button, a, [contenteditable]")) return;
       if (event.key === " ") setRevealed((revealed) => !revealed);

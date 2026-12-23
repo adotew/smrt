@@ -5,7 +5,6 @@ import { paneEdge } from "./paneEdge.ts";
 const pane = { left: 0, top: 36, right: 400, bottom: 300 };
 const tab = (left: number, right: number, curveLeft = 12) => ({ left, right, top: 6, curveLeft, curveRight: 12 });
 
-/** Every point the path passes through, leaving out arcs' radii and flags. */
 function points(path: string) {
   return [...path.matchAll(/([MLA])([^MLAZ]*)/g)].map(([, command, args]) => {
     const n = args.trim().split(/\s+/).map(Number);

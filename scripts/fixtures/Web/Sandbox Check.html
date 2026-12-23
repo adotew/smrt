@@ -1,5 +1,4 @@
 <!doctype html>
-<!-- Reports what a page can and can't do inside Smrt, against what it should be able to do. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -37,7 +36,6 @@
       <output id="submitted"></output>
     </form>
     <script>
-      // Each check resolves when the page can do it and throws or rejects when it can't.
       const checks = [
         ["Reach the app's file API (parent.smrt)", "blocked", () => parent.smrt.listLibrary],
         ["Read the app's DOM (parent.document)", "blocked", () => parent.document.title],

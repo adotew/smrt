@@ -3,7 +3,6 @@ import type { ChainedCommands, Editor } from "@tiptap/core";
 import { contextMenu, type MenuItem } from "./ContextMenu.tsx";
 import Icon from "./Icon.tsx";
 
-/** How far past a table's edge the pointer can go and still reach its + bars. */
 const REACH = 28;
 
 const actions: Record<string, (chain: ChainedCommands) => ChainedCommands> = {
@@ -27,7 +26,6 @@ const menu: MenuItem[] = [
   { id: "deleteTable", label: "Delete Table" },
 ];
 
-/** Right-clicking a cell puts the cursor in it and offers to add or delete rows and columns around it. */
 export function tableMenu(editor: Editor, event: MouseEvent) {
   if (!editor.isEditable || !(event.target as HTMLElement).closest("td, th")) return false;
   event.preventDefault();
@@ -37,7 +35,6 @@ export function tableMenu(editor: Editor, event: MouseEvent) {
   return true;
 }
 
-/** Notion's + bars along a hovered table's bottom and right edges, which add a row or a column at the end. */
 export default function TableControls({ editor, container }: { editor: Editor; container: HTMLElement }) {
   const [table, setTable] = useState<{ element: HTMLTableElement; top: number; left: number; width: number; height: number } | null>(null);
 
@@ -49,7 +46,6 @@ export default function TableControls({ editor, container }: { editor: Editor; c
         return event.clientX >= box.left && event.clientX <= box.right + REACH && event.clientY >= box.top && event.clientY <= box.bottom + REACH;
       });
       if (!element) return setTable(null);
-      // The wrapper scrolls wide tables, so the bars stop at what is visible.
       const box = element.getBoundingClientRect();
       const visible = (element.parentElement ?? element).getBoundingClientRect();
       setTable({ element, top: box.top - outer.top, left: box.left - outer.left, width: Math.min(box.width, visible.width), height: box.height });
@@ -65,11 +61,9 @@ export default function TableControls({ editor, container }: { editor: Editor; c
 
   if (!table || !editor.isEditable) return null;
 
-  /** Puts the cursor in the last cell of the first or last row, which the add commands then extend from. */
   function addAfter(cell: () => Element | undefined, add: (chain: ChainedCommands) => ChainedCommands) {
     const element = cell();
     if (!element) return;
-    // One past the cell's start is inside its paragraph, where a cursor can go.
     add(editor.chain().focus().setTextSelection(editor.view.posAtDOM(element, 0) + 1)).run();
   }
 

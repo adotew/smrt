@@ -4,16 +4,13 @@ import path from "node:path";
 import { PDFDocument, degrees } from "pdf-lib";
 import { annotationsRevision, notesRevision, revisionOf } from "./revision.ts";
 
-/** A rect as fractions of its page. */
 export type Rect = [x: number, y: number, width: number, height: number];
-/** 1-based page numbers throughout. */
 export interface Highlight {
   id: string;
   page: number;
   color: string;
   rects: Rect[];
 }
-/** `x` and `y` are fractions of the page; `w` and `h` are CSS pixels at scale 1. */
 export interface PageNote {
   id: string;
   page: number;
@@ -22,15 +19,12 @@ export interface PageNote {
   w?: number;
   h?: number;
   text: string;
-  /** Font size at scale 1; missing means 14. */
   size?: number;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
-  /** A CSS colour; missing means black. */
   color?: string;
 }
-/** Placed like a page note; `src` is a data URL so the image travels with the annotations file. */
 export interface PageImage {
   id: string;
   page: number;
@@ -42,14 +36,10 @@ export interface PageImage {
 }
 export interface Annotations {
   highlights: Highlight[];
-  /** Missing in files from before page notes. */
   pageNotes?: PageNote[];
-  /** Missing in files from before page images. */
   pageImages?: PageImage[];
 }
-/** Notes keyed by 1-based page number. */
 export type Notes = Record<string, string>;
-/** `page` is 0-based; a missing scale means fit to width. */
 export interface Position {
   page: number;
   scale?: number;
@@ -57,7 +47,6 @@ export interface Position {
 export type PageEdit =
   | { action: "insertBlank" | "duplicate" | "delete"; page: number }
   | { action: "rotate"; page: number; rotate: 90 | -90 };
-/** Version ids for `restoreVersion`. */
 export interface Versions {
   before: string;
   after: string;
@@ -66,13 +55,10 @@ export interface Card {
   id: string;
   front: string;
   back: string;
-  /** Missing until the card is first rated in study mode. */
   review?: Review;
 }
 export interface Review {
-  /** ISO time the card is next due. */
   due: string;
-  /** Days between the last rating and `due`. */
   interval: number;
   ease: number;
 }
@@ -90,26 +76,18 @@ export interface Folder {
   html: { name: string; path: string }[];
 }
 
-/** "conflict" means nothing was saved, because the file has changed since the edit started. */
 export type SaveResult = "saved" | "conflict";
 
-/**
- * Puts the app's page stylesheet, which webServer.ts serves, first in an HTML page's head, so the page's own styles come
- * after and win.
- */
 export function withPageStyle(html: string) {
   const pageStyleLink = '<link rel="stylesheet" href="/files/app/page.css">';
-  // The space in (\s...) keeps <header> from matching.
   const head = /<head(\s[^>]*)?>/i.exec(html) ?? /^\s*<!doctype[^>]*>/i.exec(html);
   const at = head ? head.index + head[0].length : 0;
   return html.slice(0, at) + pageStyleLink + html.slice(at);
 }
 
-/** Turns a rect with its page: clockwise for 90, anticlockwise for -90. */
 const turnRect = ([x, y, w, h]: Rect, turn: 90 | -90): Rect =>
   turn === 90 ? [1 - y - h, x, h, w] : [y, 1 - x - w, h, w];
 
-/** Resolves symlinks along `target`, including dangling links and not-yet-created descendants. */
 export function realTarget(target: string, depth = 0): string {
   if (depth > 40) throw new Error("That file is outside the library.");
   const resolved = path.resolve(target);
@@ -129,7 +107,6 @@ export function realTarget(target: string, depth = 0): string {
   }
 }
 
-/** Folders of PDFs, markdown files, flashcard decks, quizzes and HTML pages under `libraryPath`; PDFs may have sidecar files next to them. */
 export function createLibrary(
   libraryPath: string,
   { trash, versionsPath }: { trash: (file: string) => Promise<unknown>; versionsPath: string },
@@ -147,7 +124,6 @@ export function createLibrary(
 
   function validatedName(name: string) {
     name = name.trim();
-    // Windows' reserved characters are refused everywhere so the library stays portable.
     if (!name || name === "." || name === ".." || /[\\/:*?"<>|\0]/.test(name)) {
       throw new Error('Enter a name without any of these characters: \\ / : * ? " < > |');
     }
@@ -217,7 +193,6 @@ export function createLibrary(
         moved.push([from, to]);
       }
     } catch (error) {
-      // Keep the PDF and its sidecars together.
       for (const [from, to] of moved.reverse()) fs.renameSync(to, from);
       fs.renameSync(destination, source);
       throw error;
@@ -228,7 +203,6 @@ export function createLibrary(
     source = libraryFolder(source);
     const destination = path.join(path.dirname(source), validatedName(name));
     if (destination === source) return source;
-    // A case-only rename finds the source itself on case-insensitive volumes, but may hit another folder on case-sensitive ones.
     if (fs.existsSync(destination) && !sameFile(source, destination)) {
       throw new Error("A folder with that name already exists.");
     }
@@ -236,7 +210,6 @@ export function createLibrary(
     return destination;
   }
 
-  /** Moves a file or folder into `targetFolder`, or to the library root when `targetFolder` is omitted (folders only). */
   function move(source: string, targetFolder?: string | null) {
     source = inLibrary(source);
     const isDir = fs.statSync(source).isDirectory();
@@ -272,11 +245,9 @@ export function createLibrary(
     const fd = fs.openSync(source, "r");
     const read = fs.readSync(fd, header, 0, header.length, 0);
     fs.closeSync(fd);
-    // shortcut: checks the %PDF- header only, so a truncated PDF still imports; parse it if that matters.
     if (!header.subarray(0, read).includes("%PDF-")) throw notPDF;
     const destination = path.join(folder, path.basename(source));
     try {
-      // COPYFILE_EXCL refuses to overwrite an existing file.
       fs.copyFileSync(source, destination, fs.constants.COPYFILE_EXCL);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "EEXIST") {
@@ -287,7 +258,6 @@ export function createLibrary(
     return destination;
   }
 
-  /** Renames a PDF, markdown file or deck, keeping its extension. */
   function renameFile(source: string, name: string) {
     source = inLibrary(source);
     const extension = path.extname(source);
@@ -295,7 +265,6 @@ export function createLibrary(
     if (extension && name.toLowerCase().endsWith(extension.toLowerCase())) name = name.slice(0, -extension.length);
     const destination = path.join(path.dirname(source), validatedName(name) + extension);
     if (destination === source) return source;
-    // A case-only rename finds the source itself on case-insensitive volumes, but may hit another file on case-sensitive ones.
     if (fs.existsSync(destination) && !sameFile(source, destination)) {
       throw new Error(`“${path.basename(destination)}” already exists.`);
     }
@@ -309,7 +278,6 @@ export function createLibrary(
     for (const sidecar of sidecars(file)) if (fs.existsSync(sidecar)) await trash(sidecar);
   }
 
-  // Sidecar paths swap ".pdf" for another ending, so on any other file they would name the file itself and overwrite or delete it.
   function pdfFile(file: string) {
     file = inLibrary(file);
     if (!/\.pdf$/i.test(file)) throw new Error("That isn't a PDF.");
@@ -334,7 +302,6 @@ export function createLibrary(
     return file;
   }
 
-  /** Saves refuse a file that has gone, so a tab still open on it can't bring back a file an agent moved or deleted. */
   function stillThere(file: string) {
     if (!fs.existsSync(file)) throw new Error(`“${path.basename(file)}” was moved or deleted, so the latest changes couldn't be saved.`);
     return file;
@@ -346,7 +313,6 @@ export function createLibrary(
     if (name.toLowerCase().endsWith(extension)) name = name.slice(0, -extension.length);
     const file = path.join(folder, validatedName(name) + extension);
     try {
-      // "wx" refuses to overwrite an existing file.
       fs.writeFileSync(file, content, { flag: "wx" });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new Error(`“${path.basename(file)}” already exists.`);
@@ -366,10 +332,6 @@ export function createLibrary(
     }
   }
 
-  /**
-   * Whether a file changed since the edit being saved started from `base`. Without one, as when agents save, it's
-   * overwritten. A file that already holds what is being saved is no conflict: an earlier try's answer may have got lost.
-   */
   const changedSince = (base: string, onDisk: string, saving: string) => onDisk !== base && onDisk !== saving;
 
   async function saveMarkdown(file: string, text: string, base?: string): Promise<SaveResult> {
@@ -403,7 +365,6 @@ export function createLibrary(
     return "saved";
   }
 
-  /** Unreadable sidecars throw so the renderer never overwrites them. */
   function readSidecar<T>(file: string, what: string): T | null {
     if (!fs.existsSync(file)) return null;
     try {
@@ -413,7 +374,6 @@ export function createLibrary(
     }
   }
 
-  /** Null removes the file. */
   function writeSidecar(file: string, value: unknown) {
     if (value == null) {
       fs.rmSync(file, { force: true });
@@ -454,12 +414,10 @@ export function createLibrary(
     }
   }
 
-  // Losing a reading position is harmless, so write failures are ignored.
   async function savePosition(pdf: string, position: Position) {
     await fs.promises.writeFile(positionPath(stillThere(pdfFile(pdf))), JSON.stringify(position)).catch(() => {});
   }
 
-  /** Keeps a copy of a PDF's contents under `versionsPath` for undo and returns its id. */
   async function keepVersion(bytes: Uint8Array) {
     await fs.promises.mkdir(versionsPath, { recursive: true });
     const id = crypto.randomUUID() + ".pdf";
@@ -467,24 +425,17 @@ export function createLibrary(
     return id;
   }
 
-  /** Puts back a version kept by `editPage`. Notes and annotations are the caller's to restore. */
   async function restoreVersion(pdf: string, id: string) {
     pdf = pdfFile(pdf);
-    // The id comes from the renderer, so it may only name a file directly inside the versions folder.
     if (!/^[\w-]+\.pdf$/.test(String(id))) throw new Error("That version doesn't exist.");
     const temp = pdf + ".tmp";
     await fs.promises.copyFile(path.join(versionsPath, id), temp);
     fs.renameSync(temp, pdf);
   }
 
-  /**
-   * Inserts a blank page or a copy after the 1-based `page`, deletes it, or rotates it by `rotate` (±90).
-   * The original file goes to the Trash, and notes, annotations and the reading position follow their pages.
-   */
   async function editPage(pdf: string, edit: PageEdit): Promise<Versions> {
     pdf = pdfFile(pdf);
     const { action, page } = edit;
-    // Unreadable sidecars throw here, before anything changes.
     const notes = readNotes(pdf);
     const annotations = readAnnotations(pdf);
     const position = await readPosition(pdf);
@@ -499,7 +450,6 @@ export function createLibrary(
     const count = doc.getPageCount();
     if (!Number.isInteger(page) || page < 1 || page > count) throw new Error("That page doesn't exist.");
     const index = page - 1;
-    /** Where an old page number ends up, or null once deleted. */
     let moved = (p: number): number | null => p;
     let turn: 90 | -90 | null = null;
     if (action === "insertBlank" || action === "duplicate") {
@@ -547,7 +497,6 @@ export function createLibrary(
     saveAnnotations(pdf, {
       ...annotations,
       highlights: follow(annotations.highlights, (h, t) => ({ ...h, rects: h.rects.map((rect) => turnRect(rect, t)) })),
-      // shortcut: only the anchor corner turns, so a note or image may shift by its own size; fine for small ones.
       pageNotes: follow(annotations.pageNotes, (note, t) => {
         const [x, y] = turnRect([note.x, note.y, 0, 0], t);
         return { ...note, x, y };
@@ -557,7 +506,6 @@ export function createLibrary(
         return { ...image, x, y };
       }),
     });
-    // Positions are 0-based; a deleted current page gives way to the one after it.
     if (position?.page != null) {
       await savePosition(pdf, { ...position, page: (moved(position.page + 1) ?? Math.min(page, count - 1)) - 1 });
     }
@@ -580,7 +528,6 @@ export function createLibrary(
     createDeck: (folder: string, name: string) => createFile(folder, name, ".cards", JSON.stringify({ cards: [] })),
     readDeck,
     saveDeck,
-    /** The text as written; the renderer checks it with `parseQuiz`. */
     readQuiz: (file: string) => fs.promises.readFile(quizFile(file), "utf8"),
     readNotes,
     saveNotes,

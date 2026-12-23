@@ -12,12 +12,10 @@ import Deck from "../views/Deck.tsx";
 import Html from "../views/Html.tsx";
 import QuizFile from "../views/QuizFile.tsx";
 
-// pdf.js is large, so it loads with the first PDF.
 const Reader = lazy(() => import("../views/Reader.tsx"));
 
 const api = window.smrt;
 
-/** The library path the hash names; empty for the library itself. */
 const routeOf = () => decodeURIComponent(location.hash.slice(1));
 const extension = /\.(md|cards|quiz|html|pdf)$/i;
 
@@ -31,7 +29,6 @@ function folderMap(folders: Folder[], map = new Map<string, Folder>()) {
 
 const showError = (error: unknown) => alert(error instanceof Error ? error.message : String(error));
 
-/** The web app on phones: the library's folders as lists, and the files opened from them, for reading and studying. */
 export default function Web() {
   const { library } = useLibrary();
   const [loaded, setLoaded] = useState(false);
@@ -61,11 +58,9 @@ export default function Web() {
   const folders = folderMap(library);
   const folder = route ? folders.get(route) : undefined;
   const isFile = extension.test(route);
-  // A parent missing from the tree is the library's own folder.
   const parent = route.slice(0, route.lastIndexOf("/"));
   const parentPath = folders.has(parent) ? parent : "";
 
-  /** Opens a folder or file; the history keeps how deep in it is, so Back can return within the app. */
   function open(path: string) {
     history.pushState({ depth: (history.state?.depth ?? 0) + 1 }, "", `#${encodeURIComponent(path)}`);
     setRoute(path);

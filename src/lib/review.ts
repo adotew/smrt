@@ -7,7 +7,6 @@ const DAY = 24 * 60 * 60 * 1000;
 
 export const isDue = (card: Card, now = Date.now()) => !card.review || Date.parse(card.review.due) <= now;
 
-/** A simplified SM-2: each rating sets the days until the card comes back and nudges how fast that gap grows. */
 export function schedule(review: Review | undefined, rating: Rating, now = Date.now()): Review {
   const last = review?.interval ?? 0;
   const ease = review?.ease ?? 2.5;

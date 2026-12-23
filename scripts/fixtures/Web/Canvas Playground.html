@@ -1,5 +1,4 @@
 <!doctype html>
-<!-- Full-bleed canvas: resizing, animation and pointer input. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -59,7 +58,6 @@
           const dx = pointer.x - p.x;
           const dy = pointer.y - p.y;
           const distance = Math.hypot(dx, dy) + 1;
-          // Pulled in and swept sideways, so the particles orbit the pointer instead of collapsing onto it.
           p.vx = (p.vx + ((dx - dy * 0.8) / distance) * 0.3) * 0.96;
           p.vy = (p.vy + ((dy + dx * 0.8) / distance) * 0.3) * 0.96;
           p.x += p.vx;

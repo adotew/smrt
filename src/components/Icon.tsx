@@ -1,17 +1,13 @@
 import { useId, type ReactNode, type SVGProps } from "react";
 import WarmTooltip from "@/components/ui/warm-tooltip";
 
-// Solar Icon Set (480 Design) 24px Linear.
 const icons = {
-  // Solar's Folder outline, opened at the bottom-right corner for a plus like `add`'s. Solar's own
-  // Add Folder puts a small plus inside the folder, which blurs at 16px.
   newFolder: (
     <>
       <path d="M12 22H10C6.22876 22 4.34315 22 3.17157 20.8284C2 19.6569 2 17.7712 2 14V6.94975C2 6.06722 2 5.62595 2.06935 5.25839C2.37464 3.64031 3.64031 2.37464 5.25839 2.06935C5.62595 2 6.06722 2 6.94975 2C7.33642 2 7.52976 2 7.71557 2.01738C8.51665 2.09229 9.27652 2.40704 9.89594 2.92051C10.0396 3.03961 10.1763 3.17633 10.4497 3.44975L11 4C11.8158 4.81578 12.2237 5.22367 12.7121 5.49543C12.9804 5.64471 13.2651 5.7626 13.5604 5.84678C14.0979 6 14.6747 6 15.8284 6H16.2021C18.8345 6 20.1506 6 21.0062 6.76946C21.0849 6.84024 21.1598 6.91514 21.2305 6.99383C22 7.84935 22 9.16554 22 11.7979V12" />
       <path d="M18.5 15V22M15 18.5H22" />
     </>
   ),
-  // Solar's File Plus outline, opened at the bottom-right corner for a plus to match newFolder.
   newFile: (
     <>
       <path d="M12 22H9.9969C6.22761 22 4.34284 22 3.17157 20.8284C2 19.6569 2 17.7712 2 14V9.9982C2 6.22817 2 4.34296 3.17139 3.17157C4.34296 2 6.23851 2 10.0296 2C11.5546 2 12.3173 2.00011 13.0093 2.26562C13.7012 2.53114 14.2651 3.03857 15.3929 4.05365L19.3516 7.61621C20.6558 8.78998 21.3078 9.3774 21.6538 10.1543C21.9 10.71 21.98 11.32 22 12.5" />
@@ -19,28 +15,19 @@ const icons = {
       <path d="M18.5 15V22M15 18.5H22" />
     </>
   ),
-  // After Network, IT, Programming/Sidebar Minimalistic.svg, mirrored so the panel is on the left like the app's
-  // sidebar. Its straight edges are placed to land on whole device pixels in the toolbar, at 16px with a 2.25-unit
-  // stroke on a 2x screen (a unit is 4/3 device pixels there, so edges sit at odd multiples of 0.375 units); Solar's
-  // own coordinates fall between pixels at that size and blur. About as wide as newFolder and newFile beside it, so the
-  // three look the same size. One path rather than a rect and a line, so the see-through label colour isn't painted
-  // twice where the divider meets the outline.
   sidebar: (
     <path d="M7.125 3.375H16.875A4.5 4.5 0 0 1 21.375 7.875V16.125A4.5 4.5 0 0 1 16.875 20.625H7.125A4.5 4.5 0 0 1 2.625 16.125V7.875A4.5 4.5 0 0 1 7.125 3.375ZM9.375 3.375V20.625" />
   ),
-  // Solar has no bare plus, so this is Add Circle's cross without the circle, enlarged.
   add: <path d="M12 5V19M5 12H19" />,
   command: (
     <path d="M9 9H15V15H9ZM9 9H5.5A3.5 3.5 0 1 1 9 5.5V9M15 9V5.5A3.5 3.5 0 1 1 18.5 9H15M15 15H18.5A3.5 3.5 0 1 1 15 18.5V15M9 15V18.5A3.5 3.5 0 1 1 5.5 15H9" />
   ),
-  // Essentional, UI/Minus Circle.svg
   minus: (
     <>
       <circle cx="12" cy="12" r="10" />
       <path d="M15 12H9" />
     </>
   ),
-  // Files/File Text.svg
   document: (
     <>
       <path
@@ -53,22 +40,17 @@ const icons = {
       <path d="M13 2.5V5C13 7.35702 13 8.53553 13.7322 9.26777C14.4645 10 15.643 10 18 10H22" />
     </>
   ),
-  // Arrows/Alt Arrow Right.svg
   chevronRight: <path d="M9 5L15 12L9 19" />,
-  // Arrows/Alt Arrow Left.svg
   chevronLeft: <path d="M15 5L9 12L15 19" />,
-  // Folders/Folder.svg
   folder: (
     <path d="M22 14V11.7979C22 9.16554 22 7.84935 21.2305 6.99383C21.1598 6.91514 21.0849 6.84024 21.0062 6.76946C20.1506 6 18.8345 6 16.2021 6H15.8284C14.6747 6 14.0979 6 13.5604 5.84678C13.2651 5.7626 12.9804 5.64471 12.7121 5.49543C12.2237 5.22367 11.8158 4.81578 11 4L10.4497 3.44975C10.1763 3.17633 10.0396 3.03961 9.89594 2.92051C9.27652 2.40704 8.51665 2.09229 7.71557 2.01738C7.52976 2 7.33642 2 6.94975 2C6.06722 2 5.62595 2 5.25839 2.06935C3.64031 2.37464 2.37464 3.64031 2.06935 5.25839C2 5.62595 2 6.06722 2 6.94975V14C2 17.7712 2 19.6569 3.17157 20.8284C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.8284C22 19.6569 22 17.7712 22 14Z" />
   ),
-  // Text Formatting/Text.svg
   pageNote: (
     <>
       <path d="M12 3H8C6.11438 3 5.17157 3 4.58579 3.58579C4 4.17157 4 5.11438 4 7V7.95M12 3H16C17.8856 3 18.8284 3 19.4142 3.58579C20 4.17157 20 5.11438 20 7V7.95M12 3V21" />
       <path d="M7 21H17" />
     </>
   ),
-  // Video, Audio, Sound/Gallery.svg
   photo: (
     <>
       <path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z" />
@@ -76,16 +58,13 @@ const icons = {
       <path d="M2 12.5001L3.75159 10.9675C4.66286 10.1702 6.03628 10.2159 6.89249 11.0721L11.1822 15.3618C11.8694 16.0491 12.9512 16.1428 13.7464 15.5839L14.0446 15.3744C15.1888 14.5702 16.7369 14.6634 17.7765 15.599L21 18.5001" />
     </>
   ),
-  // Messages, Conversation/Pen New Square.svg
   notes: (
     <>
       <path d="M22 10.5V12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2H13.5" />
       <path d="M16.652 3.45506L17.3009 2.80624C18.3759 1.73125 20.1188 1.73125 21.1938 2.80624C22.2687 3.88124 22.2687 5.62415 21.1938 6.69914L20.5449 7.34795M16.652 3.45506C16.652 3.45506 16.7331 4.83379 17.9497 6.05032C19.1662 7.26685 20.5449 7.34795 20.5449 7.34795M16.652 3.45506L10.6872 9.41993C10.2832 9.82394 10.0812 10.0259 9.90743 10.2487C9.70249 10.5114 9.52679 10.7957 9.38344 11.0965C9.26191 11.3515 9.17157 11.6225 8.99089 12.1646L8.41242 13.9M20.5449 7.34795L14.5801 13.3128C14.1761 13.7168 13.9741 13.9188 13.7513 14.0926C13.4886 14.2975 13.2043 14.4732 12.9035 14.6166C12.6485 14.7381 12.3775 14.8284 11.8354 15.0091L10.1 15.5876M10.1 15.5876L8.97709 15.9619C8.71035 16.0508 8.41626 15.9814 8.21744 15.7826C8.01862 15.5837 7.9492 15.2897 8.03811 15.0229L8.41242 13.9M10.1 15.5876L8.41242 13.9" />
     </>
   ),
-  // Messages, Conversation/Unread.svg
   check: <path d="M7 12.9L10.1429 16.5L18 7.5" />,
-  // Video, Audio, Sound/Library.svg
   cards: (
     <>
       <path d="M19.562 7C19.7906 5.69523 18.7866 4.5 17.4619 4.5H6.53812C5.21347 4.5 4.20946 5.69523 4.43809 7" />
@@ -94,7 +73,6 @@ const icons = {
       <path d="M2.38351 13.793C1.93748 10.6294 1.71447 9.04765 2.66232 8.02383C3.61017 7 5.29758 7 8.67239 7H15.3276C18.7024 7 20.3898 7 21.3377 8.02383C22.2855 9.04765 22.0625 10.6294 21.6165 13.793L21.1935 16.793C20.8437 19.2739 20.6689 20.5143 19.7717 21.2572C18.8745 22 17.5512 22 14.9046 22H9.09536C6.44881 22 5.12553 22 4.22834 21.2572C3.33115 20.5143 3.15626 19.2739 2.80648 16.793L2.38351 13.793Z" />
     </>
   ),
-  // Essentional, UI/Trash Bin Trash.svg
   trash: (
     <>
       <path d="M20.5 6H3.49994" />
@@ -104,7 +82,6 @@ const icons = {
       <path d="M6.5 6C6.55588 6 6.58382 6 6.60915 5.99936C7.43259 5.97849 8.15902 5.45491 8.43922 4.68032C8.44784 4.65649 8.45667 4.62999 8.47434 4.57697L8.57143 4.28571C8.65431 4.03708 8.69575 3.91276 8.75071 3.8072C8.97001 3.38607 9.37574 3.09364 9.84461 3.01877C9.96213 3 10.0932 3 10.3553 3H13.6447C13.9068 3 14.0379 3 14.1554 3.01877C14.6243 3.09364 15.03 3.38607 15.2493 3.8072C15.3043 3.91276 15.3457 4.03708 15.4286 4.28571L15.5257 4.57697C15.5433 4.62992 15.5522 4.65651 15.5608 4.68032C15.841 5.45491 16.5674 5.97849 17.3909 5.99936C17.4162 6 17.4441 6 17.5 6" />
     </>
   ),
-  // List/List-1.svg
   text: (
     <>
       <path d="M20 7L4 7" />
@@ -112,7 +89,6 @@ const icons = {
       <path d="M9 17H4" />
     </>
   ),
-  // List/Sort From Top To Bottom.svg
   numberedList: (
     <>
       <path d="M4 16L13 16" />
@@ -121,7 +97,6 @@ const icons = {
       <path d="M17 4L17 20L20 16" />
     </>
   ),
-  // List/Checklist.svg
   checklist: (
     <>
       <path d="M2 5.5L3.21429 7L7.5 3" />
@@ -132,7 +107,6 @@ const icons = {
       <path d="M22 5L12 5" />
     </>
   ),
-  // Text Formatting/Paragraph Spacing.svg
   divider: (
     <>
       <path d="M4 21H20" />
@@ -140,7 +114,6 @@ const icons = {
       <path d="M12 5.5L15 8.5M12 5.5L9 8.5M12 5.5V18.5M12 18.5L15 15.5M12 18.5L9 15.5" />
     </>
   ),
-  // Text Formatting/Text Square.svg
   heading1: (
     <>
       <path
@@ -151,7 +124,6 @@ const icons = {
       <path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z" />
     </>
   ),
-  // Text Formatting/Text Field.svg
   heading2: (
     <>
       <path d="M2 12C2 8.22876 2 6.34315 3.17157 5.17157C4.34315 4 6.22876 4 10 4H14C17.7712 4 19.6569 4 20.8284 5.17157C22 6.34315 22 8.22876 22 12C22 15.7712 22 17.6569 20.8284 18.8284C19.6569 20 17.7712 20 14 20H10C6.22876 20 4.34315 20 3.17157 18.8284C2 17.6569 2 15.7712 2 12Z" />
@@ -162,7 +134,6 @@ const icons = {
       />
     </>
   ),
-  // Text Formatting/Text Circle.svg
   heading3: (
     <>
       <path d="M2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12Z" />
@@ -173,7 +144,6 @@ const icons = {
       />
     </>
   ),
-  // List/List Down Minimalistic.svg
   list: (
     <>
       <path d="M20 6L3 6" />
@@ -182,7 +152,6 @@ const icons = {
       <path d="M14 15L17.5 18L21 15" />
     </>
   ),
-  // Messages, Conversation/Chat Line.svg
   quote: (
     <>
       <path
@@ -194,7 +163,6 @@ const icons = {
       <path d="M8 12.5H13.5" />
     </>
   ),
-  // Network, IT, Programming/Code Square.svg
   codeBlock: (
     <>
       <path d="M15.5 9L15.6716 9.17157C17.0049 10.5049 17.6716 11.1716 17.6716 12C17.6716 12.8284 17.0049 13.4951 15.6716 14.8284L15.5 15" />
@@ -203,23 +171,19 @@ const icons = {
       <path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z" />
     </>
   ),
-  // Text Formatting/Text Bold.svg
   bold: (
     <>
       <path d="M5 4.6087C5 3.16795 6.16795 2 7.6087 2H12C14.7614 2 17 4.23858 17 7C17 9.76142 14.7614 12 12 12H5V4.6087Z" />
       <path d="M5 12H14C16.7614 12 19 14.2386 19 17C19 19.7614 16.7614 22 14 22H7.05882C5.92177 22 5 21.0782 5 19.9412V12Z" />
     </>
   ),
-  // Text Formatting/Text Underline.svg
   underline: (
     <>
       <path d="M4 21H20" />
       <path d="M4 3V9C4 13.4183 7.58172 17 12 17C16.4183 17 20 13.4183 20 9V3" />
     </>
   ),
-  // Text Formatting/Text Italic.svg
   italic: <path d="M3 22H15M9 2H21M9 22L15 2" />,
-  // Text Formatting/Text Cross.svg
   strike: (
     <>
       <path d="M12 3H8C6.11438 3 5.17157 3 4.58579 3.58579C4 4.17157 4 5.11438 4 7V7.95M12 3H16C17.8856 3 18.8284 3 19.4142 3.58579C20 4.17157 20 5.11438 20 7V7.95M12 3V9M12 21V15" />
@@ -227,7 +191,6 @@ const icons = {
       <path d="M4 12H20" />
     </>
   ),
-  // Network, IT, Programming/Code.svg
   code: (
     <>
       <path d="M17 7.82959L18.6965 9.35641C20.239 10.7447 21.0103 11.4389 21.0103 12.3296C21.0103 13.2203 20.239 13.9145 18.6965 15.3028L17 16.8296" />
@@ -235,7 +198,6 @@ const icons = {
       <path d="M6.99999 7.82959L5.30352 9.35641C3.76096 10.7447 2.98969 11.4389 2.98969 12.3296C2.98969 13.2203 3.76096 13.9145 5.30352 15.3028L6.99999 16.8296" />
     </>
   ),
-  // Text Formatting/Link Minimalistic 2.svg
   link: (
     <>
       <path d="M14.1625 18.4876L13.4417 19.2084C11.053 21.5971 7.18019 21.5971 4.79151 19.2084C2.40283 16.8198 2.40283 12.9469 4.79151 10.5583L5.51236 9.8374" />
@@ -243,12 +205,9 @@ const icons = {
       <path d="M9.8374 5.51236L10.5583 4.79151C12.9469 2.40283 16.8198 2.40283 19.2084 4.79151C21.5971 7.18019 21.5971 11.053 19.2084 13.4417L18.4876 14.1625" />
     </>
   ),
-  // Arrows/Arrow Up.svg
   arrowUp: <path d="M12 20L12 4M12 4L18 10M12 4L6 10" />,
-  // Arrows/Arrow Down.svg
   arrowDown: <path d="M12 4L12 20M12 20L18 14M12 20L6 14" />,
   close: <path d="M18 6L6 18M6 6L18 18" />,
-  // Essentional, UI/Info Circle.svg
   info: (
     <>
       <circle cx="12" cy="12" r="10" />
@@ -256,14 +215,12 @@ const icons = {
       <path d="M12 8H12.0001" strokeLinejoin="round" />
     </>
   ),
-  // Essentional, UI/Lightbulb Minimalistic.svg
   tip: (
     <>
       <path d="M10 19.5H14M10.6667 22H13.3333" />
       <path d="M7.41058 13.6805C5.86939 12.2187 5.00875 10.2984 5.00007 8.30193L5 8.21807C5 4.8069 8.13401 2 12 2C15.866 2 19 4.8069 19 8.21807L18.9999 8.30193C18.9912 10.2984 18.1306 12.2187 16.5894 13.6805L15.4854 14.7196C15.1756 15.0112 15 15.4177 15 15.843C15 16.482 14.482 17 13.843 17H10.157C9.518 17 9 16.482 9 15.843C9 15.4177 8.82437 15.0112 8.51463 14.7196L7.41058 13.6805Z" />
     </>
   ),
-  // Notifications/Danger Square.svg
   important: (
     <>
       <path d="M12 7V13" />
@@ -271,7 +228,6 @@ const icons = {
       <path d="M12 16H12.0001" strokeLinejoin="round" />
     </>
   ),
-  // Notifications/Danger Triangle.svg
   warning: (
     <>
       <path d="M11.6363 21H12.3637C17.7864 21 20.4978 21 21.5937 19.428C22.6897 17.856 21.4771 15.7061 19.0519 11.4063L18.6883 10.7615C15.7699 5.58716 14.3107 3 12 3C9.68925 3 8.23007 5.58716 5.31171 10.7615L4.94805 11.4063C2.52291 15.7061 1.31034 17.856 2.40626 19.428C3.50217 21 6.21356 21 11.6363 21Z" />
@@ -279,7 +235,6 @@ const icons = {
       <path d="M12 16H12.0001" strokeLinejoin="round" />
     </>
   ),
-  // Notifications/Danger Circle.svg
   caution: (
     <>
       <circle cx="12" cy="12" r="10" />
@@ -287,7 +242,6 @@ const icons = {
       <path d="M12 16H12.0001" strokeLinejoin="round" />
     </>
   ),
-  // Text Formatting/Table.svg
   table: (
     <>
       <path d="M3 15.333L21 15.333" />
@@ -296,42 +250,35 @@ const icons = {
       <path d="M3 10L3 14C3 17.7712 3 19.6569 4.17157 20.8284C5.34315 22 7.22876 22 11 22L13 22C16.7712 22 18.6569 22 19.8284 20.8284C21 19.6569 21 17.7712 21 14L21 10C21 6.22876 21 4.34315 19.8284 3.17157C18.6569 2 16.7712 2 13 2L11 2C7.22876 2 5.34315 2 4.17157 3.17157C3 4.34315 3 6.22876 3 10Z" />
     </>
   ),
-  // Solar has no drag grip, so this is six dots like Notion's block handle.
   grip: (
     <g fill="currentColor" stroke="none">
       {[9, 15].flatMap((x) => [6, 12, 18].map((y) => <circle key={`${x},${y}`} cx={x} cy={y} r="1.6" />))}
     </g>
   ),
-  // Arrows/Restart.svg
   retry: (
     <path d="M18.364 8.05026L17.6569 7.34315C14.5327 4.21896 9.46734 4.21896 6.34315 7.34315C3.21895 10.4673 3.21895 15.5327 6.34315 18.6569C9.46734 21.7811 14.5327 21.7811 17.6569 18.6569C19.4737 16.84 20.234 14.3668 19.9377 12.0005M18.364 8.05026H14.1213M18.364 8.05026V3.80762" />
   ),
-  // Essentional, UI/Copy.svg
   copy: (
     <>
       <path d="M6 11C6 8.17157 6 6.75736 6.87868 5.87868C7.75736 5 9.17157 5 12 5H15C17.8284 5 19.2426 5 20.1213 5.87868C21 6.75736 21 8.17157 21 11V16C21 18.8284 21 20.2426 20.1213 21.1213C19.2426 22 17.8284 22 15 22H12C9.17157 22 7.75736 22 6.87868 21.1213C6 20.2426 6 18.8284 6 16V11Z" />
       <path d="M6 19C4.34315 19 3 17.6569 3 16V10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H15C16.6569 2 18 3.34315 18 5" />
     </>
   ),
-  // Essentional, UI/Bolt.svg
   bolt: (
     <path d="M5.66953 9.91436L8.73167 5.77133C10.711 3.09327 11.7007 1.75425 12.6241 2.03721C13.5474 2.32018 13.5474 3.96249 13.5474 7.24712V7.55682C13.5474 8.74151 13.5474 9.33386 13.926 9.70541L13.946 9.72466C14.3327 10.0884 14.9492 10.0884 16.1822 10.0884C18.4011 10.0884 19.5106 10.0884 19.8855 10.7613C19.8917 10.7724 19.8977 10.7837 19.9036 10.795C20.2576 11.4784 19.6152 12.3475 18.3304 14.0857L15.2683 18.2287C13.2889 20.9067 12.2992 22.2458 11.3758 21.9628C10.4525 21.6798 10.4525 20.0375 10.4525 16.7528L10.4526 16.4433C10.4526 15.2585 10.4526 14.6662 10.074 14.2946L10.054 14.2754C9.6673 13.9117 9.05079 13.9117 7.81775 13.9117C5.59888 13.9117 4.48945 13.9117 4.1145 13.2387C4.10829 13.2276 4.10225 13.2164 4.09639 13.205C3.74244 12.5217 4.3848 11.6526 5.66953 9.91436Z" />
   ),
-  // Arrows Action/Download Minimalistic.svg
   download: (
     <>
       <path d="M3 15C3 17.8284 3 19.2426 3.87868 20.1213C4.75736 21 6.17157 21 9 21H15C17.8284 21 19.2426 21 20.1213 20.1213C21 19.2426 21 17.8284 21 15" />
       <path d="M12 3V16M12 16L16 11.625M12 16L8 11.625" />
     </>
   ),
-  // Arrows Action/Square Top Down.svg
   externalLink: (
     <>
       <path d="M13 11L22 2M22 2H16.6562M22 2V7.34375" />
       <path d="M22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2" />
     </>
   ),
-  // Arrows/Refresh.svg
   loader: (
     <>
       <path
@@ -346,14 +293,12 @@ const icons = {
       />
     </>
   ),
-  // Arrows Action/Maximize.svg
   maximize: (
     <>
       <path d="M9 15L2 22M2 22H7.85714M2 22V16.1429" />
       <path d="M15 9L22 2M22 2H16.1429M22 2V7.85714" />
     </>
   ),
-  // Search/Magnifer Zoom In.svg
   zoomIn: (
     <>
       <circle cx="11.5" cy="11.5" r="9.5" />
@@ -361,7 +306,6 @@ const icons = {
       <path d="M9 11.5H11.5M11.5 11.5H14M11.5 11.5V14M11.5 11.5V9" />
     </>
   ),
-  // Search/Magnifer Zoom Out.svg
   zoomOut: (
     <>
       <circle cx="11.5" cy="11.5" r="9.5" />
@@ -373,10 +317,7 @@ const icons = {
 
 export type IconName = keyof typeof icons;
 
-/** Draws an icon's shapes as a mask over a single fill of the current colour. Icons are often drawn in see-through
- * colours, which painting the shapes directly would lay twice where they overlap, showing as brighter or darker spots. */
 function IconSvg({ name, size, className, ...props }: Omit<SVGProps<SVGSVGElement>, "name"> & { name: IconName; size?: number }) {
-  // useId's colons aren't safe in a url() reference.
   const mask = `icon-${useId().replace(/[^\w-]/g, "")}`;
   return (
     <svg className={`icon ${className ?? ""}`} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...props}>
@@ -396,7 +337,6 @@ export default function Icon({ name, size = 20 }: { name: IconName; size?: numbe
 
 const streamdownIcon = (name: IconName) => (props: SVGProps<SVGSVGElement> & { size?: number }) => <IconSvg {...props} name={name} />;
 
-// Streamdown's built-in controls use Solar icons too.
 export const streamdownIcons = {
   CheckIcon: streamdownIcon("check"),
   CopyIcon: streamdownIcon("copy"),
@@ -425,7 +365,6 @@ export function IconButton({
   size?: number;
   disabled?: boolean;
   pressed?: boolean;
-  /** Labels the button with an animated tooltip instead of the native one; put siblings in a WarmTooltipGroup. */
   tooltip?: boolean;
 }) {
   const button = (

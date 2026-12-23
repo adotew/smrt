@@ -1,4 +1,3 @@
-/* No preflight: the rest of the app relies on browser defaults. app.css sits below utilities so classes win. */
 @layer theme, base, app, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
@@ -131,7 +130,6 @@
 		border: 0 solid;
 		padding: 0;
 	}
-	/* Streamdown is styled for Tailwind's preflight, which the app leaves out. */
 	[data-streamdown],
 	[data-streamdown] * {
 		@apply border-border;

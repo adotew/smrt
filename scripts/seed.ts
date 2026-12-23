@@ -1,5 +1,3 @@
-// Writes a sample library for development: PDFs with notes, highlights and text boxes, markdown files and decks.
-// Usage: node scripts/seed.ts [libraryPath]; replaces whatever is at libraryPath.
 import fs from "node:fs";
 import path from "node:path";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
@@ -15,7 +13,6 @@ interface PageSpec {
   size?: [number, number];
 }
 
-/** Each page gets its title and wrapped paragraphs; returns the PDF and, per page, the title's rect as page fractions. */
 async function makePDF(pages: PageSpec[]) {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -53,7 +50,6 @@ export async function seed(root: string) {
     fs.writeFileSync(target, data);
   };
 
-  // A long paper with every kind of sidecar.
   const paper = await makePDF(Array.from({ length: 40 }, (_, i) => ({ title: `Section ${i + 1}` })));
   write("Papers/Attention Is All You Need.pdf", paper.bytes);
   write(
@@ -119,7 +115,6 @@ export async function seed(root: string) {
     }),
   );
 
-  // HTML pages and their assets are real files, so they can be edited and opened in a browser too.
   fs.cpSync(path.join(import.meta.dirname, "fixtures/Web"), path.join(root, "Web"), { recursive: true });
 
   fs.mkdirSync(path.join(root, "Empty Folder"), { recursive: true });

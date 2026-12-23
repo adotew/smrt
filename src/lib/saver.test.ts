@@ -3,7 +3,6 @@ import test from "node:test";
 import { revisionOf } from "../../server/revision.ts";
 import { createSaver, hasUnsaved, Unreachable, type SaverOptions } from "./saver.ts";
 
-/** A file on a server that can go offline, lose its answers or refuse, and an editor showing it. */
 function setup(options: Partial<SaverOptions<string>> = {}) {
   const file = { disk: "one", online: true, losesAnswer: false, refuses: false, writes: [] as string[] };
   const editor = { text: "one", errors: [] as unknown[], asked: 0 };

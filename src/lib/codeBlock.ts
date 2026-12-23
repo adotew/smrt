@@ -1,7 +1,6 @@
 import { CodeBlockLowlight } from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
 
-/** The languages offered by the picker, by how lowlight names them; the rest of `common` still highlights if typed after ```. */
 export const languages: [name: string, label: string][] = [
   ["bash", "Bash"],
   ["c", "C"],
@@ -27,7 +26,6 @@ export const languages: [name: string, label: string][] = [
   ["yaml", "YAML"],
 ];
 
-/** Code blocks highlighted as in Notion, with a picker for the language and a copy button shown on hover. */
 export const CodeBlock = CodeBlockLowlight.extend({
   addNodeView() {
     return ({ node, getPos, editor }) => {

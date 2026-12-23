@@ -3,27 +3,16 @@ import fs from "node:fs";
 import path from "node:path";
 import git, { type CommitObject } from "isomorphic-git";
 
-/**
- * Git history of the library, kept in a repository outside it (`gitdir`) with the library as the work tree, so the
- * library itself stays free of a `.git` folder. Text files (markdown, decks, quizzes, HTML pages and the notes and
- * annotations beside PDFs) are tracked as they are. PDFs are too big to commit on every change and agents may only
- * rename or move them, so only their paths are tracked: the `.manifest` file at the library's root lists every folder
- * and every PDF with a hash of its contents, and reverting a rename moves the PDF back.
- */
-
-/** A commit as `log` lists it. */
 export interface Entry {
   oid: string;
   message: string;
   author: string;
-  /** Milliseconds since the epoch. */
   date: number;
 }
 
 export interface FileChange {
   path: string;
   status: "added" | "modified" | "deleted";
-  /** Text before and after, for files under `maxShown` bytes. */
   before?: string;
   after?: string;
 }
@@ -39,10 +28,8 @@ export const MANIFEST = ".manifest";
 const YOU = "Smrt";
 const maxShown = 100_000;
 
-/** Library-relative paths with forward slashes, as git keeps them. */
 const toPosix = (file: string) => file.split(path.sep).join("/");
 
-/** Whether git tracks the file itself: PDFs go in the manifest, and reading positions change too often to be worth a commit. */
 export function tracked(file: string) {
   if (file === MANIFEST) return true;
   if (file.split("/").some((part) => part.startsWith("."))) return false;
@@ -51,7 +38,6 @@ export function tracked(file: string) {
 
 interface Manifest {
   folders: Set<string>;
-  /** Path to content hash. */
   pdfs: Map<string, string>;
 }
 
@@ -71,9 +57,7 @@ export function createHistory(libraryPath: string, gitdir: string) {
   const dir = fs.realpathSync(libraryPath);
   const cache = {};
   const repo = { fs, dir, gitdir, cache };
-  /** PDF hashes by path, reused while the size and modification time stay the same. */
   const hashes = new Map<string, { size: number; mtimeMs: number; hash: string }>();
-  // Every operation reads and writes the index, so they run one at a time.
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(run: () => Promise<T>): Promise<T> => {
     const result = queue.then(run);
@@ -124,7 +108,6 @@ export function createHistory(libraryPath: string, gitdir: string) {
     }
   }
 
-  /** Commits whatever has changed since the last commit; returns null when nothing has. */
   async function snapshot(message: string, author: string) {
     await ready();
     writeManifest();
@@ -145,7 +128,6 @@ export function createHistory(libraryPath: string, gitdir: string) {
     }
   }
 
-  /** Path to blob id for every file in a commit's tree. */
   async function files(oid: string | undefined) {
     const found = new Map<string, string>();
     if (!oid) return found;
@@ -185,7 +167,6 @@ export function createHistory(libraryPath: string, gitdir: string) {
     }
   }
 
-  /** Newest first. */
   async function log(depth = 20): Promise<Entry[]> {
     await ready();
     if (!(await head())) return [];
@@ -213,7 +194,6 @@ export function createHistory(libraryPath: string, gitdir: string) {
     return { entry: toEntry(commit), files: changed, ...manifestChanges(oldManifest, newManifest) };
   }
 
-  /** PDFs that moved (paired by hash), appeared or disappeared, and folders that appeared or disappeared. */
   function manifestChanges(before: Manifest, after: Manifest) {
     const removed = [...before.pdfs].filter(([file, hash]) => after.pdfs.get(file) !== hash);
     const added = [...after.pdfs].filter(([file, hash]) => before.pdfs.get(file) !== hash);
@@ -231,7 +211,6 @@ export function createHistory(libraryPath: string, gitdir: string) {
     return { pdfs, folders };
   }
 
-  /** Removes `folder` and its parents up to the library while they're empty. */
   function pruneEmpty(folder: string) {
     while (folder !== dir && folder.startsWith(dir + path.sep)) {
       try {
@@ -243,10 +222,6 @@ export function createHistory(libraryPath: string, gitdir: string) {
     }
   }
 
-  /**
-   * Undoes one commit with a new one, like `git revert`. It refuses, changing nothing, when a file it would undo has
-   * changed since. PDFs that a commit added or removed rather than moved can't be brought back, so they're skipped.
-   */
   async function revert(ref: string, author: string) {
     const oid = await resolve(ref);
     const { commit } = await git.readCommit({ ...repo, oid });
@@ -276,7 +251,6 @@ export function createHistory(libraryPath: string, gitdir: string) {
     for (const { from, to } of moves) {
       fs.mkdirSync(path.dirname(target(from)), { recursive: true });
       fs.renameSync(target(to), target(from));
-      // Reading positions aren't tracked, so they're moved along with their PDF.
       const position = (file: string) => target(file).replace(/\.pdf$/i, ".position.json");
       if (fs.existsSync(position(to))) fs.renameSync(position(to), position(from));
       pruneEmpty(path.dirname(target(to)));
@@ -299,9 +273,7 @@ export function createHistory(libraryPath: string, gitdir: string) {
   }
 
   return {
-    /** The library-relative path of a file in the library. */
     relative: (file: string) => toPosix(path.relative(dir, file)),
-    /** Commits pending edits as the person's own, runs `change`, then commits what it changed as `author`'s. */
     record: <T>(message: string, author: string, change: () => T | Promise<T>) =>
       serial(async () => {
         await snapshot("Edits in Smrt", YOU);
@@ -309,7 +281,6 @@ export function createHistory(libraryPath: string, gitdir: string) {
         try {
           result = await change();
         } catch (error) {
-          // A change that failed partway is still recorded, so whatever it did can be undone.
           await snapshot(message, author);
           throw error;
         }

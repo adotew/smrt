@@ -339,7 +339,6 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
         notify();
       }
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [id, delay, warmWindow, current]
   );
   useImperativeHandle(ref, () => ({ reset: group.reset }), [group]);
@@ -371,7 +370,6 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
     } else {
       presence.jump(1);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, state]);
 
   useEffect(() => {
@@ -399,7 +397,6 @@ export const WarmTooltipGroup = forwardRef<WarmTooltipGroupHandle, WarmTooltipGr
       window.removeEventListener('resize', follow);
       document.removeEventListener('visibilitychange', onHidden);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   useEffect(
@@ -567,7 +564,6 @@ const Trigger: React.FC<TriggerProps> = ({
       cancelPress();
       hide(true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled]);
 
   useEffect(() => {
@@ -577,7 +573,6 @@ const Trigger: React.FC<TriggerProps> = ({
     };
     document.addEventListener('pointerdown', onOutside, true);
     return () => document.removeEventListener('pointerdown', onOutside, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
   useEffect(

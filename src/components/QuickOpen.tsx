@@ -9,17 +9,11 @@ const baseName = (name: string) => name.replace(/\.(pdf|md|cards|quiz|html)$/i, 
 export interface PaletteCommand {
   id: string;
   label: string;
-  /** The shortcut as the menus show it. */
   shortcut?: string;
 }
 
-/** A leading ">" lists commands instead of files, as in VS Code. */
 const COMMAND_PREFIX = /^>\s*/;
 
-/**
- * ⌘P jumps to any file in the library by name, with recently opened files first. ⇧⌘P, or typing ">", runs a command
- * instead; deleting the ">" goes back to files.
- */
 export default function QuickOpen({
   open,
   commands,
@@ -27,9 +21,7 @@ export default function QuickOpen({
   onOpen,
   onRun,
 }: {
-  /** What it opens showing, or null while closed. */
   open: "files" | "commands" | null;
-  /** The commands that apply right now. */
   commands: PaletteCommand[];
   onClose: () => void;
   onOpen: (path: string) => void;
@@ -38,7 +30,6 @@ export default function QuickOpen({
   const dialog = useRef<HTMLDialogElement>(null);
   const { library, recent } = useLibrary();
   const [query, setQuery] = useState("");
-  // Reset while rendering rather than in an effect, so the last query never flashes up on opening.
   const [openedAs, setOpenedAs] = useState(open);
   if (open !== openedAs) {
     setOpenedAs(open);
@@ -50,7 +41,6 @@ export default function QuickOpen({
     const element = dialog.current!;
     if (open && !element.open) {
       element.showModal();
-      // showModal() focuses cmdk's root, which is focusable but takes no typing.
       element.querySelector("input")?.focus();
     } else if (!open && element.open) element.close();
   }, [open]);
@@ -61,7 +51,6 @@ export default function QuickOpen({
   };
   const files = showingCommands ? [] : allFiles(library).sort((a, b) => rank(a.path) - rank(b.path));
 
-  /** Closes first, so a command that opens its own dialog or moves focus isn't undone by the closing. */
   function choose(action: () => void) {
     dialog.current!.close();
     action();
@@ -76,7 +65,6 @@ export default function QuickOpen({
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
     >
-      {/* Mounted only while open, so each opening starts afresh. */}
       {open && (
         <Command
           loop
@@ -106,7 +94,6 @@ export default function QuickOpen({
                   </CommandItem>
                 ))
               : files.map((file) => (
-                  // The name comes first so it outranks folder names when scoring.
                   <CommandItem
                     key={file.path}
                     value={`${file.name} ${file.folder}`}

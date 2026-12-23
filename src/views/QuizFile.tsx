@@ -5,7 +5,6 @@ import { useFileChange } from "../lib/library.ts";
 import { parseQuiz, type Quiz as QuizData } from "../lib/quiz.ts";
 
 export default function QuizFile({ path, onerror }: { path: string; onerror: (error: unknown) => void }) {
-  /** Undefined until the file has loaded, null when it doesn't hold a quiz. */
   const [quiz, setQuiz] = useState<QuizData | null>();
   const [text, setText] = useState<string | null>(null);
 
@@ -21,9 +20,7 @@ export default function QuizFile({ path, onerror }: { path: string; onerror: (er
     }
   }
 
-  // Remounted with a key whenever the file changes.
   useEffect(() => void load(), []);
-  // An agent rewrote it, which starts the quiz over.
   useFileChange([path], load);
 
   return (

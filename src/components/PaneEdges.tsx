@@ -4,19 +4,12 @@ import { paneEdge, type Tab } from "../lib/paneEdge.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
 
-/**
- * Draws each group's lit edge over the dock: one outline round its pane and the tab it shows, so the two read as one
- * shape. Dockview clips each pane to its own box and the tabs to their strip, so neither can draw it whole. Under each
- * edge, the light that falls inside that shape.
- */
 export default function PaneEdges({ api }: { api: DockviewApi | null }) {
   const layer = useRef<HTMLDivElement>(null);
   useEffect(() => (api ? track(api, layer.current!) : undefined), [api]);
   return <div ref={layer} className="pane-edges" aria-hidden />;
 }
 
-/** Keeps the outlines in step with the layout, the strips' scrolling, tabs changing width or sliding, and the pixel
- * density. Returns a function that stops. */
 function track(api: DockviewApi, layer: HTMLElement) {
   const edges = new Map<string, { path: SVGPathElement; light: HTMLElement; place: string }>();
   let watched = new Set<Element>();
@@ -28,7 +21,6 @@ function track(api: DockviewApi, layer: HTMLElement) {
 
   function draw() {
     const origin = layer.getBoundingClientRect();
-    // Snapped to device pixels, so the straight lines stay sharp.
     const snap = (n: number) => Math.round(n * devicePixelRatio) / devicePixelRatio;
     const drawn = new Set<string>();
     for (const group of api.groups) {
@@ -58,7 +50,6 @@ function track(api: DockviewApi, layer: HTMLElement) {
 
       let edge = edges.get(group.id);
       if (!edge) {
-        // The light first, so the edge is drawn over it.
         const light = layer.appendChild(document.createElement("div"));
         light.classList.add("pane-light");
         const svg = layer.appendChild(document.createElementNS(SVG, "svg"));
@@ -83,13 +74,10 @@ function track(api: DockviewApi, layer: HTMLElement) {
         edge.path.setAttribute("d", path);
         edge.light.style.clipPath = `path("${shape}")`;
       }
-      // Only the group being worked in is lit, which shows where focus is when the dock is split.
       edge.light.toggleAttribute("data-active", api.activeGroup === group);
-      // Which of the dock's edges the pane meets, as App.tsx marks its group, for how far down each side is lit.
       const svg = edge.path.ownerSVGElement!;
       const sides = group.element.dataset.edges ?? "";
       if (svg.dataset.edges !== sides) svg.dataset.edges = sides;
-      // The pane's corner is square where its tab joins it, or the overlay would clip what's under the corner round.
       panel.view.content.element.closest(".dv-render-overlay")?.toggleAttribute("data-joined", joined);
       drawn.add(group.id);
     }
@@ -101,7 +89,6 @@ function track(api: DockviewApi, layer: HTMLElement) {
     }
   }
 
-  // Resizes are drawn as they're reported, after layout and before paint, so the edges never trail a frame behind.
   const resizes = new ResizeObserver(() => draw());
   resizes.observe(layer, { box: "device-pixel-content-box" });
   function watch() {
@@ -117,7 +104,6 @@ function track(api: DockviewApi, layer: HTMLElement) {
     watched = next;
   }
 
-  // Strips slide their padding with the sidebar and their tabs as one is dragged, which moves tabs without resizing them.
   const sliding = () =>
     api.groups.some((group) =>
       parts(group)

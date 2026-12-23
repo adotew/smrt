@@ -9,7 +9,6 @@ export const TEXT_STYLES = [
   ["italic", "Italic"],
   ["underline", "Underline"],
 ] as const;
-/** Dark enough to read on a white page. */
 export const TEXT_COLORS = [
   ["#000000", "Black"],
   ["#d70015", "Red"],
@@ -19,7 +18,6 @@ export const TEXT_COLORS = [
   ["#8944ab", "Purple"],
 ] as const;
 
-/** Formats the text box being edited; it replaces the PDF toolbar meanwhile. */
 export default function TextFormatBar({
   note,
   picking,
@@ -29,7 +27,6 @@ export default function TextFormatBar({
   onPick,
 }: {
   note: PageNote;
-  /** Whether every text colour shows instead of just the current one. */
   picking: boolean;
   onToggleStyle: (style: (typeof TEXT_STYLES)[number][0]) => void;
   onResize: (step: 1 | -1) => void;
@@ -38,7 +35,6 @@ export default function TextFormatBar({
 }) {
   const size = note.size ?? 14;
   return (
-    // Preventing mousedown keeps the note focused, so it stays in editing.
     <motion.div
       className="bottom-toolbar text-format floating"
       role="toolbar"
@@ -80,14 +76,12 @@ export default function TextFormatBar({
         <Icon name="add" />
       </button>
       <div className="toolbar-separator"></div>
-      {/* Only the current colour shows; clicking it slides the others out around it. */}
       <div className="text-colors">
         <AnimatePresence initial={false}>
           {TEXT_COLORS.map(([color, label]) => {
             const current = (note.color ?? TEXT_COLORS[0][0]) === color;
             return (
               (current || picking) && (
-                // Padded so the clip leaves room for the active swatch's outline.
                 <motion.span key={color} className="-m-1 flex p-1" {...slide}>
                   <button
                     className={`swatch ${current && picking ? "active" : ""}`}

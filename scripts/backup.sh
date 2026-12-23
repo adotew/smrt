@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Backs up the web app's library on the server, encrypted, with restic (see README.md, "Back it up"). It lives beside
-# restic in ~/.local/share/smrt-backup.
-#   backup.sh setup <repository>   asks for the storage's keys, makes the repository and backs up every night
-#   backup.sh run                  backs up now
-#   backup.sh test                 restores the latest backup to a temporary folder and compares it with the library
-# Nothing is ever pruned: the library is small, and it lets the storage refuse all deletions.
 set -euo pipefail
 umask 077
 
@@ -12,6 +6,17 @@ here="$(cd "$(dirname "$0")" && pwd)"
 restic="$here/restic"
 data="${SMRT_USER_DATA:-${XDG_CONFIG_HOME:-$HOME/.config}/Smrt}"
 config="${SMRT_BACKUP_CONFIG:-$HOME/.config/smrt-backup}"
+
+usage() {
+  cat <<'USAGE'
+Backs up the web app's library on the server, encrypted, with restic (see README.md, "Back it up"). It lives beside
+restic in ~/.local/share/smrt-backup.
+  backup.sh setup <repository>   asks for the storage's keys, makes the repository and backs up every night
+  backup.sh run                  backs up now
+  backup.sh test                 restores the latest backup to a temporary folder and compares it with the library
+Nothing is ever pruned: the library is small, and it lets the storage refuse all deletions.
+USAGE
+}
 
 load() {
   [ -f "$config/env" ] || { echo "Run \"$0 setup <repository>\" first." >&2; exit 1; }
@@ -23,15 +28,12 @@ load() {
 
 run() {
   load
-  # Undo versions last a week and are copies of PDFs; the rest is worth keeping, the trash included.
   "$restic" backup --quiet --host smrt --tag smrt --exclude "$data/Versions" --exclude "*.tmp" "$data"
-  # Reads back a part of what is stored, so damage doesn't go unnoticed until a restore.
   "$restic" check --quiet --read-data-subset=5%
   date -u +%Y-%m-%dT%H:%M:%SZ > "$config/last-success"
   echo "Backed up $data."
 }
 
-# In a subshell, so its clean-up runs however it ends.
 test_restore() (
   load
   target="$(mktemp -d)"
@@ -51,10 +53,8 @@ setup() {
     echo
   fi
   printf 'RESTIC_REPOSITORY=%q\nAWS_ACCESS_KEY_ID=%q\nAWS_SECRET_ACCESS_KEY=%q\nAWS_DEFAULT_REGION=auto\n' "$repository" "$id" "$secret" > "$config/env"
-  # Kept when setup runs again, as the backups can't be read without it.
   [ -s "$config/password" ] || head -c 32 /dev/urandom | base64 > "$config/password"
   load
-  # restic leaves 10 when there is no repository yet; anything else, such as a wrong key, is a real problem.
   local code=0
   "$restic" cat config --quiet > /dev/null 2> "$config/error" || code=$?
   if [ "$code" = 10 ]; then
@@ -98,5 +98,5 @@ case "${1:-}" in
   setup) setup "${2:-}" ;;
   run) run ;;
   test) test_restore ;;
-  *) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 1 ;;
+  *) usage; exit 1 ;;
 esac

@@ -1,4 +1,3 @@
-/* Only the layout is the page's own; fonts, colours and code blocks come from the app's defaults. */
 body {
   display: flex;
   gap: 48px;

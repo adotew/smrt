@@ -12,40 +12,31 @@
 
 :root {
   color-scheme: light dark;
-  /* The one accent, Apple's system blue, for links, checkboxes, selections and the Markdown icon. */
   --tint: #007aff;
   accent-color: var(--tint);
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
   --background: #fff;
-  /* Panes share it, set apart by their lit edge. Matches theme-color in index.html and --smrt-bg in page.css. */
   --sidebar: #ebebee;
   --separator: rgb(0 0 0 / 0.1);
   --label: rgb(0 0 0 / 0.5);
-  /* Shared by everything that moves with the sidebar, so it all stays in step. */
   --motion: 0.2s cubic-bezier(0.2, 0, 0, 1);
   --tertiary: rgb(0 0 0 / 0.3);
   --hover: rgb(0 0 0 / 0.05);
   --fill: rgb(0 0 0 / 0.04);
   --selection: rgb(0 0 0 / 0.1);
   --page-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
-  /* A pane's edge, lit from above. */
   --pane-edge: rgb(255 255 255 / 0.95);
-  /* The light inside the focused pane, which only shows on a dark background, so none in light mode for now. */
   --pane-light: transparent;
   --note: #fbfbfa;
-  /* The thumb floats over pages that may be white or inverted, so a ring of the opposite shade keeps it visible on both. */
   --scrollbar: rgb(0 0 0 / 0.4);
   --scrollbar-hover: rgb(0 0 0 / 0.55);
   --scrollbar-ring: rgb(255 255 255 / 0.6);
-  /* The opacity of the logo shown while no file is open. */
   --watermark: 0.07;
-  /* Callouts, by kind. */
   --callout-note: #0969da;
   --callout-tip: #1a7f37;
   --callout-important: #8250df;
   --callout-warning: #bf8700;
   --callout-caution: #cf222e;
-  /* Code highlighting, after GitHub's. */
   --code-keyword: #cf222e;
   --code-string: #0a3069;
   --code-number: #0550ae;
@@ -53,7 +44,6 @@
   --code-title: #8250df;
   --code-attribute: #953800;
   --code-tag: #116329;
-  /* Text and background colours in markdown, after Notion's. */
   --text-gray: #787774;
   --text-brown: #9f6b53;
   --text-orange: #d9730d;
@@ -79,7 +69,6 @@
   :root {
     --tint: #0a84ff;
     --background: #1e1e1e;
-    /* Panes share it, set apart by their lit edge. Matches theme-color in index.html and --smrt-bg in page.css. */
     --sidebar: #121212;
     --separator: rgb(240 240 240 / 0.075);
     --label: rgb(255 255 255 / 0.55);
@@ -180,7 +169,6 @@ button {
   color: CanvasText;
 }
 
-/* aria-disabled where a disabled button would swallow the mousedown that keeps a text box focused. */
 .icon-button:disabled,
 .icon-button[aria-disabled="true"] {
   opacity: 0.35;
@@ -195,8 +183,6 @@ main {
 [hidden] {
   display: none !important;
 }
-
-/* Empty states */
 
 .empty {
   flex: 1;
@@ -234,8 +220,6 @@ main {
   margin-top: 10px;
 }
 
-/* Reader */
-
 .bottom-toolbar {
   position: absolute;
   bottom: 12px;
@@ -248,7 +232,6 @@ main {
   padding: 3px;
 }
 
-/* Clear of the scrollbar on the right, and level with the bottom toolbar. */
 .page-count {
   position: absolute;
   right: 20px;
@@ -287,7 +270,6 @@ main {
     0 2px 8px rgb(0 0 0 / 0.15);
 }
 
-/* Tabs and the library buttons share the top row. */
 main {
   position: relative;
 }
@@ -308,7 +290,6 @@ main:not(.sidebar-hidden) #window-controls {
   width: var(--sidebar-width, 240px);
 }
 
-/* Softer than other icon buttons, since their heavier strokes would otherwise stand out against the window's edge. */
 #window-controls .icon-button {
   width: 28px;
   height: 28px;
@@ -319,18 +300,14 @@ main:not(.sidebar-hidden) #window-controls {
   color: CanvasText;
 }
 
-/* Drawn heavier than other icons, so the toolbar reads from a distance: 1.5px at the toolbar's 16px, 3 device pixels
-   on a 2x screen, which the sidebar icon's edges are placed for. */
 #window-controls .icon {
   stroke-width: 2.25;
 }
 
-/* Room for the controls over the top-left group's tabs (the one first in every split), while the sidebar is hidden. */
 .sidebar-hidden .dv-groupview:not(.dv-view:not(:first-child) *) > .dv-tabs-and-actions-container {
   padding-left: 44px;
 }
 
-/* Shown while no file is open, after Cursor's: the logo faintly in the middle, in the same neutral tone as the chrome. */
 .dock-theme .dv-dockview:has(.dv-watermark-container) {
   background: var(--sidebar);
 }
@@ -345,10 +322,7 @@ main:not(.sidebar-hidden) #window-controls {
 
 .watermark-logo {
   width: 160px;
-  /* Above the true middle, which looks low. */
   translate: 0 -6vh;
-  /* Faded as a whole rather than drawn in a see-through colour, where the triangle's rounding stroke would show
-     darker over its fill. */
   color: CanvasText;
   opacity: var(--watermark);
 }
@@ -366,8 +340,6 @@ main:not(.sidebar-hidden) #window-controls {
     visibility 0s;
 }
 
-/* Hiding slides the sidebar out past the window's left edge rather than narrowing it, so its rows don't rewrap on the
-   way; the dock widens into the space it leaves. It turns invisible once it's out. */
 main {
   --sidebar-transition: 0.25s cubic-bezier(0.2, 0, 0, 1);
   overflow: hidden;
@@ -381,7 +353,6 @@ main {
     visibility 0s 0.25s;
 }
 
-/* The tabs make room for the window controls in step. */
 .dock-theme .dv-groupview > .dv-tabs-and-actions-container {
   transition: padding-left var(--sidebar-transition);
 }
@@ -411,7 +382,6 @@ main {
   transition: background 0.15s;
 }
 
-/* A hairline in the separator colour, enough to show the edge can be dragged without drawing attention. */
 .resize-sash:hover::after,
 .resize-sash.active::after {
   background: var(--separator);
@@ -430,24 +400,15 @@ main.resizing iframe {
   min-width: 0;
 }
 
-/* Each group's content sits as its own rounded card on the chrome's colour, as split panes do in a terminal: inset
-   from the window's edges, with a gap of the same width between groups and no line. A group gives half the gap on
-   its inner sides, so neighbours add up to a whole one. Groups are marked with the dock edges they touch in
-   `data-edges`. Dockview draws the panels themselves in overlays laid over their groups, which are rounded to match. */
 .dock-theme .dv-groupview {
   --pane-inset: 8px;
   background: var(--sidebar);
 }
 
-/* Panes and their tabs take the chrome's colour, so a pane is set apart only by its lit edge. Everything inside the
-   dock that paints the content colour follows, while the sidebar's fields and dialogs keep theirs. */
 .dock-theme {
   --background: var(--sidebar);
 }
 
-/* Each group's lit edge, one outline round its pane and the tab it shows, drawn by PaneEdges.tsx in a layer over the
-   dock (paneEdge.ts has its shape). Above the panes' overlays, whose z-index it shares and which come before it, so
-   views with their own background don't cover it. */
 #dock {
   position: relative;
 }
@@ -459,12 +420,6 @@ main.resizing iframe {
   pointer-events: none;
 }
 
-/* It follows the light: thickest along the tops, which face it, and fading smoothly down the sides, quickest at first,
-   from just below the pane's top to nothing a third of the way down, leaving the rest of the pane unlit. --pane-top is
-   where the pane starts below its tab.
-
-   A side along the window's edge, which the window's own border outlines, fades out just below the corner instead, so
-   the two don't run side by side. Each side is masked as a strip wide enough for its corner, the rest as a whole. */
 .pane-edge {
   --pane-height: calc(100% - var(--pane-top));
   --long: linear-gradient(
@@ -484,9 +439,6 @@ main.resizing iframe {
     var(--long) center / calc(100% - 32px) 100% no-repeat;
 }
 
-/* The same light falling inside the focused group's tab and pane, fading out not far below the top. It lies over the
-   content, since HTML pages paint their own background in their frames, but faintly enough that white pages stay
-   white and text keeps its contrast. The fade falls quickest at first, so it has no visible end. */
 .pane-light {
   position: absolute;
   pointer-events: none;
@@ -538,19 +490,14 @@ main.resizing iframe {
   overflow: hidden;
 }
 
-/* Square where the pane's tab joins it, as its edge is (PaneEdges.tsx marks it). */
 :where(.dock-theme .dv-render-overlay[data-joined]) {
   border-top-left-radius: 0;
 }
 
-/* The gap parts the groups, so there's no line between them. */
 .dock-theme .dv-split-view-container.dv-separator-border > .dv-view-container > .dv-view:not(:first-child)::before {
   content: none;
 }
 
-/* No highlight while dragging over the tab strip, where the tabs already part to show where a tab will land. Dockview
-   draws it either inside the tab or, anchored, in a layer over the dock, where only those over content and at the
-   dock's edges say so in a class. Those, which show where a split will go, stay. */
 .dock-theme .dv-tabs-and-actions-container .dv-drop-target-dropzone,
 .dock-theme .dv-drop-target-anchor:not(.dv-drop-target-content, .dv-drop-target-edge) {
   display: none;
@@ -756,12 +703,9 @@ main.resizing iframe {
   overflow: auto;
   display: flex;
   flex-direction: column;
-  /* Room to scroll the last page clear of the bottom toolbar. */
   padding: 12px 0 64px;
 }
 
-/* Long documents need to show where you are, unlike the rest of the app. These float over the pages (see
-   Scrollbars.tsx), and the padding insets a thin thumb in a wider area that is easier to grab. */
 .scrollbar-thumb {
   position: absolute;
   z-index: 1;
@@ -790,13 +734,11 @@ main.resizing iframe {
   box-shadow: 0 0 0 1px var(--scrollbar-ring);
 }
 
-/* .scrolling is set on the pages while scrolling, and removed once scrolling pauses. */
 .pages.scrolling ~ .scrollbar-thumb {
   opacity: 1;
   transition-duration: 0.1s;
 }
 
-/* A hidden thumb still shows when the pointer finds it. */
 .scrollbar-thumb:hover,
 .scrollbar-thumb.dragging {
   opacity: 1;
@@ -819,7 +761,6 @@ main.resizing iframe {
   position: relative;
   flex: none;
   overflow: hidden;
-  /* Sized explicitly, so the inset transition doesn't re-lay out each page's text layer. */
   contain: strict;
   background: #fff;
   box-shadow: var(--page-shadow);
@@ -832,7 +773,6 @@ main.resizing iframe {
   inset: 0;
 }
 
-/* Multiplying keeps the text under a highlight dark. */
 .highlight {
   position: absolute;
   pointer-events: none;
@@ -890,12 +830,10 @@ main.resizing iframe {
   transform: scale(1.15);
 }
 
-/* A visible edge keeps black apart from the dark pill. */
 .text-format .swatch {
   box-shadow: inset 0 0 0 1px var(--separator);
 }
 
-/* Margins rather than a gap, so they slide away with each swatch. */
 .text-colors {
   display: flex;
   margin-right: 3px;
@@ -920,7 +858,6 @@ main.resizing iframe {
   z-index: 1;
   padding: calc(6px * var(--note-scale));
   border-radius: 3px;
-  /* Presses on the empty part of the box reach the page; only the text drags it. */
   pointer-events: none;
 }
 
@@ -953,7 +890,6 @@ main.resizing iframe {
   cursor: text;
 }
 
-/* Wraps like the textarea, so the text doesn't move when editing starts. */
 .note-text {
   overflow: hidden;
   white-space: pre-wrap;
@@ -995,13 +931,11 @@ main.resizing iframe {
   height: 100%;
 }
 
-/* Hue-rotate turns the inverted colours back to their own hues, so only lightness flips. */
 @media (prefers-color-scheme: dark) {
   .invert-pdfs .sheet canvas {
     filter: invert(1) hue-rotate(180deg);
   }
 
-  /* White inverted, so a page that hasn't rendered yet doesn't flash white while scrolling. */
   .invert-pdfs .sheet {
     background: #000;
   }
@@ -1017,7 +951,6 @@ main.resizing iframe {
   background: var(--note);
   border-radius: 8px;
   box-shadow: var(--page-shadow);
-  /* The page alone sets the row's height; the note stretches to it. */
   contain: size;
   overflow: hidden;
 }
@@ -1043,8 +976,6 @@ main.resizing iframe {
   font: 13px system-ui, sans-serif;
   user-select: text;
 }
-
-/* Dialogs */
 
 @keyframes dialog-in {
   from {
@@ -1114,7 +1045,6 @@ dialog input:focus {
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 25%, transparent);
 }
 
-/* The primary button comes first so Enter submits it. */
 dialog .buttons {
   display: flex;
   flex-direction: row-reverse;
@@ -1122,8 +1052,6 @@ dialog .buttons {
   gap: 8px;
   margin-top: 16px;
 }
-
-/* Markdown editor */
 
 .markdown {
   position: absolute;
@@ -1185,7 +1113,6 @@ dialog .buttons {
   margin: 0.5em 0;
 }
 
-/* Set apart by colour alone, as the only text in the accent, with the underline back on hover to show it's a link. */
 .ProseMirror a {
   color: var(--tint);
   text-decoration: none;
@@ -1269,7 +1196,6 @@ dialog .buttons {
 .ProseMirror ul[data-type="taskList"] li > label {
   display: flex;
   align-items: center;
-  /* One text line tall, so the box centres on the first line. */
   height: 1.6em;
   user-select: none;
 }
@@ -1298,7 +1224,6 @@ dialog .buttons {
   display: grid;
   place-items: center;
   width: 24px;
-  /* One text line tall, so the arrow centres on the summary's first line. */
   height: 1.6em;
   padding: 0;
   border: 0;
@@ -1336,7 +1261,6 @@ dialog .buttons {
   display: block;
 }
 
-/* Toggle headings look like the headings they are, with the arrow centred on their taller line. */
 .ProseMirror [data-type="details"]:has(> div > summary[data-level]) {
   margin: 1.4em 0 0.4em;
 }
@@ -1370,7 +1294,6 @@ dialog .buttons {
   height: calc(1.15em * 1.25);
 }
 
-/* An open toggle with nothing inside says so, as in Notion; the cursor's own placeholder wins when it is there. */
 .ProseMirror [data-type="detailsContent"] > p:only-child:not(.is-empty):has(> .ProseMirror-trailingBreak:only-child)::before {
   content: "Empty toggle. Click or type inside.";
   float: left;
@@ -1418,7 +1341,6 @@ dialog .buttons {
   display: grid;
   place-items: center;
   width: 26px;
-  /* One text line tall, so the icon centres on the first line. */
   height: 1.6em;
   padding: 0;
   border: 0;
@@ -1604,7 +1526,6 @@ dialog .buttons {
   color: var(--code-keyword);
 }
 
-/* Hidden until the editor shows it for a selection; sized to its buttons before it is measured for placement. */
 .bubble-menu {
   visibility: hidden;
   width: max-content;
@@ -1654,7 +1575,6 @@ dialog .buttons {
   color: var(--label);
 }
 
-/* Solid, since a blurred backdrop doesn't work inside the toolbar's own. */
 .bubble-menu .toolbar-dropdown {
   position: absolute;
   top: calc(100% + 6px);
@@ -1663,7 +1583,6 @@ dialog .buttons {
   backdrop-filter: none;
 }
 
-/* Markdown text colours, kept off the Reader's highlights, which use data-color too. */
 :is(.ProseMirror span, .color-sample)[data-color="gray"] {
   color: var(--text-gray);
 }
@@ -1742,7 +1661,6 @@ dialog .buttons {
   box-decoration-break: clone;
 }
 
-/* The "A" that previews a colour, in the toolbar and its colour menu. */
 .color-sample {
   display: grid;
   place-items: center;
@@ -1941,7 +1859,6 @@ dialog .buttons {
   display: contents;
 }
 
-/* A whole block selected with Escape, the handle or its menu, tinted as in Notion; images keep their outline. */
 .markdown-content .ProseMirror-selectednode:not(img) {
   border-radius: 4px;
   background: color-mix(in srgb, var(--tint) 18%, transparent);
@@ -1967,8 +1884,6 @@ dialog .buttons {
   pointer-events: none;
   color: var(--tertiary);
 }
-
-/* Flashcards */
 
 .card-markdown {
   display: flex;
@@ -2046,8 +1961,6 @@ dialog .buttons {
   border-top: 1px solid var(--separator);
 }
 
-/* File icons */
-
 .file-icon {
   flex: none;
   fill: var(--icon-color);
@@ -2058,7 +1971,6 @@ dialog .buttons {
 .file-icon.md {
   --icon-color: var(--tint);
 }
-/* The HTML5 logo's own orange. */
 .file-icon.html {
   --icon-color: #e34f26;
 }
@@ -2075,8 +1987,6 @@ dialog .buttons {
     --icon-color: #e55765;
   }
 }
-
-/* Flip card */
 
 .flip-face {
   position: absolute;
@@ -2100,12 +2010,6 @@ dialog .buttons {
   opacity: 1;
 }
 
-/* Tabs */
-
-/* Shaped like Chrome's: the shown tab has rounded top corners and curves out into its pane at the bottom, outlined
-   with its pane's lit edge (see `.pane-edge`), which reads the curves from here. The padding makes room for them as
-   well as keeping the name clear of the edges. Like Chrome's, tabs overlap by a curve's width, so the curves don't add
-   to the space between names. */
 .dv-tab:has(.file-tab) {
   --tab-curve: 12px;
   --tab-curve-left: var(--tab-curve);
@@ -2117,25 +2021,18 @@ dialog .buttons {
   margin-left: calc(-1 * var(--tab-curve));
 }
 
-/* The first tab starts at the strip's edge, where a curve out into the pane would have nothing to curve away from,
-   so its side runs straight down into the pane's instead. */
 .dv-tab:has(.file-tab):first-child {
   --tab-curve-left: 0px;
 }
 
-/* While the sidebar is hidden, the window controls push the top-left group's tabs in from the edge, so its first tab
-   curves out on both sides like the rest. */
 .sidebar-hidden .dv-groupview:not(.dv-view:not(:first-child) *) .dv-tab:has(.file-tab):first-child {
   --tab-curve-left: var(--tab-curve);
 }
 
-/* Replaces Dockview's divider, which uses the same pseudo-element. */
 .dv-tabs-container .dv-tab:has(.file-tab)::before {
   content: none;
 }
 
-/* Dividers only between the tabs in the background, as the shown tab's shape already sets it apart. Centred in the
-   overlap with the tab before. */
 .dv-tab.dv-inactive-tab:has(.file-tab):not(:first-child, .dv-active-tab + .dv-tab) {
   background: linear-gradient(var(--separator) 0 0) calc(var(--tab-curve) / 2) calc(50% + 3px) / 1px 16px no-repeat;
 }
@@ -2147,7 +2044,6 @@ dialog .buttons {
   height: 100%;
 }
 
-/* The tab's own colour, which the close button covers the name with. */
 .dv-tab.dv-active-tab {
   --tab-background: var(--background);
 }
@@ -2156,7 +2052,6 @@ dialog .buttons {
   --tab-background: var(--sidebar);
 }
 
-/* No room is kept for the close button; it appears over the end of the name, which fades out under it. */
 .dv-tab .file-tab .dv-default-tab-content {
   margin-right: 0;
 }
@@ -2180,7 +2075,6 @@ dialog .buttons {
   background: linear-gradient(to right, transparent, var(--tab-background));
 }
 
-/* Layered over the tab's colour, since the hover colour is see-through and the name is behind it. */
 .dv-tab .file-tab .dv-default-tab-action:hover {
   background: linear-gradient(var(--hover) 0 0), var(--tab-background);
 }
@@ -2190,12 +2084,9 @@ dialog .buttons {
   visibility: visible;
 }
 
-/* Dimmed with the tab's label, so only the shown file's icon is in full colour. */
 .dv-inactive-tab .file-tab .file-icon {
   opacity: 0.6;
 }
-
-/* Find */
 
 .find-bar {
   position: absolute;
@@ -2225,7 +2116,6 @@ dialog .buttons {
   color: var(--label);
 }
 
-/* Painted over the transparent text layer, so they tint the page like a highlighter. */
 ::highlight(find) {
   background-color: rgb(255 204 0 / 0.35);
 }
@@ -2233,8 +2123,6 @@ dialog .buttons {
 ::highlight(find-current) {
   background-color: rgb(255 140 0 / 0.55);
 }
-
-/* Go to File */
 
 dialog.quick-open {
   width: 520px;
@@ -2266,7 +2154,6 @@ dialog.quick-open {
   box-shadow: none;
 }
 
-/* Shown while changes can't be saved (components/Saving.tsx), above everything but dialogs. */
 .not-saved {
   position: fixed;
   right: 16px;
@@ -2277,7 +2164,6 @@ dialog.quick-open {
   color: var(--foreground);
 }
 
-/* On the other side from .not-saved, as both can show at once (components/BackupNotice.tsx). */
 .backup-notice {
   position: fixed;
   left: 16px;
@@ -2301,8 +2187,6 @@ dialog.quick-open {
   background: none;
   color: var(--label);
 }
-
-/* Web app (src/web/Web.tsx): the library as lists, after iOS's inset grouped lists, on a phone's whole screen. */
 
 .web {
   flex: 1;

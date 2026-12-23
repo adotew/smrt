@@ -1,10 +1,8 @@
 import { Mark } from "@tiptap/core";
 
-/** Notion's colours, by name. The file keeps the name, so app.css can pick a shade that suits light or dark mode. */
 export const textColors = ["gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"] as const;
 export type TextColor = (typeof textColors)[number];
 
-/** What to change; `null` takes a colour off and a missing key leaves it alone. */
 export interface TextColorChange {
   color?: TextColor | null;
   bg?: TextColor | null;
@@ -13,7 +11,6 @@ export interface TextColorChange {
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     textColor: {
-      /** Colours the selected text or its background, keeping whichever of the two isn't given. */
       setTextColor: (change: TextColorChange) => ReturnType;
     };
   }
@@ -21,7 +18,6 @@ declare module "@tiptap/core" {
 
 const known = (value: string | null | undefined) => (textColors.includes(value as TextColor) ? (value as TextColor) : null);
 
-/** Renders the opening tag, or nothing when neither colour is set. */
 export function colorTag(attrs: TextColorChange) {
   const parts = [attrs.color && `data-color="${attrs.color}"`, attrs.bg && `data-bg="${attrs.bg}"`].filter(Boolean);
   return parts.length ? `<span ${parts.join(" ")}>` : "";
@@ -29,11 +25,6 @@ export function colorTag(attrs: TextColorChange) {
 
 const spanPattern = /^<span((?:\s+data-(?:color|bg)="[a-z]+")+)\s*>([\s\S]*?)<\/span>/;
 
-/**
- * Notion's text and background colours, saved as `<span data-color="red" data-bg="yellow">`, since markdown has no
- * colours. Other markdown apps show the text uncoloured. One mark holds both, so a colour and a background never nest
- * two spans, and the span can be read without a DOM.
- */
 export const TextColorMark = Mark.create({
   name: "textColor",
 
@@ -69,7 +60,6 @@ export const TextColorMark = Mark.create({
           const { from, to, empty } = state.selection;
           if (empty) return false;
           if (!dispatch) return true;
-          // Each run of text keeps its own other colour, so a selection mixing backgrounds can still be recoloured.
           state.doc.nodesBetween(from, to, (node, pos) => {
             if (!node.isText) return;
             const start = Math.max(pos, from);

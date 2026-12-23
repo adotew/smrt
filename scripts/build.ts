@@ -1,4 +1,3 @@
-// Bundles the web app's server and the MCP server into build/.
 import { build } from "esbuild";
 
 export const buildServer = () =>
@@ -11,8 +10,6 @@ export const buildServer = () =>
     target: "node24",
     format: "cjs",
     packages: "external",
-    // The page stylesheet, visual shell and code font server.ts serves and the HTML page guide mcp.ts serves are bundled
-    // in, as deploying leaves out server/, src/ and docs/.
     loader: { ".css": "text", ".html": "text", ".md": "text", ".ttf": "binary" },
     sourcemap: true,
     logLevel: "warning",

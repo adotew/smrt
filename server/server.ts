@@ -1,5 +1,3 @@
-// Runs the web app's server (webServer.ts), for the same library as mcp.ts by default. Anyone who can reach it can read and change the library, so it listens on localhost only; publish it on
-// a private network, such as with `tailscale serve`.
 import os from "node:os";
 import path from "node:path";
 import monoFont from "../src/styles/fonts/jetbrains-mono-variable.ttf";
@@ -28,7 +26,6 @@ const { server } = createWebServer({
   hosts: (process.env.SMRT_HOST ?? "").split(",").map((host) => host.trim()).filter(Boolean),
 });
 
-/** The server runs for months, so old deletions and undo versions are cleared daily rather than only at launch. */
 function cleanUp() {
   Promise.all([emptyTrash(trashPath, 30), clearVersions(versionsPath, 7)]).catch((error) => console.error("Cleaning up failed:", error));
 }

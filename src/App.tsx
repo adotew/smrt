@@ -37,7 +37,6 @@ const api = window.smrt;
 
 const SIDEBAR = { key: "sidebarWidth", fallback: 240, min: 180, max: 480 } as const;
 const MIN_DOCK = 240;
-/** Milliseconds the PDF toolbar stays after the pointer leaves its pane. */
 const HOVER_GRACE = 600;
 
 function readWidth({ key, fallback, min, max }: { key: string; fallback: number; min: number; max: number }) {
@@ -53,17 +52,14 @@ const pathOf = (panel: { params?: Record<string, unknown> }) => panel.params?.pa
 const mac = api.platform === "darwin";
 const commandInfo = commandList(mac);
 
-/** Files whose tabs were closed, most recent last, for Reopen Closed Tab. */
 const closedTabs: string[] = [];
 
-/** Closes a tab by hand, remembering its file; tabs closed because their file went aren't remembered. */
 function closeTab(panel: { close: () => void }, path: string) {
   closedTabs.push(path);
   if (closedTabs.length > 20) closedTabs.shift();
   panel.close();
 }
 
-/** Returns every ancestor folder path of `target` in `folders`, outermost first. */
 function ancestorFolders(folders: Folder[], target: string): string[] {
   for (const folder of folders) {
     if (folder.path === target) return [folder.path];
@@ -74,10 +70,8 @@ function ancestorFolders(folders: Folder[], target: string): string[] {
   return [];
 }
 
-/** Dockview's light theme, recoloured from app.css so it follows dark mode too. */
 const theme = { ...themeLight, className: "dockview-theme-light dock-theme" };
 
-/** What the dock's panels need from App; dockview renders them outside App's props. */
 const Panes = createContext<{
   views: RefObject<Record<string, PaneHandle | null>>;
   active: string | null;
@@ -85,7 +79,6 @@ const Panes = createContext<{
   onerror: (error: unknown) => void;
 }>(null!);
 
-/** Which of the dock's edges a panel's group touches, for the inset of its card. */
 function edgesOf(panel: IDockviewPanelProps["api"]) {
   const group = panel.group.element.getBoundingClientRect();
   const dock = panel.group.element.closest("#dock")?.getBoundingClientRect();
@@ -105,8 +98,6 @@ function FilePanel({ api: panel, containerApi, params }: IDockviewPanelProps<{ p
   const leaving = useRef<number>(undefined);
   useEffect(() => () => clearTimeout(leaving.current), []);
 
-  // Marks the pane's group with the dock edges it touches, for its inset. Measured a frame after a change, once the
-  // dock has laid the groups out.
   useEffect(() => {
     let frame = 0;
     const refresh = () => {
@@ -116,8 +107,6 @@ function FilePanel({ api: panel, containerApi, params }: IDockviewPanelProps<{ p
         const group = panel.group.element;
         if (group.dataset.edges !== edges) {
           group.dataset.edges = edges;
-          // The inset changes the content's size, which dockview only measures, for placing the overlays, when it
-          // lays out.
           containerApi.layout(containerApi.width, containerApi.height, true);
         }
       });
@@ -135,10 +124,8 @@ function FilePanel({ api: panel, containerApi, params }: IDockviewPanelProps<{ p
     setHovering(true);
   }
 
-  // Waits a moment before hiding, so brushing past the edge doesn't flicker the PDF toolbar away.
   function onPointerLeave(event: ReactPointerEvent) {
     clearTimeout(leaving.current);
-    // A finger leaves whenever it lifts, so the toolbar stays with the pane it last touched.
     if (event.pointerType === "touch") return;
     leaving.current = window.setTimeout(() => setHovering(false), HOVER_GRACE);
   }
@@ -159,7 +146,6 @@ function FilePanel({ api: panel, containerApi, params }: IDockviewPanelProps<{ p
 
 const components = { file: FilePanel };
 
-/** File tab with its icon before its name (as in VS Code), middle-click closing, and a Solar close button. */
 function FileTab({ api: panel, params }: IDockviewPanelHeaderProps<{ path: string }>) {
   const [name, setName] = useState(panel.title ?? "");
   const middle = useRef(false);
@@ -213,12 +199,9 @@ const Watermark = () => (
 export default function App() {
   const { library: folders } = useLibrary();
   const [expanded, setExpanded] = useState<string[]>([]);
-  /** Folder used for imports. */
   const [folderPath, setFolderPath] = useState<string | null>(null);
   const dock = useRef<DockviewApi>(null);
-  /** The same, as state, for what draws over the dock once it's ready. */
   const [dockApi, setDockApi] = useState<DockviewApi | null>(null);
-  /** The active panel's id and file, which the sidebar and menu commands follow. */
   const [active, setActive] = useState<{ id: string; path: string } | null>(null);
   const views = useRef<Record<string, PaneHandle | null>>({});
   const [showingSidebar, setShowingSidebar] = useState(true);
@@ -241,7 +224,6 @@ export default function App() {
     const id = dock.current?.activePanel?.id;
     return id ? views.current[id] : null;
   };
-  /** Lets pending markdown and deck saves land before their file moves. */
   const flushEditors = () => Promise.all(Object.values(views.current).map((v) => v?.flush()));
   const saveLayout = () => dock.current && localStorage.setItem("layout", JSON.stringify(dock.current.toJSON()));
   const toggleSidebar = () => setShowingSidebar((showing) => !showing);
@@ -252,7 +234,6 @@ export default function App() {
       return next.length === prev.length ? prev : next;
     });
 
-  // Listeners are added once and reach the latest render through this.
   const onCommand = useRef<(command: Command) => void>(null);
   onCommand.current = (command) => {
     const field = document.activeElement;
@@ -263,13 +244,11 @@ export default function App() {
     }
     const pane = view();
     const page = pane?.page();
-    // New files go in the selected folder, or the first one when none is.
     const target = folderPath ?? folders[0]?.path;
     const needFolder = () => showError("Create a folder first.");
     const commands: Record<Command, () => void> = {
       newMarkdown: () => (target ? newFile(target, "md") : needFolder()),
       newDeck: () => (target ? newFile(target, "cards") : needFolder()),
-      // Like the sidebar's New Folder button; the add button makes one inside the selected folder.
       newFolder: () => newFolder(),
       importPDF: () => (target ? importInto(target) : needFolder()),
       quickOpen: () => setQuickOpening("files"),
@@ -315,14 +294,11 @@ export default function App() {
     commands[command]();
   };
 
-  /** Runs the commands' shortcuts. Those that do nothing right now are left to the browser. */
   const onShortcut = useRef<(event: KeyboardEvent) => void>(null);
   onShortcut.current = (event) => {
     const command = commandFor(event, mac);
-    // The handler below sees to the sidebar, so a text editor's own ⌘B wins.
     if (!command || command === "toggleSidebar") return;
     const undoing = command === "undo" || command === "redo";
-    // Text fields and the markdown editor undo by themselves.
     if (undoing && (event.target as Element).closest("input, textarea, [contenteditable=true]")) return;
     if (!undoing && command !== "commandPalette" && !applies(command)) return;
     event.preventDefault();
@@ -330,7 +306,6 @@ export default function App() {
     if (!document.querySelector("dialog[open]")) onCommand.current?.(command);
   };
 
-  /** Whether each command does anything right now; the palette lists only those that do. */
   function applies(command: Command) {
     const type = filePath ? fileType(filePath) : null;
     const pdf = type === "pdf";
@@ -354,7 +329,6 @@ export default function App() {
     ];
     if (pdfCommands.includes(command)) return pdf;
     switch (command) {
-      // Opening the palette from itself, or undoing in its search field, means nothing.
       case "commandPalette":
       case "undo":
       case "redo":
@@ -382,7 +356,6 @@ export default function App() {
     if (name != null) await renameItem(path, "file", name);
   }
 
-  /** Shows the active file in the sidebar and moves the keyboard there, so arrows and Enter browse the library. */
   function revealInSidebar() {
     const file = filePath && allFiles(folders).find((f) => f.path === filePath);
     const target = file ? file.path : (folderPath ?? folders[0]?.path);
@@ -394,7 +367,6 @@ export default function App() {
     tree.current?.focusItem(target);
   }
 
-  /** Activates the next or previous tab, across split panes and round the ends. */
   function stepTab(step: 1 | -1) {
     const all = dock.current?.groups.flatMap((group) => group.panels) ?? [];
     const index = all.findIndex((panel) => panel.id === dock.current?.activePanel?.id);
@@ -402,7 +374,6 @@ export default function App() {
     all[(index + step + all.length) % all.length].api.setActive();
   }
 
-  /** Reopens the most recently closed tab whose file is still there. */
   function reopenTab() {
     const existing = new Set(allFiles(store.get().library).map((file) => file.path));
     while (closedTabs.length) {
@@ -418,7 +389,6 @@ export default function App() {
   });
 
   useEffect(() => {
-    // The first load can fail, and the server then reports changes once it's back.
     let restored = false;
     async function load() {
       await reload();
@@ -430,8 +400,6 @@ export default function App() {
     const listening = [
       followInvertPDFs(),
       api.on("libraryChanged", (paths) => {
-        // Tabs follow the app's own renames and moves, so a file missing now went another way, such as by an agent.
-        // Files may still be mid-move; the next change brings the sidebar up to date.
         load().then(closeMissing, () => {});
         announceChanges(paths);
       }),
@@ -442,13 +410,11 @@ export default function App() {
         event.preventDefault();
         toggleSidebar();
       } else if (event.ctrlKey && !event.metaKey && !event.altKey && event.key === "Tab") {
-        // Control+Tab switches tabs as in browsers, alongside the commands' own shortcuts.
         event.preventDefault();
         onCommand.current?.(event.shiftKey ? "previousTab" : "nextTab");
       }
     }
     window.addEventListener("keydown", onkeydown);
-    // Before the page: the sidebar takes any letter as the start of a filter.
     const onshortcut = (event: KeyboardEvent) => onShortcut.current?.(event);
     window.addEventListener("keydown", onshortcut, true);
     return () => {
@@ -465,7 +431,6 @@ export default function App() {
     dockApi.onDidLayoutChange(saveLayout);
   }
 
-  /** Reopens the last session's layout, leaving out files that have gone since. */
   function restoreLayout() {
     const saved = localStorage.getItem("layout");
     if (!saved || !dock.current) return;
@@ -477,7 +442,6 @@ export default function App() {
     closeMissing();
   }
 
-  /** Closes the tabs whose file has gone. Saves to a file that has gone fail, so a pending one shows an error instead. */
   function closeMissing() {
     const existing = new Set(allFiles(store.get().library).map((file) => file.path));
     for (const panel of panels().filter((p) => !existing.has(pathOf(p)))) panel.api.close();
@@ -501,7 +465,6 @@ export default function App() {
     flushSync(() => setPrompt({ title, confirm, value }));
     dialog.returnValue = "";
     dialog.showModal();
-    // Selected, so typing replaces a suggested name or page number.
     promptInput.current!.select();
     return new Promise((resolve) =>
       dialog.addEventListener("close", () => resolve(dialog.returnValue === "ok" ? promptInput.current!.value : null), { once: true }),
@@ -543,7 +506,6 @@ export default function App() {
     });
   }
 
-  /** Opens `path` as a tab in the active group, or in a new group to its right with `beside`; a file already open just gets focus. */
   function openFile(path: string, beside = false) {
     const library = store.get().library;
     const match = allFiles(library).find((p) => p.path === path);
@@ -552,7 +514,6 @@ export default function App() {
     remember([path, ...store.get().recent.filter((p) => p !== path)]);
     const dockApi = dock.current;
     if (!dockApi) return;
-    // Two panels on one file would overwrite each other's saves.
     const open = panels().find((p) => pathOf(p) === path);
     if (open) return open.api.setActive();
     const group = dockApi.activeGroup;
@@ -565,7 +526,6 @@ export default function App() {
     });
   }
 
-  /** Moves the active file into a group of its own on the right, or gathers every file back into one group. */
   function toggleSplit() {
     const dockApi = dock.current;
     const panel = dockApi?.activePanel;
@@ -584,7 +544,6 @@ export default function App() {
     localStorage.setItem("recent", JSON.stringify(store.get().recent));
   }
 
-  /** Closes the panels showing what `matches`, letting pending saves land first so they can't recreate it. */
   async function closeShowing(matches: (path: string) => boolean) {
     const showing = panels().filter((p) => matches(pathOf(p)));
     if (!showing.length) return;
@@ -592,7 +551,6 @@ export default function App() {
     flushSync(() => showing.forEach((p) => p.api.close()));
   }
 
-  /** Moves the panels and recent files showing what `move` renames. */
   function follow(move: (path: string) => string) {
     for (const panel of panels()) {
       const path = move(pathOf(panel));
@@ -636,7 +594,6 @@ export default function App() {
           if (destination !== source) moves.push([source, destination]);
         }
       } finally {
-        // Items moved before a failure still need their tabs and paths updated.
         if (moves.length) {
           const remap = (p: string) => moves.reduce((acc, [from, to]) => rewritePath(acc, from, to), p);
           follow(remap);
@@ -729,7 +686,6 @@ export default function App() {
         className={`${showingSidebar ? "" : "sidebar-hidden"} ${resizing ? "resizing" : ""}`}
         style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
       >
-        {/* Kept in place while hidden, so it can slide out; `inert` keeps it out of reach meanwhile. */}
         <aside id="sidebar" inert={!showingSidebar}>
           <FileTree
             ref={tree}
@@ -785,7 +741,6 @@ export default function App() {
             <>
               <IconButton name="newFolder" size={16} title="New Folder" onClick={() => newFolder()} />
               <IconButton name="newFile" size={16} title="Add to Folder" onClick={() => folderPath && addMenu(folderPath)} disabled={!folderPath} />
-              {/* For tablets without a keyboard. */}
               <IconButton name="command" size={16} title="Commands" onClick={() => setQuickOpening("commands")} />
             </>
           )}

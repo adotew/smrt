@@ -1,14 +1,10 @@
-/** A command's name and shortcut, written like "Shift+CmdOrCtrl+P". */
 export interface CommandInfo {
   label: string;
   accelerator?: string;
-  /** Another shortcut, for when browsers keep the usual one for their own tabs and windows. The palette shows this one. */
   inBrowser?: string;
 }
 
-/** Every command, for the command palette and the shortcuts, so a label or shortcut changes in one place. */
 export function commandList(mac: boolean) {
-  // Preview's annotation shortcuts; Control+Command doesn't exist elsewhere.
   const annotate = (key: string) => (mac ? `Ctrl+Cmd+${key}` : `Ctrl+Alt+${key}`);
   return {
     newMarkdown: { label: "New Markdown File…", accelerator: "CmdOrCtrl+N", inBrowser: annotate("M") },
@@ -67,23 +63,18 @@ const symbols: Record<string, string> = {
   Backspace: "⌫",
   Enter: "↩",
 };
-// macOS lists modifiers in this order whatever order they're written in.
 const macOrder = ["Ctrl", "Alt", "Shift", "Cmd"];
 
 type Keys = Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">;
 
 const punctuation: Record<string, string> = { BracketLeft: "[", BracketRight: "]", Backslash: "\\", Comma: ",", Equal: "=", Minus: "-" };
 
-/** The command a key press runs. */
 export function commandFor(event: Keys, mac: boolean): Command | null {
   const typed = event.key.replace(/^Arrow/, "").toUpperCase();
-  // Option turns letters into symbols, and other layouts keep brackets elsewhere, so the key's place counts too. A
-  // letter's place doesn't when it typed a letter: Z and Y swap places in Germany.
   const placed = /^[A-Z]$/.test(typed) ? null : (punctuation[event.code] ?? /^(?:Key|Digit)(\w)$/.exec(event.code)?.[1] ?? null);
   function matches(accelerator: string, pressed: string | null) {
     const parts = accelerator.split(/\+(?!$)/).map((part) => (part === "CmdOrCtrl" ? (mac ? "Cmd" : "Ctrl") : part));
     const key = parts.pop()!.toUpperCase();
-    // Zoom In is ⌘+ to most people, with or without Shift, depending on the layout.
     const plus = key === "=" && pressed === "+";
     return (
       (key === pressed || plus) &&
@@ -102,7 +93,6 @@ export function commandFor(event: Keys, mac: boolean): Command | null {
   return null;
 }
 
-/** Writes an accelerator as macOS menus show it: "⇧⌘P" on macOS, "Ctrl+Shift+P" elsewhere. */
 export function formatAccelerator(accelerator: string, mac: boolean) {
   const parts = accelerator.split(/\+(?!$)/).map((part) => (part === "CmdOrCtrl" ? (mac ? "Cmd" : "Ctrl") : part));
   const key = parts.pop()!;

@@ -340,17 +340,14 @@ test("nested folders and moving files or folders", async () => {
     ],
   );
 
-  // Move PDF with sidecars into another folder.
   const movedPdf = library.move(pdf, rootB);
   assert.equal(movedPdf, path.join(rootB, "Paper.pdf"));
   assert.deepEqual(library.readNotes(movedPdf), { 1: "limits" });
   assert.throws(() => library.move(movedPdf, null), /inside a folder/);
 
-  // Rename nested folder stays inside its parent.
   const renamedSub = library.renameFolder(sub, "Analysis");
   assert.equal(renamedSub, path.join(rootA, "Analysis"));
 
-  // Move subfolder into Physics, then back to root.
   const movedSub = library.move(renamedSub, rootB);
   assert.equal(movedSub, path.join(rootB, "Analysis"));
   assert.throws(() => library.move(rootB, movedSub), /into itself/);
@@ -396,10 +393,8 @@ test("saves refuse to replace changes made since the edit started", async () => 
     assert.equal(await save("a", start), "saved");
     assert.equal(await save("b", start), "conflict");
     assert.equal(await read(), "a");
-    // The same save again, as after an answer that got lost.
     assert.equal(await save("a", start), "saved");
     assert.equal(await save("b", rev("a")), "saved");
-    // Agents save without a base.
     assert.equal(await save("c"), "saved");
     assert.equal(await read(), "c");
   }

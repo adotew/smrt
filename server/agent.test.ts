@@ -62,7 +62,6 @@ test("decks keep study progress and quizzes are checked", async () => {
   const replaced = JSON.parse(fs.readFileSync(file("Biology", "Cells.cards"), "utf8"));
   assert.equal(replaced.cards.length, 2);
   assert.deepEqual(replaced.cards[0].review, deck.cards[0].review);
-  // A card added again, or twice in one go, is a card of its own.
   await agent.writeDeck("Claude", "Biology/Cells.cards", [{ front: "Energy?", back: "ATP." }, { front: "Energy?", back: "ATP!" }], "append", "Again");
   const ids = JSON.parse(fs.readFileSync(file("Biology", "Cells.cards"), "utf8")).cards.map((card: { id: string }) => card.id);
   assert.equal(new Set(ids).size, 4);

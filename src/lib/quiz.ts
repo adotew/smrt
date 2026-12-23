@@ -1,13 +1,11 @@
-/** A quiz as Smrt shows it; `parseQuiz` builds it from a .quiz file. */
 export interface Quiz {
   title?: string;
   questions: Question[];
 }
 export type Question = { prompt: string; explanation?: string } & (
-  | { type: "choice"; choices: string[]; correct: number[]; /** Several choices are right, so the person ticks them. */ multiple: boolean }
+  | { type: "choice"; choices: string[]; correct: number[]; multiple: boolean }
   | { type: "blank"; accepted: string[] }
 );
-/** The chosen indexes of a choice question, or the text typed into a blank. */
 export type Answer = number[] | string;
 
 const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
@@ -32,7 +30,6 @@ function parseQuestion(raw: unknown): Question | null {
   return null;
 }
 
-/** Null unless every question is valid: the file may be hand-written, and a half-shown quiz would mislead. */
 export function parseQuiz(text: string): Quiz | null {
   let raw: unknown;
   try {

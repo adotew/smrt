@@ -15,7 +15,6 @@ export default function FindBar({
   ref?: Ref<HTMLInputElement>;
   query: string;
   count: number;
-  /** The shown match's index. */
   current: number;
   onQueryChange: (query: string) => void;
   onStep: (step: 1 | -1) => void;

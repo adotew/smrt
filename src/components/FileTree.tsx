@@ -28,7 +28,6 @@ interface TreeNode {
   children: string[];
 }
 
-/** What the toolbar's add button and a folder's context menu both offer. */
 export const addToFolderItems: MenuItem[] = [
   { id: "folder", label: "New Folder…" },
   { type: "separator" },
@@ -76,7 +75,6 @@ function buildNodes(folders: Folder[]): Map<string, TreeNode> {
   return nodes;
 }
 
-/** Drops any item whose ancestor is already in the list, so moving/trashing a folder doesn't also act on its children. */
 function topLevelItems(items: ItemInstance<TreeNode>[]): ItemInstance<TreeNode>[] {
   const ids = new Set(items.map((item) => item.getId()));
   return items.filter((item) => {
@@ -114,7 +112,6 @@ function RenameInput({ item }: { item: ItemInstance<TreeNode> }) {
 }
 
 export interface FileTreeHandle {
-  /** Moves keyboard focus to an item, which must already be visible or about to be. */
   focusItem: (path: string) => void;
 }
 
@@ -246,7 +243,6 @@ export default function FileTree(props: FileTreeProps) {
       }
     },
     hotkeys: {
-      // Arrows only move focus, so Enter opens a file or opens and closes a folder, as a click does.
       customOpen: {
         hotkey: "Enter",
         preventDefault: true,
@@ -293,7 +289,6 @@ export default function FileTree(props: FileTreeProps) {
 
   useEffect(() => {
     tree.rebuildTree();
-    // Moved, renamed or trashed items would otherwise stay selected under paths that no longer exist.
     setSelectedItems((selected) => {
       const kept = selected.filter((id) => nodes.has(id));
       return kept.length === selected.length ? selected : kept;

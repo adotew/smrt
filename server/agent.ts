@@ -6,19 +6,11 @@ import { createHistory, type Changes } from "./history.ts";
 import { createLibrary, type Annotations, type Card, type Deck, type Folder, type Notes } from "./library.ts";
 import { findText, pageCount, pageText, textInRects } from "./pdfText.ts";
 
-/**
- * What agents can do to the library over MCP (see mcp.ts), in terms of library-relative paths with forward slashes.
- * Every change is a commit in the history, so it can be reverted. Agents never change a PDF's contents: they may
- * rename and move PDFs, and add notes and highlights, which live in files beside them.
- */
-
 export const HIGHLIGHT_COLORS = ["yellow", "orange", "red", "pink", "purple", "blue", "green"] as const;
 const TEXT_TYPES = [".md", ".cards", ".quiz", ".html"];
-/** Pages `readPDF` returns when no range is given, so a long book doesn't fill an agent's context in one call. */
 const PAGES_AT_ONCE = 30;
 
 export function createAgent(libraryPath: string, gitdir: string) {
-  // Agents' trashing deletes for good: only text files and folders without PDFs can be trashed, and the history keeps those.
   const library = createLibrary(libraryPath, {
     trash: (file) => fs.promises.rm(file, { recursive: true, force: true }),
     versionsPath: path.join(path.dirname(gitdir), "Versions"),
@@ -28,12 +20,10 @@ export function createAgent(libraryPath: string, gitdir: string) {
 
   const relative = (file: string) => path.relative(root, file).split(path.sep).join("/");
 
-  /** The absolute path of a library-relative one, refusing paths that lead outside the library. */
   function resolve(file: string) {
     if (typeof file !== "string" || !file.trim()) throw new Error("Give a path inside the library, like “Biology/Notes.md”.");
     const parts = file.trim().replace(/^\/+|\/+$/g, "").split(/[\\/]/);
     const resolved = library.inLibrary(path.join(root, ...parts));
-    // The app and the history leave hidden files out, so agents may neither reach nor make them.
     if (relative(resolved).split("/").some((part) => part.startsWith("."))) throw new Error(`Names can't start with “.”, as in “${file}”.`);
     return resolved;
   }
@@ -49,7 +39,6 @@ export function createAgent(libraryPath: string, gitdir: string) {
     return file;
   }
 
-  /** The path for a new or replaced file, whose folder must exist and whose name the library accepts on every system. */
   function writable(file: string, extension: string, overwrite: boolean) {
     const resolved = resolve(withExtension(file, extension));
     const folder = path.dirname(resolved);
@@ -73,14 +62,12 @@ export function createAgent(libraryPath: string, gitdir: string) {
     return history.record(message.trim(), author, change);
   };
 
-  /** Writes text by way of a temporary file, so the app never reads half a file. */
   function writeText(file: string, text: string) {
     const temp = `${file}.${crypto.randomUUID()}.tmp`;
     fs.writeFileSync(temp, text);
     fs.renameSync(temp, file);
   }
 
-  /** Text in the history's commit format, for an agent to read. */
   function describeCommit(commit: string | null, what: string) {
     return commit ? `${what} Recorded in the history as ${commit.slice(0, 7)}.` : `${what} Nothing changed.`;
   }
@@ -140,7 +127,6 @@ export function createAgent(libraryPath: string, gitdir: string) {
     return fs.readFileSync(resolved, "utf8");
   }
 
-  /** Every file and folder under the library, depth first. */
   function* walk(folder = root): Generator<string> {
     for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
       if (entry.name.startsWith(".")) continue;
@@ -217,8 +203,6 @@ export function createAgent(libraryPath: string, gitdir: string) {
     if (!cards.length) throw new Error("Give at least one card.");
     const resolved = writable(file, ".cards", mode !== "create");
     const existingCards = fs.existsSync(resolved) ? library.readDeck(resolved).cards : [];
-    // Replaced cards with the same front keep their study progress. Appended cards sit beside the old ones, so they
-    // keep nothing, and an old card's id goes to one new card at most, as the app finds cards by id.
     const progress = new Map(mode === "replace" ? existingCards.map((card) => [card.front.trim(), card]) : []);
     const fresh = cards.map(({ front, back }): Card => {
       const kept = progress.get(front.trim());
@@ -303,7 +287,6 @@ export function createAgent(libraryPath: string, gitdir: string) {
   async function trash(author: string, file: string, message: string) {
     const resolved = existing(file);
     const isFolder = fs.statSync(resolved).isDirectory();
-    // Hidden files count too, as nothing brings back a deleted PDF.
     const holdsPDF = isFolder
       ? fs.readdirSync(resolved, { recursive: true }).some((f) => /\.pdf$/i.test(String(f)))
       : /\.pdf$/i.test(resolved);

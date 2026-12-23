@@ -8,7 +8,6 @@ test("links between files are relative and encoded", () => {
   assert.equal(relativeLink(`${library}/Notes/A.md`, `${library}/Notes/Reading List.md`), "Reading%20List.md");
   assert.equal(relativeLink(`${library}/Notes/A.md`, `${library}/Books/Deep/B.pdf`), "../Books/Deep/B.pdf");
   assert.equal(relativeLink(`${library}/Notes/Sub/A.md`, `${library}/Notes/C#.md`), "../C%23.md");
-  // A folder named like the file it holds is still a folder.
   assert.equal(relativeLink(`${library}/X/A.md`, `${library}/X.md`), "../X.md");
 });
 

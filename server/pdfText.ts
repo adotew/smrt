@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import type { Rect } from "./library.ts";
 
-/** A run of text on a page, with its box as fractions of the page as Smrt shows it. */
 interface Run {
   text: string;
   rect: Rect;
@@ -9,11 +8,9 @@ interface Run {
 
 type PDFDocumentProxy = import("pdfjs-dist").PDFDocumentProxy;
 
-// pdfjs is an ES module, and loading it is slow, so it's loaded on first use.
 let pdfjs: Promise<typeof import("pdfjs-dist")> | null = null;
 const loadPDFjs = () => (pdfjs ??= import("pdfjs-dist/legacy/build/pdf.mjs") as Promise<typeof import("pdfjs-dist")>);
 
-/** Opened documents by path, kept while the file's size and modification time stay the same. */
 const opened = new Map<string, { size: number; mtimeMs: number; doc: Promise<PDFDocumentProxy> }>();
 
 async function open(file: string) {
@@ -21,10 +18,8 @@ async function open(file: string) {
   const known = opened.get(file);
   if (known && known.size === stat.size && known.mtimeMs === stat.mtimeMs) return known.doc;
   const doc = loadPDFjs().then(({ getDocument }) =>
-    // Errors only: pdfjs logs warnings, such as about missing fonts, which text extraction doesn't need, to stdout.
     getDocument({ data: new Uint8Array(fs.readFileSync(file)), verbosity: 0 }).promise,
   );
-  // A few documents at most; each holds its parsed pages.
   if (opened.size >= 8) {
     const [oldest] = opened.keys();
     opened.get(oldest)!.doc.then((d) => d.loadingTask.destroy()).catch(() => {});
@@ -63,12 +58,10 @@ async function runs(file: string, page: number): Promise<Run[]> {
   return found;
 }
 
-/** The text of a page, with line breaks where the PDF has them. */
 export async function pageText(file: string, page: number) {
   let text = "";
   let previous: Run | null = null;
   for (const run of await runs(file, page)) {
-    // Some PDFs mark no line ends, so a run that starts on a new line starts a new line of text.
     if (previous && !previous.text.endsWith("\n") && Math.abs(run.rect[1] - previous.rect[1]) > previous.rect[3] / 2) text += "\n";
     text += run.text;
     previous = run;
@@ -76,7 +69,6 @@ export async function pageText(file: string, page: number) {
   return text.replace(/[ \t]+\n/g, "\n").trim();
 }
 
-/** The text under a highlight's rects: the characters of each run whose centre lies inside one, taking them as equally wide. */
 export async function textInRects(file: string, page: number, rects: Rect[]) {
   const parts: string[] = [];
   for (const run of await runs(file, page)) {
@@ -94,13 +86,8 @@ export async function textInRects(file: string, page: number, rects: Rect[]) {
 
 const normalize = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
 
-/**
- * Rects covering the first occurrence of `phrase` on a page, one per run it spans, or null when it isn't there.
- * Within a run, character widths are taken as equal, which is close enough for a highlight.
- */
 export async function findText(file: string, page: number, phrase: string): Promise<Rect[] | null> {
   const pageRuns = await runs(file, page);
-  // Runs are joined with a space where the PDF leaves none, so words across lines still match.
   let joined = "";
   const spans: { start: number; end: number; run: Run }[] = [];
   for (const run of pageRuns) {

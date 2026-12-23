@@ -5,7 +5,6 @@ import { TextSelection } from "@tiptap/pm/state";
 
 export { DetailsContent } from "@tiptap/extension-details";
 
-/** A toggle's title, which can be a heading, as Notion's toggle headings are; 0 is plain text. */
 export const DetailsSummary = BaseDetailsSummary.extend({
   addAttributes() {
     return {
@@ -18,19 +17,15 @@ export const DetailsSummary = BaseDetailsSummary.extend({
   },
 });
 
-/** Matches a heading inside a summary, as GitHub shows it. */
 const headingSummary = /^<h([1-3])>(.*)<\/h\1>$/;
 
-/** Notion-style toggles, saved as HTML `<details>` so other markdown apps (and GitHub) show them too. */
 export const Details = BaseDetails.extend({
-  // Before the quote's "> " rule, so "> " makes a toggle as in Notion.
   priority: 101,
 
   addOptions() {
     return { ...this.parent!(), persist: true };
   },
 
-  // Greys out the arrow while there is nothing inside, as in Notion.
   addNodeView() {
     const createView = this.parent!()!;
     return (props) => {
@@ -55,7 +50,6 @@ export const Details = BaseDetails.extend({
   addCommands() {
     return {
       ...this.parent?.(),
-      // The block becomes the toggle's title, as in Notion, rather than its hidden content; a heading makes a toggle heading.
       setDetails:
         () =>
         ({ tr, dispatch }) => {
@@ -94,8 +88,6 @@ export const Details = BaseDetails.extend({
     const shortcuts = this.parent?.() ?? {};
     return {
       ...shortcuts,
-      // Enter in a closed toggle's title makes another toggle below, and in an empty title turns it back into text, like lists.
-      // Below a closed toggle heading it makes text instead, as below any heading.
       Enter: (props) => {
         const { state, view } = props.editor;
         const { selection, schema } = state;
@@ -111,7 +103,6 @@ export const Details = BaseDetails.extend({
           return true;
         }
         if (details.attrs.open) {
-          // An open toggle that is still empty has a line waiting inside; go there instead of adding another.
           if (content.childCount > 1 || content.firstChild!.content.size) return shortcuts.Enter?.(props) ?? false;
           view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, end - 3)));
           return true;
@@ -126,7 +117,6 @@ export const Details = BaseDetails.extend({
         view.dispatch(tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(end, -1) + into)).scrollIntoView());
         return true;
       },
-      // Opens or closes the toggle holding the cursor, which moves to its title when the content hides.
       "Mod-Enter": ({ editor }) => {
         const details = findParentNode((node) => node.type === this.type)(editor.state.selection);
         if (!details) return false;
@@ -147,7 +137,6 @@ export const Details = BaseDetails.extend({
     tokenize(src, _tokens, lexer) {
       const open = src.match(/^<details( open)?>[ \t]*(?:\r?\n)?[ \t]*<summary>(.*?)<\/summary>[ \t]*\r?\n/);
       if (!open) return undefined;
-      // Finds the matching close, past any toggles nested inside.
       const tags = /<\/?details( open)?>/g;
       tags.lastIndex = open[0].length;
       let depth = 1;

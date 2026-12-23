@@ -1,9 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type PointerEvent, type RefObject } from "react";
 
-// Native scrollbars take their width out of the layout, which cuts a strip off wide pages, and Chromium no longer
-// lays them over the content. So the scroller hides its own and these thumbs float over it instead.
-// The scroller must fill its positioned parent, as the thumbs are placed against that parent's edges.
-
 const inset = 3;
 const minimum = 32;
 
@@ -17,14 +13,11 @@ export function Scrollbars({ scroller }: { scroller: RefObject<HTMLElement | nul
     if (!el || !vertical.current || !horizontal.current) return;
     const { scrollTop, scrollLeft, scrollHeight, scrollWidth, clientHeight, clientWidth } = el;
     const both = scrollHeight > clientHeight && scrollWidth > clientWidth;
-    // Leaves the corner to neither, so the two thumbs never overlap.
     const corner = both ? 12 : 0;
     place(vertical.current, clientHeight - corner, clientHeight, scrollHeight, scrollTop, "top", "height");
     place(horizontal.current, clientWidth - corner, clientWidth, scrollWidth, scrollLeft, "left", "width");
   }
 
-  // Content changes size with zoom and loading pages, which re-renders the Reader, so laying out after each render
-  // catches those without observing every page.
   useLayoutEffect(layout);
 
   useEffect(() => {
@@ -58,7 +51,6 @@ export function Scrollbars({ scroller }: { scroller: RefObject<HTMLElement | nul
     const track = axis === "y" ? el.clientHeight : el.clientWidth;
     const content = axis === "y" ? el.scrollHeight : el.scrollWidth;
     const thumbLength = axis === "y" ? thumb.offsetHeight : thumb.offsetWidth;
-    // How far the content moves for each pixel the thumb moves.
     const ratio = (content - track) / Math.max(1, track - 2 * inset - thumbLength);
     thumb.classList.add("dragging");
     thumb.onpointermove = (move) => {

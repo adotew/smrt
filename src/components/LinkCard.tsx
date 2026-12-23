@@ -4,13 +4,9 @@ import { getMarkRange, type Editor } from "@tiptap/core";
 import Icon from "./Icon.tsx";
 import { isExternal, linkLabel } from "../lib/links.ts";
 
-/** How long the pointer rests on a link before its card shows, and how long the card outlasts the pointer leaving. */
 const SHOW_DELAY = 400;
 const HIDE_DELAY = 200;
 
-/**
- * Notion's card under a hovered link: its address, which opens it, and buttons to copy, edit or remove it.
- */
 export default function LinkCard({ editor, open, edit }: { editor: Editor; open: (href: string) => void; edit: () => void }) {
   const [card, setCard] = useState<{ href: string; from: number; to: number; x: number; y: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

@@ -11,10 +11,8 @@ type File = ReturnType<typeof allFiles>[number];
 type Menu = { items: File[]; index: number; x: number; y: number; above: boolean; run: (file: File) => void };
 
 const key = new PluginKey("fileLinks");
-/** Enough to pick from; typing narrows it further. */
 const LIMIT = 30;
 
-/** The library's files whose name or folder holds `query`, recently opened first, leaving out the file being edited. */
 function matchFiles(query: string, current: string) {
   const q = query.toLowerCase();
   const { library, recent } = store.get();
@@ -25,10 +23,6 @@ function matchFiles(query: string, current: string) {
     .slice(0, LIMIT);
 }
 
-/**
- * Typing "[[" lists the library's files, as in Notion and Obsidian; picking one inserts a link to it named after it.
- * Returns the extension for the editor and the menu to render.
- */
 export function useFileLinks(path: string | undefined) {
   const [menu, setMenuState] = useState<Menu | null>(null);
   const menuRef = useRef(menu);
@@ -66,7 +60,6 @@ export function useFileLinks(path: string | undefined) {
           editor: this.editor,
           pluginKey: key,
           char: "[[",
-          // File names have spaces; a "]" ends it, as when the link is typed out in full.
           allowSpaces: true,
           allow: ({ state, range }) =>
             !!latest.current && !state.doc.resolve(range.from).parent.type.spec.code && !state.doc.textBetween(range.from, range.to).includes("]"),
@@ -106,7 +99,6 @@ export function useFileLinks(path: string | undefined) {
     },
   });
 
-  // Portalled out of the editor, since Dockview's panel containment would make its fixed position relative to the panel.
   const rendered =
     menu &&
     createPortal(

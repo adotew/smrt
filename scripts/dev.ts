@@ -1,5 +1,3 @@
-// Develops the app: runs server/server.ts against the sample library, and Vite with hot reload in front of it.
-// Open the printed address on this computer, or on a phone on the same network. Changes under server/ need a restart.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

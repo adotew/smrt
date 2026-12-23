@@ -6,16 +6,11 @@ export type CalloutKind = (typeof calloutKinds)[number];
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     callout: {
-      /** Wraps the selected blocks in a callout. */
       setCallout: (kind?: CalloutKind) => ReturnType;
     };
   }
 }
 
-/**
- * Notion's callouts, saved as GitHub's alerts (`> [!NOTE]`) so GitHub and other markdown apps show them too. Clicking the
- * icon changes the kind.
- */
 export const Callout = Node.create<{ icon: (kind: CalloutKind) => string }>({
   name: "callout",
   group: "block",

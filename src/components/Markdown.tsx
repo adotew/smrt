@@ -28,20 +28,14 @@ import { linkLabel, resolveLink } from "../lib/links.ts";
 import { Symbols } from "../lib/symbols.ts";
 import { TextColorMark, textColors, type TextColor, type TextColorChange } from "../lib/textColor.ts";
 
-/** A block type offered by the slash menu and, with `is`, by the toolbar's Turn Into menu. */
 interface Block {
   title: string;
   icon: IconName;
-  /** Extra words the slash menu matches. */
   aliases: string;
   apply: (chain: ChainedCommands) => ChainedCommands;
-  /** The node and attributes that mark a block of this type. */
   is?: [name: string, attributes?: Record<string, unknown>];
-  /** Asks for an image to insert once applied. */
   picksImage?: boolean;
-  /** The markdown shortcut that makes it, shown beside it in the slash menu. */
   hint?: string;
-  /** Links to another file, so it is offered only in files. */
   linksFile?: boolean;
 }
 
@@ -76,7 +70,6 @@ const blocks: Block[] = [
     apply: (c) => c.setDetails(),
     is: ["detailsSummary", { level: 0 }],
   },
-  // Typing "> " at the start of a heading makes one too, as in Notion.
   ...([1, 2, 3] as const).map((level) => ({
     title: `Toggle Heading ${level}`,
     icon: "chevronRight" as const,
@@ -96,10 +89,6 @@ const blocks: Block[] = [
 ];
 const turnIntoBlocks = blocks.filter((b) => b.is);
 
-/**
- * The blocks matching what was typed after "/", best first: titles starting with it, then any word of the title, then
- * other names for the block.
- */
 function matchBlocks(query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return blocks;
@@ -118,11 +107,9 @@ function matchBlocks(query: string) {
 }
 const slashKey = new PluginKey("slash");
 
-// Files say "gray", after Notion and CSS, but the interface uses British spelling.
 const colorLabel = (name: TextColor | null) => (!name ? "Default" : name === "gray" ? "Grey" : name[0].toUpperCase() + name.slice(1));
 const bubbleKey = new PluginKey("bubbleMenu");
 
-/** The open slash menu, placed under the "/" or above it near the bottom of the window. */
 type Slash = { items: Block[]; index: number; x: number; y: number; above: boolean; run: (block: Block) => void };
 
 export interface MarkdownHandle {
@@ -146,23 +133,18 @@ export default function Markdown({
   onerror,
 }: {
   ref?: Ref<MarkdownHandle>;
-  /** The initial markdown; later changes to it are ignored. */
   value: string;
   onchange?: (markdown: string) => void;
   editable?: boolean;
   autofocus?: boolean;
   placeholder?: string;
   className?: string;
-  /** Shows Notion's + and drag handle beside blocks, for whole documents rather than small fields. */
   blockHandles?: boolean;
-  /** The file being edited, which links to other files are relative to. */
   filePath?: string;
-  /** Opens a file in the library that a link leads to. */
   onOpenFile?: (path: string) => void;
   onerror: (error: unknown) => void;
 }) {
   const element = useRef<HTMLDivElement>(null);
-  // Created outside React, as the bubble menu plugin moves it in and out of the editor.
   const [bubble] = useState(() => (editable ? Object.assign(document.createElement("div"), { className: "bubble-menu" }) : null));
   const slashMenu = useRef<HTMLDivElement>(null);
   const [slash, setSlashState] = useState<Slash | null>(null);
@@ -171,16 +153,12 @@ export default function Markdown({
     slashRef.current = next;
     setSlashState(next);
   };
-  /** The toolbar's open dropdown. */
   const [toolbarMenu, setToolbarMenu] = useState<"turnInto" | "link" | "color" | null>(null);
   const [linkHref, setLinkHref] = useState("");
-  /** True while the mouse is selecting text; the toolbar waits until it is released, like Notion's. */
   const selecting = useRef(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   const editorRef = useRef<Editor | null>(null);
-  /** Bumped on every change so the popup's pressed states follow the selection. */
   const [, setRevision] = useState(0);
-  // The editor's callbacks are set up once, so they reach the latest props through refs.
   const latest = useRef({ onchange, onerror, filePath, onOpenFile });
   latest.current = { onchange, onerror, filePath, onOpenFile };
   const fileLinks = useFileLinks(filePath);
@@ -191,12 +169,9 @@ export default function Markdown({
       editable,
       autofocus,
       extensions: [
-        // Markdown has no underline, so it would be lost on save.
-        // The drop cursor is styled in app.css, like Notion's thick blue line.
         StarterKit.configure({
           underline: false,
           link: { openOnClick: false },
-          // Replaced by the highlighted one below.
           codeBlock: false,
           dropcursor: { color: false, width: 3, class: "drop-cursor" },
         }),
@@ -205,7 +180,6 @@ export default function Markdown({
         Image.configure({ allowBase64: true }),
         CodeBlock,
         Callout.configure({ icon: (kind) => renderToStaticMarkup(<Icon name={kind === "note" ? "info" : kind} size={18} />) }),
-        // Markdown tables can't hold column widths, so columns size to their text.
         TableKit.configure({ table: { resizable: false } }),
         Details,
         DetailsSummary,
@@ -218,15 +192,11 @@ export default function Markdown({
           ? [
               Extension.create({
                 name: "placeholder",
-                // Tiptap's Placeholder, with includeChildren, updates its placeholders piecemeal and leaves them behind
-                // on blocks the cursor has left. Only the empty block holding the cursor shows one, so this works it
-                // out afresh from the selection instead.
                 addProseMirrorPlugins: () => [
                   new Plugin({
                     props: {
                       decorations: ({ doc, selection: { $anchor } }) => {
                         const node = $anchor.parent;
-                        // Not in code blocks, where slash commands don't apply.
                         if (!node.isTextblock || node.type.spec.code || node.childCount > 0 || $anchor.depth === 0) return null;
                         const text =
                           node.type.name === "heading" ? `Heading ${node.attrs.level}`
@@ -250,7 +220,6 @@ export default function Markdown({
               SlashCommand,
               fileLinks.extension,
               BlockShortcuts,
-              // "> " makes a toggle, so quotes start with '" ', as in Notion.
               Extension.create({
                 name: "quoteShortcut",
                 addInputRules() {
@@ -261,7 +230,6 @@ export default function Markdown({
                 name: "editorShortcuts",
                 addKeyboardShortcuts: () => ({
                   "Mod-k": () => openLink(),
-                  // Selects the block, as in Notion, unless the slash menu is open and Escape closes it instead.
                   Escape: ({ editor }) => {
                     const tr = !slashRef.current && selectBlock(editor.state);
                     if (tr) editor.view.dispatch(tr);
@@ -274,7 +242,6 @@ export default function Markdown({
       ],
       editorProps: {
         handleDOMEvents: { contextmenu: (_view, event) => !!editorRef.current && tableMenu(editorRef.current, event) },
-        // ⌘-click opens a link while editing, as in Notion; a plain click does when the text can't be edited.
         handleClick: (_view, _pos, event) => {
           const link = (event.target as HTMLElement).closest("a");
           if (!link || (editable && !event.metaKey)) return false;
@@ -333,7 +300,6 @@ export default function Markdown({
 
   const active = (name: string, attributes?: Record<string, unknown>) => editor?.isActive(name, attributes) ?? false;
 
-  // Text selections only, so selecting an image or code doesn't offer text formatting.
   function canShowToolbar(state: EditorState) {
     const { selection, doc } = state;
     return (
@@ -348,12 +314,10 @@ export default function Markdown({
   function showToolbar() {
     const editor = editorRef.current;
     if (!editor) return;
-    // "show" positions the menu before it is visible, which the plugin skips, so it is placed again after.
     editor.view.dispatch(editor.state.tr.setMeta(bubbleKey, "show"));
     editor.view.dispatch(editor.state.tr.setMeta(bubbleKey, "updatePosition"));
   }
 
-  /** The type of the block holding the selection; lists and quotes win over the paragraphs inside them. */
   const blockType = () => turnIntoBlocks.slice(1).find((b) => b.is && editorRef.current?.isActive(...b.is)) ?? turnIntoBlocks[0];
   const currentBlock = blockType();
   const colorAttributes = editor?.getAttributes("textColor");
@@ -370,11 +334,9 @@ export default function Markdown({
     const current = blockType();
     if (!editor || block === current) return;
     const chain = editor.chain().focus();
-    // Between kinds of toggle only the title changes, so what is inside stays.
     if (current.is?.[0] === "detailsSummary" && block.is?.[0] === "detailsSummary") {
       return void chain.updateAttributes("detailsSummary", block.is[1]!).run();
     }
-    // Clearing first takes the block out of any list, quote or toggle, as Notion does.
     block.apply(current.is?.[0] === "detailsSummary" ? chain.unsetDetails() : chain.clearNodes()).run();
   }
 
@@ -387,7 +349,6 @@ export default function Markdown({
     return true;
   }
 
-  /** Sets the link on the selection, or removes it when the field is empty. */
   function applyLink(href: string) {
     if (!editor) return;
     const chain = editor.chain().focus().extendMarkRange("link");
@@ -430,7 +391,6 @@ export default function Markdown({
           editor: this.editor,
           pluginKey: slashKey,
           char: "/",
-          // Code keeps its slashes.
           allow: ({ state, range }) => !state.doc.resolve(range.from).parent.type.spec.code,
           items: ({ query }) => matchBlocks(query).filter((block) => !block.linksFile || latest.current.filePath),
           command: ({ editor, range, props }) => {
@@ -445,7 +405,6 @@ export default function Markdown({
               const slash = slashRef.current;
               if (!slash) return false;
               const { items, index } = slash;
-              // With nothing matching, keys type as usual; Notion keeps the menu open until a space.
               if (!items.length) {
                 if (event.key === "Escape") exitSuggestion(view, slashKey);
                 return event.key === "Escape";
@@ -468,7 +427,6 @@ export default function Markdown({
     },
   });
 
-  /** Opens web links in the browser, through the main process, and links to files in the library in a tab. */
   function openHref(href: string) {
     if (/^https?:/i.test(href)) return void window.open(href, "_blank", "noopener");
     const { filePath, onOpenFile, onerror } = latest.current;
@@ -483,7 +441,6 @@ export default function Markdown({
     if (file) await insertImages([file]);
   }
 
-  /** Inserts the images at `pos`, or at the selection when it is missing, in the order given. */
   async function insertImages(files: File[], pos?: number) {
     try {
       const sources = await Promise.all(files.map(async (file) => (await shrinkImage(file)).src));
@@ -496,7 +453,6 @@ export default function Markdown({
     }
   }
 
-  // Keeps the selection while clicking.
   const button = (name: IconName, title: string, onClick: () => void, pressed: boolean) => (
     <button
       className={`icon-button ${pressed ? "active" : ""}`}
@@ -541,7 +497,6 @@ export default function Markdown({
         onMouseDown={editable ? (event) => (selecting.current = !!editor?.view.dom.contains(event.target as Node)) : undefined}
       ></div>
 
-      {/* Inside the editor's element, so it scrolls with the text. */}
       {editable &&
         blockHandles &&
         editor &&
@@ -640,7 +595,6 @@ export default function Markdown({
           bubble,
         )}
 
-      {/* Portalled out of the editor, since Dockview's panel containment would make its fixed position relative to the panel. */}
       {slash &&
         createPortal(
           <div

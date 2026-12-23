@@ -49,15 +49,12 @@ test("finds the command a key press runs in the browser", () => {
   assert.equal(press("⌃", "p", "KeyP", false), "quickOpen");
   assert.equal(press("⌃", "p", "KeyP"), null);
   assert.equal(press("", "p", "KeyP"), null);
-  // Both the usual shortcut, for browsers that pass it on, and the one they don't keep.
   assert.equal(press("⌘", "w", "KeyW"), "closeTab");
   assert.equal(press("⌃⌘", "w", "KeyW"), "closeTab");
-  // Option types a symbol.
   assert.equal(press("⌥⌘", "˜", "KeyN"), "newFolder");
   assert.equal(press("⌥⌘", "ArrowDown", "ArrowDown"), "nextPage");
   for (const keys of ["⌘", "⇧⌘"]) assert.equal(press(keys, "+", "Equal"), "zoomIn");
   assert.equal(press("⌘", "=", "Equal"), "zoomIn");
-  // A German keyboard: Z and Y swapped, "+" where "]" is, and ")" and "=" on the digits.
   assert.equal(press("⌘", "z", "KeyY"), "undo");
   assert.equal(press("⌘", "y", "KeyZ"), null);
   assert.equal(press("⌘", "+", "BracketRight"), "zoomIn");

@@ -1,4 +1,3 @@
-/** Bundled as text by esbuild's loaders in scripts/build.ts. */
 declare module "*.css" {
   const text: string;
   export default text;

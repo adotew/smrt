@@ -7,16 +7,11 @@ import { blockAt, duplicateBlocks, moveBlocks, moveBlockTo, type Block } from ".
 
 const preventMouseDown = (event: { preventDefault: () => void }) => event.preventDefault();
 
-/** A block type the menu's Turn Into offers; the editor decides what turning into one does. */
 export interface BlockType {
   title: string;
   icon: IconName;
 }
 
-/**
- * Notion's handle beside the block under the pointer: its grip drags the block or, when clicked, opens a menu to
- * delete, copy, move or turn it into another type.
- */
 export default function BlockHandle<T extends BlockType>({
   editor,
   container,
@@ -25,28 +20,22 @@ export default function BlockHandle<T extends BlockType>({
   turnInto,
 }: {
   editor: Editor;
-  /** Holds the editor and the handle; the pointer anywhere inside it, margins too, picks a block. */
   container: HTMLElement;
   types: T[];
-  /** The type of the block holding the selection. */
   current: () => T;
   turnInto: (type: T) => void;
 }) {
   const [block, setBlock] = useState<(Block & { top: number; left: number }) | null>(null);
-  /** The open block menu; `current` is the block's type, found before the whole block was selected. */
   const [menu, setMenu] = useState<{ x: number; y: number; turnInto: boolean; current: T | null } | null>(null);
-  /** Where a dragged block would land, as a line between blocks. */
   const [dropLine, setDropLine] = useState<{ top: number; left: number; width: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const grip = useRef<HTMLButtonElement>(null);
-  /** The block being dragged by its grip. */
   const dragged = useRef<Block | null>(null);
   const latest = useRef({ menu });
   latest.current = { menu };
 
   useEffect(() => {
     const view = editor.view;
-    /** The block at the pointer's height; its x is kept inside the text, so the margins pick the block beside them. */
     const blockAtPoint = (x: number, y: number) => {
       const rect = view.dom.getBoundingClientRect();
       const style = getComputedStyle(view.dom);
@@ -66,14 +55,11 @@ export default function BlockHandle<T extends BlockType>({
     const place = (dom: HTMLElement) => {
       const box = dom.getBoundingClientRect();
       const outer = container.getBoundingClientRect();
-      // Centred on the first line, which is taller in headings.
       const line = dom.querySelector("p, h1, h2, h3, summary, pre") ?? dom;
       const lineHeight = parseFloat(getComputedStyle(line).lineHeight) || 24;
       return { top: box.top - outer.top + Math.max(0, (lineHeight - 24) / 2), left: box.left - outer.left - 28 - marker(dom) };
     };
-    // List markers sit outside the item, so the handle and drop line reach past them.
     const marker = (dom: HTMLElement) => (dom.tagName === "LI" && dom.dataset.type !== "taskItem" ? 20 : 0);
-    /** Before or after the block under the pointer, by which half of it the pointer is in, as in Notion. */
     const dropTarget = (event: DragEvent) => {
       const target = blockAtPoint(event.clientX, event.clientY);
       if (!target) return null;
@@ -85,7 +71,6 @@ export default function BlockHandle<T extends BlockType>({
         line: { top: (before ? box.top : box.bottom) - outer.top, left: box.left - outer.left - marker(target.dom), width: box.width + marker(target.dom) },
       };
     };
-    // Captured before ProseMirror sees them, so its own drop handling and cursor stay out of block drags.
     const ondragover = (event: DragEvent) => {
       if (!dragged.current) return;
       event.preventDefault();
@@ -109,7 +94,6 @@ export default function BlockHandle<T extends BlockType>({
     container.addEventListener("mouseleave", hide);
     container.addEventListener("dragover", ondragover, true);
     container.addEventListener("drop", ondrop, true);
-    // Typing hides it, as in Notion, until the pointer moves again.
     view.dom.addEventListener("keydown", hide);
     return () => {
       container.removeEventListener("mousemove", onmousemove);
@@ -140,7 +124,6 @@ export default function BlockHandle<T extends BlockType>({
     };
   }, [menu]);
 
-  /** The block the handle stands for, found again in case the document changed since. */
   function target() {
     if (!block) return null;
     const node = editor.state.doc.nodeAt(block.pos);
@@ -175,12 +158,10 @@ export default function BlockHandle<T extends BlockType>({
     const found = target();
     const dom = found && (editor.view.nodeDOM(found.pos) as HTMLElement | null);
     if (!found || !dom || !selectTarget()) return event.preventDefault();
-    // Text too, so the block can be dropped into other apps.
     event.dataTransfer.setData("text/plain", found.node.textContent);
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setDragImage(dom, 0, 0);
     dragged.current = found;
-    // Visuals would swallow the drag events over them, so they let them through meanwhile.
     container.classList.add("dragging-block");
   }
 
@@ -194,7 +175,6 @@ export default function BlockHandle<T extends BlockType>({
     if (tr) editor.view.dispatch(tr);
   };
 
-  // Images and dividers have no text to turn into anything.
   const canTurnInto = !!block && (block.node.isTextblock || !!block.node.firstChild?.isTextblock);
   const item = (icon: IconName, title: string, onClick: () => void, hint?: string) => (
     <button key={title} onMouseDown={preventMouseDown} onClick={onClick} onMouseEnter={() => menu?.turnInto && setMenu({ ...menu, turnInto: false })}>
@@ -215,8 +195,6 @@ export default function BlockHandle<T extends BlockType>({
             title="Drag to Move, Click for More"
             aria-label="Block Menu"
             draggable
-            // Without preventMouseDown, unlike the other buttons: cancelling the mousedown would stop the drag from
-            // starting. The editor's focus comes back when the drop or the menu ends.
             onClick={openMenu}
             onDragStart={onDragStart}
             onDragEnd={() => {
@@ -257,7 +235,6 @@ export default function BlockHandle<T extends BlockType>({
               {item("trash", "Delete", () => run(() => editor.commands.deleteSelection()), "⌫")}
             </div>
 
-            {/* A sibling rather than a child, since the menu's scrolling would clip it. */}
             {menu.turnInto && (
               <div className="slash-menu" style={{ left: menu.x + 224, top: menu.y }}>
                 {types.map((type) => (
@@ -268,7 +245,6 @@ export default function BlockHandle<T extends BlockType>({
                       run(() => {
                         const found = target();
                         if (!found) return;
-                        // Into the block's first line, which is what Turn Into changes.
                         editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(found.pos + 1))));
                         turnInto(type);
                       })
