@@ -78,8 +78,10 @@ export default function Web() {
       ? route.split("/").pop()!.replace(extension, "")
       : (folder?.name ?? "");
 
+  const isPaper = isFile && ["md", "cards", "quiz"].includes(fileType(route));
+
   return (
-    <div className="web">
+    <div className={`web ${isPaper ? "paper" : ""}`}>
       <header className="web-bar">
         {route && (
           <button className="web-back" aria-label="Back" onClick={back}>
@@ -88,8 +90,8 @@ export default function Web() {
         )}
         <h1>{title}</h1>
         {!route && (
-          <button className="web-settings" onClick={() => setShowingSettings(true)}>
-            Settings
+          <button className="web-settings" aria-label="Settings" onClick={() => setShowingSettings(true)}>
+            <Icon name="settings" size={24} />
           </button>
         )}
       </header>

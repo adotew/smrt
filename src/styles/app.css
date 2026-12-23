@@ -2189,13 +2189,20 @@ dialog.quick-open {
 }
 
 .web {
+  --tint: var(--label);
+  --page: var(--sidebar);
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--sidebar);
+  background: var(--page);
+  accent-color: var(--tint);
   font-size: 17px;
   -webkit-tap-highlight-color: transparent;
+}
+
+.web.paper {
+  --page: var(--background);
 }
 
 .web-bar {
@@ -2207,7 +2214,7 @@ dialog.quick-open {
   flex: none;
   height: calc(44px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 52px 0;
-  background: var(--sidebar);
+  background: var(--page);
   border-bottom: 1px solid var(--separator);
 }
 
@@ -2220,9 +2227,9 @@ dialog.quick-open {
   text-overflow: ellipsis;
 }
 
-.web-back {
+.web-back,
+.web-settings {
   position: absolute;
-  left: max(4px, env(safe-area-inset-left));
   bottom: 0;
   display: grid;
   place-items: center;
@@ -2233,15 +2240,17 @@ dialog.quick-open {
   color: var(--tint);
 }
 
+.web-back {
+  left: max(4px, env(safe-area-inset-left));
+}
+
 .web-settings {
-  position: absolute;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: 0;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--tint);
+  right: max(4px, env(safe-area-inset-right));
+}
+
+.web .ProseMirror a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .web-main .page-count {
